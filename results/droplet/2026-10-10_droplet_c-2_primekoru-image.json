@@ -1,0 +1,29 @@
+{
+ "suite": "primekoru-docker-image-verify + rust-interleave",
+ "generated_at": "2026-10-10",
+ "context": "Post-rejection PrimeKoru rework: prebuilt x86_64 image path for droplet timing (compile here, run there). koruc HEAD 992f40a0 (post marks-merge) emitted faithful.k (named-const sieve_bits -> real per-pass heap alloc), zig build-exe -O ReleaseFast -lc, two libc targets.",
+ "machines": [
+  {"id": "607888861", "cpu": "Intel Xeon Platinum 8168 (Skylake-SP)", "size": "c-2 lon1", "note": "destroyed"},
+  {"id": "607889601", "cpu": "Intel Xeon Platinum 8358 (Ice Lake)", "size": "c-2 lon1", "note": "destroyed — same CPU model as the 2026-07-01 korulang.org claim"}
+ ],
+ "results": {
+  "skylake_8168_libc_probe": {
+   "protocol": "n=4 interleaved musl-docker vs gnu-host, 5s passes each",
+   "koru_musl_static_docker": {"samples": [26639, 26677, 26652, 27027], "mean": 26749},
+   "koru_gnu_host": {"samples": [44248, 43629, 44337, 44330], "mean": 44136},
+   "verdict": "musl -39% — REGRESSION, root-caused: strace shows 17894 mmap + 17892 munmap per run (per-pass heap alloc round-trips the kernel); glibc caches the chunk (96 minor faults). Oct-3 'musl +3%' predates per-pass heap allocation (stack-placement era). Ship gnu binary on glibc base.",
+   "koru_gnu_docker_confirm": {"samples": [46652, 46542, 46551], "mean": 46582, "note": "after cloud-init settle; docker == host parity"}
+  },
+  "ice_lake_8358_vs_rust": {
+   "protocol": "n=4 interleaved, same box, single-threaded; first koru sample is a boot-settling warmup (load 1.81)",
+   "koru_gnu_head": {"samples": [39202, 64657, 64451, 64432], "settled_mean": 64513},
+   "rust_extreme_hybrid_t1": {"samples": [48150, 48237, 48131, 47975], "mean": 48123, "binary": "results/droplet/2026-10-03_artifacts/prime-sieve-rust"},
+   "rust_t2": {"note": "threads=2 is SLOWER on c-2: ~42.7-43.5k"},
+   "verdict": "koru HEAD +34% over the strongest rust artifact on this box (64513 vs 48123). Correctness 78498 on both."
+  }
+ },
+ "caveats": [
+  "Cross-era: koru binary is HEAD 992f40a0; the rust artifact is unchanged from the Oct-3 board. Same-box interleave is real; the +34% includes compiler drift since August.",
+  "c-2 droplets in one region draw a small pool of SKUs (8168/8280/8358 seen). CPU model is recorded per machine; never merge across SKUs."
+ ]
+}

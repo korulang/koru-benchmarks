@@ -337,7 +337,7 @@ if [ -z "$FILTER" ]; then
   MOJO_VERSION="$(mojo_ok && ("$PIXI" run --manifest-path "$MOJO_MANIFEST" mojo --version 2>/dev/null | head -1 || echo "mojo (version unknown)") || echo ABSENT)" \
   BEND_VERSION="$(bend_version)" \
   python3 - <<'PYEOF'
-import json, os
+import hashlib, json, os
 
 rows = {}
 langs_seen = []
@@ -384,6 +384,15 @@ out = {
         "os": os.environ["OS"], "arch": os.environ["ARCH"], "cpu": os.environ["CPU"],
         "load_avg": os.environ.get("LOADAVG", "").strip(),   # 1/5/15-min load at persist time
         "ncpu": int(os.environ["NCPU"]) if os.environ.get("NCPU", "").strip().isdigit() else None,
+        # "Same machine" has to be answerable from the artifact alone: a stable
+        # id over the hardware tuple, never the hostname (which rotates on the
+        # provisioner) and never a human label. Two boards with the same id may
+        # still not be comparable (load, kernel, firmware), but two boards with
+        # different ids are provably NOT the same machine.
+        "id": hashlib.sha256(
+            "|".join([os.environ["OS"], os.environ["ARCH"], os.environ["CPU"],
+                      os.environ.get("NCPU", "").strip()]).encode()
+        ).hexdigest()[:12],
     },
     "koru": {"commit": os.environ["KORU_COMMIT"], "dirty": os.environ["KORU_DIRTY"] == "true"},
     "protocol": {
@@ -437,10 +446,18 @@ out = {
     "langs": langs_seen,
     "kernels": rows,
 }
+# The pointer must name the immutable file it was copied from, so a board on
+# the website can always be traced to the run that produced it — and a
+# pointer with no archive is visible as such rather than assumed.
+archive = os.environ.get("ARCHIVE_FILE")
+if archive:
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(os.environ["OUT_FILE"])))
+    out["source_run"] = os.path.relpath(archive, repo_root)
+else:
+    out["source_run"] = None
 payload = json.dumps(out, indent=2) + "\n"
 with open(os.environ["OUT_FILE"], "w") as f:
     f.write(payload)
-archive = os.environ.get("ARCHIVE_FILE")
 if archive:
     os.makedirs(os.path.dirname(archive), exist_ok=True)
     with open(archive, "w") as f:

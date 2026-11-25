@@ -1,15 +1,16 @@
 {
   "suite": "osprey-compute-kernels",
-  "generated_at": "2026-10-25T16:53:49Z",
+  "board_class": "local-workstation",
+  "generated_at": "2026-11-24T19:30:10Z",
   "machine": {
     "os": "Darwin",
     "arch": "arm64",
     "cpu": "Apple M2 Pro",
-    "load_avg": "3.60 3.35 3.48",
+    "load_avg": "3.95 3.42 2.92",
     "ncpu": 12
   },
   "koru": {
-    "commit": "a23463927",
+    "commit": "e41988955",
     "dirty": true
   },
   "protocol": {
@@ -42,7 +43,7 @@
     "rust": "rustc 1.96.0-nightly (b41f22de2 2026-03-08)",
     "haskell": "ghc 9.10.3",
     "ocaml": "ABSENT",
-    "osprey": "osprey 0.0.0-dev",
+    "osprey": "osprey 0.11.0",
     "cmap": "Apple clang version 21.0.0 (clang-2100.0.123.102)",
     "c3": "C3 Compiler Version:       0.8.3",
     "odin": "/Users/larsde/src/odin/odin version dev-2026-08:3e159a4",
@@ -73,8 +74,8 @@
     "ackermann": {
       "koru": {
         "status": "measured",
-        "mean_ms": 21.75,
-        "stddev_ms": 0.21
+        "mean_ms": 22.08,
+        "stddev_ms": 0.76
       },
       "koru-fold": {
         "status": "absent"
@@ -84,141 +85,7 @@
       },
       "c": {
         "status": "measured",
-        "mean_ms": 128.19,
-        "stddev_ms": 1.74
-      },
-      "cgcc3": {
-        "status": "absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "mean_ms": 127.8,
-        "stddev_ms": 1.01
-      },
-      "cmap": {
-        "status": "absent"
-      },
-      "rust": {
-        "status": "measured",
-        "mean_ms": 131.56,
-        "stddev_ms": 1.56
-      },
-      "haskell": {
-        "status": "measured",
-        "mean_ms": 75.5,
-        "stddev_ms": 2.52
-      },
-      "ocaml": {
-        "status": "absent"
-      },
-      "osprey": {
-        "status": "measured",
-        "mean_ms": 128.21,
-        "stddev_ms": 1.57
-      },
-      "c3": {
-        "status": "absent"
-      },
-      "odin": {
-        "status": "absent"
-      },
-      "mojo": {
-        "status": "measured",
-        "mean_ms": 146.32,
-        "stddev_ms": 1.71
-      },
-      "bend": {
-        "status": "measured",
-        "mean_ms": 58.05,
-        "stddev_ms": 1.34
-      },
-      "bend-par": {
-        "status": "absent"
-      }
-    },
-    "binarytrees": {
-      "koru": {
-        "status": "measured",
-        "mean_ms": 1.85,
-        "stddev_ms": 0.08
-      },
-      "koru-fold": {
-        "status": "absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "mean_ms": 2.21,
-        "stddev_ms": 0.08
-      },
-      "c": {
-        "status": "measured",
-        "mean_ms": 360.29,
-        "stddev_ms": 1.5
-      },
-      "cgcc3": {
-        "status": "absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "mean_ms": 361.19,
-        "stddev_ms": 1.99
-      },
-      "cmap": {
-        "status": "absent"
-      },
-      "rust": {
-        "status": "measured",
-        "mean_ms": 717.35,
-        "stddev_ms": 7.76
-      },
-      "haskell": {
-        "status": "measured",
-        "mean_ms": 17.62,
-        "stddev_ms": 1.23
-      },
-      "ocaml": {
-        "status": "absent"
-      },
-      "osprey": {
-        "status": "measured",
-        "mean_ms": 379.92,
-        "stddev_ms": 4.3
-      },
-      "c3": {
-        "status": "absent"
-      },
-      "odin": {
-        "status": "absent"
-      },
-      "mojo": {
-        "status": "absent"
-      },
-      "bend": {
-        "status": "measured",
-        "mean_ms": 144.36,
-        "stddev_ms": 3.19
-      },
-      "bend-par": {
-        "status": "measured",
-        "mean_ms": 551.29,
-        "stddev_ms": 6.31
-      }
-    },
-    "coins": {
-      "koru": {
-        "status": "measured",
-        "mean_ms": 84.8,
-        "stddev_ms": 1.02
-      },
-      "koru-fold": {
-        "status": "absent"
-      },
-      "koru-par": {
-        "status": "absent"
-      },
-      "c": {
-        "status": "measured",
-        "mean_ms": 84.96,
+        "mean_ms": 127.83,
         "stddev_ms": 1.39
       },
       "cgcc3": {
@@ -226,194 +93,296 @@
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 79.12,
-        "stddev_ms": 1.13
+        "mean_ms": 128.9,
+        "stddev_ms": 3.3
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 91.89,
-        "stddev_ms": 1.0
+        "mean_ms": 130.66,
+        "stddev_ms": 1.32
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 62.67,
-        "stddev_ms": 3.85
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 88.6,
-        "stddev_ms": 7.3
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 93.67,
-        "stddev_ms": 1.32
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 67.88,
-        "stddev_ms": 6.14
+        "mean_ms": 57.56,
+        "stddev_ms": 1.75
       },
       "bend-par": {
+        "status": "not-run"
+      }
+    },
+    "binarytrees": {
+      "koru": {
         "status": "measured",
-        "mean_ms": 33.2,
-        "stddev_ms": 2.41
+        "mean_ms": 1.83,
+        "stddev_ms": 0.08
+      },
+      "koru-fold": {
+        "status": "absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "mean_ms": 2.2,
+        "stddev_ms": 0.1
+      },
+      "c": {
+        "status": "measured",
+        "mean_ms": 359.71,
+        "stddev_ms": 0.8
+      },
+      "cgcc3": {
+        "status": "absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "mean_ms": 356.5,
+        "stddev_ms": 0.84
+      },
+      "cmap": {
+        "status": "not-run"
+      },
+      "rust": {
+        "status": "measured",
+        "mean_ms": 698.26,
+        "stddev_ms": 2.86
+      },
+      "haskell": {
+        "status": "not-run"
+      },
+      "ocaml": {
+        "status": "not-run"
+      },
+      "osprey": {
+        "status": "absent"
+      },
+      "c3": {
+        "status": "not-run"
+      },
+      "odin": {
+        "status": "not-run"
+      },
+      "mojo": {
+        "status": "not-run"
+      },
+      "bend": {
+        "status": "measured",
+        "mean_ms": 135.99,
+        "stddev_ms": 3.12
+      },
+      "bend-par": {
+        "status": "not-run"
+      }
+    },
+    "coins": {
+      "koru": {
+        "status": "measured",
+        "mean_ms": 83.47,
+        "stddev_ms": 0.71
+      },
+      "koru-fold": {
+        "status": "absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "mean_ms": 18.52,
+        "stddev_ms": 1.1
+      },
+      "c": {
+        "status": "measured",
+        "mean_ms": 83.95,
+        "stddev_ms": 2.17
+      },
+      "cgcc3": {
+        "status": "absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "mean_ms": 77.9,
+        "stddev_ms": 0.53
+      },
+      "cmap": {
+        "status": "not-run"
+      },
+      "rust": {
+        "status": "measured",
+        "mean_ms": 89.18,
+        "stddev_ms": 0.82
+      },
+      "haskell": {
+        "status": "not-run"
+      },
+      "ocaml": {
+        "status": "not-run"
+      },
+      "osprey": {
+        "status": "absent"
+      },
+      "c3": {
+        "status": "not-run"
+      },
+      "odin": {
+        "status": "not-run"
+      },
+      "mojo": {
+        "status": "not-run"
+      },
+      "bend": {
+        "status": "measured",
+        "mean_ms": 57.29,
+        "stddev_ms": 0.52
+      },
+      "bend-par": {
+        "status": "not-run"
       }
     },
     "collatz": {
       "koru": {
         "status": "measured",
-        "mean_ms": 14.73,
-        "stddev_ms": 0.25
+        "mean_ms": 14.37,
+        "stddev_ms": 0.18
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
         "status": "measured",
-        "mean_ms": 3.56,
-        "stddev_ms": 0.21
+        "mean_ms": 3.41,
+        "stddev_ms": 0.17
       },
       "c": {
         "status": "measured",
-        "mean_ms": 12.27,
-        "stddev_ms": 0.84
+        "mean_ms": 11.93,
+        "stddev_ms": 0.41
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 12.26,
-        "stddev_ms": 0.2
+        "mean_ms": 11.83,
+        "stddev_ms": 0.26
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 14.6,
-        "stddev_ms": 0.39
+        "mean_ms": 14.1,
+        "stddev_ms": 1.52
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 41.09,
-        "stddev_ms": 1.67
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 15.14,
-        "stddev_ms": 0.2
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 26.8,
-        "stddev_ms": 1.46
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 53.05,
-        "stddev_ms": 5.34
+        "mean_ms": 47.23,
+        "stddev_ms": 1.04
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 48.38,
-        "stddev_ms": 2.78
+        "status": "not-run"
       }
     },
     "coprime": {
       "koru": {
         "status": "measured",
-        "mean_ms": 72.3,
-        "stddev_ms": 0.85
+        "mean_ms": 71.89,
+        "stddev_ms": 1.14
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
-        "status": "absent"
+        "status": "measured",
+        "mean_ms": 11.85,
+        "stddev_ms": 0.78
       },
       "c": {
         "status": "measured",
-        "mean_ms": 71.12,
-        "stddev_ms": 0.89
+        "mean_ms": 69.98,
+        "stddev_ms": 0.56
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 70.82,
-        "stddev_ms": 0.59
+        "mean_ms": 69.8,
+        "stddev_ms": 0.75
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 72.11,
-        "stddev_ms": 0.51
+        "mean_ms": 71.64,
+        "stddev_ms": 1.28
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 119.61,
-        "stddev_ms": 3.43
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 74.82,
-        "stddev_ms": 1.12
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 98.13,
-        "stddev_ms": 5.36
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 90.92,
-        "stddev_ms": 1.81
+        "mean_ms": 88.37,
+        "stddev_ms": 1.24
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 62.1,
-        "stddev_ms": 1.24
+        "status": "not-run"
       }
     },
     "digitsum": {
       "koru": {
         "status": "measured",
-        "mean_ms": 7.32,
+        "mean_ms": 7.19,
         "stddev_ms": 0.14
       },
       "koru-fold": {
@@ -421,13 +390,13 @@
       },
       "koru-par": {
         "status": "measured",
-        "mean_ms": 2.55,
-        "stddev_ms": 0.1
+        "mean_ms": 2.48,
+        "stddev_ms": 0.09
       },
       "c": {
         "status": "measured",
-        "mean_ms": 6.0,
-        "stddev_ms": 0.19
+        "mean_ms": 5.9,
+        "stddev_ms": 0.34
       },
       "cgcc3": {
         "status": "absent"
@@ -435,56 +404,48 @@
       "cclang": {
         "status": "measured",
         "mean_ms": 5.89,
-        "stddev_ms": 0.12
+        "stddev_ms": 0.17
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 6.24,
-        "stddev_ms": 0.18
+        "mean_ms": 6.13,
+        "stddev_ms": 0.14
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 39.99,
-        "stddev_ms": 1.44
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 6.46,
-        "stddev_ms": 0.11
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 10.98,
-        "stddev_ms": 0.33
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 34.51,
-        "stddev_ms": 1.03
+        "mean_ms": 33.17,
+        "stddev_ms": 0.88
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 39.36,
-        "stddev_ms": 2.44
+        "status": "not-run"
       }
     },
     "exprtree": {
       "koru": {
         "status": "measured",
-        "mean_ms": 3.08,
-        "stddev_ms": 0.48
+        "mean_ms": 2.97,
+        "stddev_ms": 0.09
       },
       "koru-fold": {
         "status": "absent"
@@ -494,275 +455,243 @@
       },
       "c": {
         "status": "measured",
-        "mean_ms": 5.51,
-        "stddev_ms": 0.16
+        "mean_ms": 5.36,
+        "stddev_ms": 0.15
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 5.49,
-        "stddev_ms": 0.15
+        "mean_ms": 5.39,
+        "stddev_ms": 0.18
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 11.08,
-        "stddev_ms": 0.17
+        "mean_ms": 10.91,
+        "stddev_ms": 0.21
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 16.49,
-        "stddev_ms": 1.19
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 5.95,
-        "stddev_ms": 0.15
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "absent"
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 25.61,
-        "stddev_ms": 1.5
+        "mean_ms": 24.2,
+        "stddev_ms": 0.54
       },
       "bend-par": {
-        "status": "absent"
+        "status": "not-run"
       }
     },
     "factorial": {
       "koru": {
         "status": "measured",
-        "mean_ms": 39.96,
-        "stddev_ms": 0.31
+        "mean_ms": 39.86,
+        "stddev_ms": 0.33
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
         "status": "measured",
-        "mean_ms": 6.67,
-        "stddev_ms": 0.74
+        "mean_ms": 6.68,
+        "stddev_ms": 0.72
       },
       "c": {
         "status": "measured",
-        "mean_ms": 40.08,
-        "stddev_ms": 0.57
+        "mean_ms": 39.71,
+        "stddev_ms": 0.42
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 40.2,
-        "stddev_ms": 0.6
+        "mean_ms": 39.82,
+        "stddev_ms": 0.39
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 41.4,
-        "stddev_ms": 3.69
+        "mean_ms": 40.02,
+        "stddev_ms": 0.39
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 63.46,
-        "stddev_ms": 2.13
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 40.39,
-        "stddev_ms": 0.63
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 56.62,
-        "stddev_ms": 0.4
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 609.49,
-        "stddev_ms": 7.6
+        "mean_ms": 599.71,
+        "stddev_ms": 3.18
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 491.81,
-        "stddev_ms": 15.73
+        "status": "not-run"
       }
     },
     "fib": {
       "koru": {
         "status": "measured",
-        "mean_ms": 27.27,
-        "stddev_ms": 0.27
+        "mean_ms": 26.82,
+        "stddev_ms": 0.3
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
         "status": "measured",
-        "mean_ms": 38.77,
-        "stddev_ms": 15.02
+        "mean_ms": 14.34,
+        "stddev_ms": 4.76
       },
       "c": {
         "status": "measured",
-        "mean_ms": 27.39,
-        "stddev_ms": 0.29
+        "mean_ms": 27.3,
+        "stddev_ms": 0.3
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 27.09,
-        "stddev_ms": 3.13
+        "mean_ms": 26.89,
+        "stddev_ms": 2.75
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 27.58,
-        "stddev_ms": 1.04
+        "mean_ms": 26.78,
+        "stddev_ms": 0.29
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 63.32,
-        "stddev_ms": 1.72
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 27.51,
-        "stddev_ms": 0.34
+        "status": "absent"
       },
       "c3": {
-        "status": "measured",
-        "mean_ms": 27.73,
-        "stddev_ms": 3.11
+        "status": "not-run"
       },
       "odin": {
-        "status": "measured",
-        "mean_ms": 27.74,
-        "stddev_ms": 0.61
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 31.25,
-        "stddev_ms": 0.28
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 68.47,
-        "stddev_ms": 5.29
+        "mean_ms": 62.84,
+        "stddev_ms": 0.98
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 29.23,
-        "stddev_ms": 2.06
+        "status": "not-run"
       }
     },
     "gcdsum": {
       "koru": {
         "status": "measured",
-        "mean_ms": 91.07,
-        "stddev_ms": 17.11
+        "mean_ms": 82.91,
+        "stddev_ms": 0.73
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
         "status": "measured",
-        "mean_ms": 15.34,
-        "stddev_ms": 1.69
+        "mean_ms": 13.12,
+        "stddev_ms": 1.16
       },
       "c": {
         "status": "measured",
-        "mean_ms": 87.02,
-        "stddev_ms": 0.86
+        "mean_ms": 83.92,
+        "stddev_ms": 0.67
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 88.17,
-        "stddev_ms": 5.57
+        "mean_ms": 84.63,
+        "stddev_ms": 1.51
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 88.66,
-        "stddev_ms": 1.21
+        "mean_ms": 85.29,
+        "stddev_ms": 3.33
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 121.83,
-        "stddev_ms": 3.43
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 87.06,
-        "stddev_ms": 0.87
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 91.06,
-        "stddev_ms": 5.42
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 106.32,
-        "stddev_ms": 1.86
+        "mean_ms": 99.87,
+        "stddev_ms": 1.18
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 63.61,
-        "stddev_ms": 1.58
+        "status": "not-run"
       }
     },
     "hanoi": {
       "koru": {
         "status": "measured",
-        "mean_ms": 52.25,
-        "stddev_ms": 0.49
+        "mean_ms": 50.64,
+        "stddev_ms": 0.86
       },
       "koru-fold": {
         "status": "absent"
@@ -772,273 +701,7 @@
       },
       "c": {
         "status": "measured",
-        "mean_ms": 67.96,
-        "stddev_ms": 0.69
-      },
-      "cgcc3": {
-        "status": "absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "mean_ms": 67.79,
-        "stddev_ms": 0.82
-      },
-      "cmap": {
-        "status": "absent"
-      },
-      "rust": {
-        "status": "measured",
-        "mean_ms": 68.17,
-        "stddev_ms": 0.71
-      },
-      "haskell": {
-        "status": "measured",
-        "mean_ms": 84.16,
-        "stddev_ms": 4.59
-      },
-      "ocaml": {
-        "status": "absent"
-      },
-      "osprey": {
-        "status": "measured",
-        "mean_ms": 68.2,
-        "stddev_ms": 2.9
-      },
-      "c3": {
-        "status": "absent"
-      },
-      "odin": {
-        "status": "absent"
-      },
-      "mojo": {
-        "status": "measured",
-        "mean_ms": 73.04,
-        "stddev_ms": 0.73
-      },
-      "bend": {
-        "status": "measured",
-        "mean_ms": 78.33,
-        "stddev_ms": 2.34
-      },
-      "bend-par": {
-        "status": "absent"
-      }
-    },
-    "isqrt": {
-      "koru": {
-        "status": "measured",
-        "mean_ms": 11.65,
-        "stddev_ms": 0.29
-      },
-      "koru-fold": {
-        "status": "absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "mean_ms": 3.51,
-        "stddev_ms": 0.18
-      },
-      "c": {
-        "status": "measured",
-        "mean_ms": 14.69,
-        "stddev_ms": 0.29
-      },
-      "cgcc3": {
-        "status": "absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "mean_ms": 14.8,
-        "stddev_ms": 0.32
-      },
-      "cmap": {
-        "status": "absent"
-      },
-      "rust": {
-        "status": "measured",
-        "mean_ms": 13.46,
-        "stddev_ms": 0.5
-      },
-      "haskell": {
-        "status": "measured",
-        "mean_ms": 54.03,
-        "stddev_ms": 3.82
-      },
-      "ocaml": {
-        "status": "absent"
-      },
-      "osprey": {
-        "status": "measured",
-        "mean_ms": 16.64,
-        "stddev_ms": 0.25
-      },
-      "c3": {
-        "status": "absent"
-      },
-      "odin": {
-        "status": "absent"
-      },
-      "mojo": {
-        "status": "measured",
-        "mean_ms": 19.52,
-        "stddev_ms": 0.43
-      },
-      "bend": {
-        "status": "measured",
-        "mean_ms": 37.24,
-        "stddev_ms": 1.26
-      },
-      "bend-par": {
-        "status": "measured",
-        "mean_ms": 30.23,
-        "stddev_ms": 1.62
-      }
-    },
-    "josephus": {
-      "koru": {
-        "status": "measured",
-        "mean_ms": 36.53,
-        "stddev_ms": 4.55
-      },
-      "koru-fold": {
-        "status": "absent"
-      },
-      "koru-par": {
-        "status": "absent"
-      },
-      "c": {
-        "status": "measured",
-        "mean_ms": 35.57,
-        "stddev_ms": 0.69
-      },
-      "cgcc3": {
-        "status": "absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "mean_ms": 35.98,
-        "stddev_ms": 0.49
-      },
-      "cmap": {
-        "status": "absent"
-      },
-      "rust": {
-        "status": "measured",
-        "mean_ms": 35.48,
-        "stddev_ms": 0.33
-      },
-      "haskell": {
-        "status": "measured",
-        "mean_ms": 52.76,
-        "stddev_ms": 1.84
-      },
-      "ocaml": {
-        "status": "absent"
-      },
-      "osprey": {
-        "status": "measured",
-        "mean_ms": 36.32,
-        "stddev_ms": 0.72
-      },
-      "c3": {
-        "status": "absent"
-      },
-      "odin": {
-        "status": "absent"
-      },
-      "mojo": {
-        "status": "measured",
-        "mean_ms": 53.55,
-        "stddev_ms": 1.11
-      },
-      "bend": {
-        "status": "measured",
-        "mean_ms": 55.47,
-        "stddev_ms": 4.31
-      },
-      "bend-par": {
-        "status": "absent"
-      }
-    },
-    "listops": {
-      "koru": {
-        "status": "absent"
-      },
-      "koru-fold": {
-        "status": "absent"
-      },
-      "koru-par": {
-        "status": "absent"
-      },
-      "c": {
-        "status": "measured",
-        "mean_ms": 1.38,
-        "stddev_ms": 0.07
-      },
-      "cgcc3": {
-        "status": "absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "mean_ms": 1.45,
-        "stddev_ms": 0.12
-      },
-      "cmap": {
-        "status": "absent"
-      },
-      "rust": {
-        "status": "measured",
-        "mean_ms": 1.76,
-        "stddev_ms": 0.16
-      },
-      "haskell": {
-        "status": "measured",
-        "mean_ms": 16.97,
-        "stddev_ms": 2.5
-      },
-      "ocaml": {
-        "status": "absent"
-      },
-      "osprey": {
-        "status": "measured",
-        "mean_ms": 4.54,
-        "stddev_ms": 0.13
-      },
-      "c3": {
-        "status": "absent"
-      },
-      "odin": {
-        "status": "absent"
-      },
-      "mojo": {
-        "status": "absent"
-      },
-      "bend": {
-        "status": "measured",
-        "mean_ms": 19.17,
-        "stddev_ms": 1.4
-      },
-      "bend-par": {
-        "status": "absent"
-      }
-    },
-    "mutual": {
-      "koru": {
-        "status": "measured",
-        "mean_ms": 16.61,
-        "stddev_ms": 2.36
-      },
-      "koru-fold": {
-        "status": "absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "mean_ms": 3.88,
-        "stddev_ms": 0.28
-      },
-      "c": {
-        "status": "measured",
-        "mean_ms": 16.9,
+        "mean_ms": 66.15,
         "stddev_ms": 0.78
       },
       "cgcc3": {
@@ -1046,129 +709,355 @@
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 15.84,
-        "stddev_ms": 0.65
+        "mean_ms": 66.36,
+        "stddev_ms": 0.68
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 17.19,
-        "stddev_ms": 0.75
+        "mean_ms": 66.15,
+        "stddev_ms": 1.02
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 40.72,
-        "stddev_ms": 2.33
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 16.05,
-        "stddev_ms": 0.5
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 6.42,
-        "stddev_ms": 0.35
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 21.79,
-        "stddev_ms": 1.93
+        "mean_ms": 72.7,
+        "stddev_ms": 2.49
       },
       "bend-par": {
+        "status": "not-run"
+      }
+    },
+    "isqrt": {
+      "koru": {
         "status": "measured",
-        "mean_ms": 21.66,
-        "stddev_ms": 1.84
+        "mean_ms": 11.14,
+        "stddev_ms": 0.29
+      },
+      "koru-fold": {
+        "status": "absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "mean_ms": 3.44,
+        "stddev_ms": 0.81
+      },
+      "c": {
+        "status": "measured",
+        "mean_ms": 14.27,
+        "stddev_ms": 0.36
+      },
+      "cgcc3": {
+        "status": "absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "mean_ms": 14.31,
+        "stddev_ms": 0.32
+      },
+      "cmap": {
+        "status": "not-run"
+      },
+      "rust": {
+        "status": "measured",
+        "mean_ms": 12.33,
+        "stddev_ms": 0.23
+      },
+      "haskell": {
+        "status": "not-run"
+      },
+      "ocaml": {
+        "status": "not-run"
+      },
+      "osprey": {
+        "status": "absent"
+      },
+      "c3": {
+        "status": "not-run"
+      },
+      "odin": {
+        "status": "not-run"
+      },
+      "mojo": {
+        "status": "not-run"
+      },
+      "bend": {
+        "status": "measured",
+        "mean_ms": 35.49,
+        "stddev_ms": 2.48
+      },
+      "bend-par": {
+        "status": "not-run"
+      }
+    },
+    "josephus": {
+      "koru": {
+        "status": "measured",
+        "mean_ms": 35.2,
+        "stddev_ms": 2.12
+      },
+      "koru-fold": {
+        "status": "absent"
+      },
+      "koru-par": {
+        "status": "absent"
+      },
+      "c": {
+        "status": "measured",
+        "mean_ms": 35.2,
+        "stddev_ms": 2.48
+      },
+      "cgcc3": {
+        "status": "absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "mean_ms": 34.62,
+        "stddev_ms": 0.4
+      },
+      "cmap": {
+        "status": "not-run"
+      },
+      "rust": {
+        "status": "measured",
+        "mean_ms": 35.2,
+        "stddev_ms": 0.79
+      },
+      "haskell": {
+        "status": "not-run"
+      },
+      "ocaml": {
+        "status": "not-run"
+      },
+      "osprey": {
+        "status": "absent"
+      },
+      "c3": {
+        "status": "not-run"
+      },
+      "odin": {
+        "status": "not-run"
+      },
+      "mojo": {
+        "status": "not-run"
+      },
+      "bend": {
+        "status": "measured",
+        "mean_ms": 50.36,
+        "stddev_ms": 0.55
+      },
+      "bend-par": {
+        "status": "not-run"
+      }
+    },
+    "listops": {
+      "koru": {
+        "status": "measured",
+        "mean_ms": 1.36,
+        "stddev_ms": 0.06
+      },
+      "koru-fold": {
+        "status": "absent"
+      },
+      "koru-par": {
+        "status": "absent"
+      },
+      "c": {
+        "status": "measured",
+        "mean_ms": 1.32,
+        "stddev_ms": 0.06
+      },
+      "cgcc3": {
+        "status": "absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "mean_ms": 1.32,
+        "stddev_ms": 0.05
+      },
+      "cmap": {
+        "status": "not-run"
+      },
+      "rust": {
+        "status": "measured",
+        "mean_ms": 1.56,
+        "stddev_ms": 0.07
+      },
+      "haskell": {
+        "status": "not-run"
+      },
+      "ocaml": {
+        "status": "not-run"
+      },
+      "osprey": {
+        "status": "absent"
+      },
+      "c3": {
+        "status": "not-run"
+      },
+      "odin": {
+        "status": "not-run"
+      },
+      "mojo": {
+        "status": "not-run"
+      },
+      "bend": {
+        "status": "measured",
+        "mean_ms": 17.0,
+        "stddev_ms": 0.47
+      },
+      "bend-par": {
+        "status": "not-run"
+      }
+    },
+    "mutual": {
+      "koru": {
+        "status": "measured",
+        "mean_ms": 15.64,
+        "stddev_ms": 0.83
+      },
+      "koru-fold": {
+        "status": "absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "mean_ms": 2.42,
+        "stddev_ms": 0.15
+      },
+      "c": {
+        "status": "measured",
+        "mean_ms": 16.76,
+        "stddev_ms": 0.82
+      },
+      "cgcc3": {
+        "status": "absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "mean_ms": 15.68,
+        "stddev_ms": 0.7
+      },
+      "cmap": {
+        "status": "not-run"
+      },
+      "rust": {
+        "status": "measured",
+        "mean_ms": 16.98,
+        "stddev_ms": 0.79
+      },
+      "haskell": {
+        "status": "not-run"
+      },
+      "ocaml": {
+        "status": "not-run"
+      },
+      "osprey": {
+        "status": "absent"
+      },
+      "c3": {
+        "status": "not-run"
+      },
+      "odin": {
+        "status": "not-run"
+      },
+      "mojo": {
+        "status": "not-run"
+      },
+      "bend": {
+        "status": "measured",
+        "mean_ms": 19.76,
+        "stddev_ms": 0.85
+      },
+      "bend-par": {
+        "status": "not-run"
       }
     },
     "nestedloop": {
       "koru": {
         "status": "measured",
-        "mean_ms": 53.26,
-        "stddev_ms": 0.65
+        "mean_ms": 52.8,
+        "stddev_ms": 0.6
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
-        "status": "absent"
+        "status": "measured",
+        "mean_ms": 8.43,
+        "stddev_ms": 0.78
       },
       "c": {
         "status": "measured",
-        "mean_ms": 53.14,
-        "stddev_ms": 0.55
+        "mean_ms": 52.9,
+        "stddev_ms": 1.65
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 53.0,
-        "stddev_ms": 0.67
+        "mean_ms": 52.63,
+        "stddev_ms": 0.35
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 54.18,
-        "stddev_ms": 3.25
+        "mean_ms": 53.09,
+        "stddev_ms": 1.35
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 75.11,
-        "stddev_ms": 3.75
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 53.4,
-        "stddev_ms": 0.64
+        "status": "absent"
       },
       "c3": {
-        "status": "measured",
-        "mean_ms": 53.66,
-        "stddev_ms": 0.63
+        "status": "not-run"
       },
       "odin": {
-        "status": "measured",
-        "mean_ms": 53.65,
-        "stddev_ms": 0.94
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 76.91,
-        "stddev_ms": 0.65
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 60.64,
-        "stddev_ms": 1.52
+        "mean_ms": 58.87,
+        "stddev_ms": 2.81
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 41.46,
-        "stddev_ms": 2.14
+        "status": "not-run"
       }
     },
     "pascal": {
       "koru": {
         "status": "measured",
-        "mean_ms": 33.82,
-        "stddev_ms": 0.38
+        "mean_ms": 32.91,
+        "stddev_ms": 0.28
       },
       "koru-fold": {
         "status": "absent"
@@ -1178,279 +1067,243 @@
       },
       "c": {
         "status": "measured",
-        "mean_ms": 33.67,
-        "stddev_ms": 0.38
+        "mean_ms": 33.19,
+        "stddev_ms": 0.57
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 33.96,
-        "stddev_ms": 0.49
+        "mean_ms": 33.22,
+        "stddev_ms": 0.33
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 34.01,
-        "stddev_ms": 0.51
+        "mean_ms": 33.4,
+        "stddev_ms": 0.35
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 87.18,
-        "stddev_ms": 2.11
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 34.03,
-        "stddev_ms": 0.6
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 39.35,
-        "stddev_ms": 0.59
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 255.41,
-        "stddev_ms": 3.5
+        "mean_ms": 245.17,
+        "stddev_ms": 1.41
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 68.22,
-        "stddev_ms": 6.89
+        "status": "not-run"
       }
     },
     "powmod": {
       "koru": {
         "status": "measured",
-        "mean_ms": 30.7,
-        "stddev_ms": 4.42
+        "mean_ms": 28.78,
+        "stddev_ms": 0.32
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
         "status": "measured",
-        "mean_ms": 7.57,
-        "stddev_ms": 1.26
+        "mean_ms": 7.34,
+        "stddev_ms": 0.73
       },
       "c": {
         "status": "measured",
-        "mean_ms": 30.79,
-        "stddev_ms": 5.48
+        "mean_ms": 28.45,
+        "stddev_ms": 0.36
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 28.78,
-        "stddev_ms": 0.38
+        "mean_ms": 28.5,
+        "stddev_ms": 0.31
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 28.57,
-        "stddev_ms": 0.3
+        "mean_ms": 28.43,
+        "stddev_ms": 0.39
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 70.23,
-        "stddev_ms": 6.07
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 28.65,
-        "stddev_ms": 0.42
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 63.15,
-        "stddev_ms": 1.46
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 1515.85,
-        "stddev_ms": 12.53
+        "mean_ms": 1523.13,
+        "stddev_ms": 45.94
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 816.55,
-        "stddev_ms": 1.23
+        "status": "not-run"
       }
     },
     "primes": {
       "koru": {
         "status": "measured",
-        "mean_ms": 7.89,
-        "stddev_ms": 0.18
+        "mean_ms": 8.02,
+        "stddev_ms": 0.13
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
         "status": "measured",
-        "mean_ms": 2.83,
-        "stddev_ms": 0.13
+        "mean_ms": 3.13,
+        "stddev_ms": 1.3
       },
       "c": {
         "status": "measured",
-        "mean_ms": 7.97,
-        "stddev_ms": 0.19
+        "mean_ms": 7.79,
+        "stddev_ms": 0.17
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 7.92,
-        "stddev_ms": 0.14
+        "mean_ms": 7.78,
+        "stddev_ms": 0.15
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 8.56,
-        "stddev_ms": 0.22
+        "mean_ms": 8.27,
+        "stddev_ms": 0.16
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 28.5,
-        "stddev_ms": 1.09
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 7.96,
-        "stddev_ms": 0.18
+        "status": "absent"
       },
       "c3": {
-        "status": "measured",
-        "mean_ms": 8.55,
-        "stddev_ms": 1.12
+        "status": "not-run"
       },
       "odin": {
-        "status": "measured",
-        "mean_ms": 8.2,
-        "stddev_ms": 0.23
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 12.95,
-        "stddev_ms": 0.3
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 27.96,
-        "stddev_ms": 1.03
+        "mean_ms": 26.91,
+        "stddev_ms": 0.73
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 25.23,
-        "stddev_ms": 1.61
+        "status": "not-run"
       }
     },
     "tak": {
       "koru": {
         "status": "measured",
-        "mean_ms": 36.25,
-        "stddev_ms": 0.25
+        "mean_ms": 35.14,
+        "stddev_ms": 0.3
       },
       "koru-fold": {
         "status": "absent"
       },
       "koru-par": {
         "status": "measured",
-        "mean_ms": 36.71,
-        "stddev_ms": 0.52
+        "mean_ms": 41.48,
+        "stddev_ms": 0.3
       },
       "c": {
         "status": "measured",
-        "mean_ms": 43.05,
-        "stddev_ms": 0.59
+        "mean_ms": 41.46,
+        "stddev_ms": 0.42
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 42.86,
-        "stddev_ms": 0.3
+        "mean_ms": 42.0,
+        "stddev_ms": 0.91
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 43.34,
-        "stddev_ms": 0.48
+        "mean_ms": 42.25,
+        "stddev_ms": 0.52
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 101.93,
-        "stddev_ms": 4.36
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 43.18,
-        "stddev_ms": 0.6
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 47.49,
-        "stddev_ms": 0.33
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 103.21,
-        "stddev_ms": 6.03
+        "mean_ms": 97.75,
+        "stddev_ms": 3.95
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 50.6,
-        "stddev_ms": 3.84
+        "status": "not-run"
       }
     },
     "textstats": {
       "koru": {
         "status": "measured",
-        "mean_ms": 2.5,
-        "stddev_ms": 0.19
+        "mean_ms": 2.23,
+        "stddev_ms": 0.07
       },
       "koru-fold": {
         "status": "absent"
@@ -1460,77 +1313,69 @@
       },
       "c": {
         "status": "measured",
-        "mean_ms": 2.48,
-        "stddev_ms": 0.14
+        "mean_ms": 2.42,
+        "stddev_ms": 0.54
       },
       "cgcc3": {
         "status": "absent"
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 2.44,
-        "stddev_ms": 0.09
+        "mean_ms": 2.36,
+        "stddev_ms": 0.11
       },
       "cmap": {
-        "status": "absent"
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 2.55,
+        "mean_ms": 2.46,
         "stddev_ms": 0.14
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 24.92,
-        "stddev_ms": 5.29
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 4.15,
-        "stddev_ms": 0.24
+        "status": "absent"
       },
       "c3": {
-        "status": "absent"
+        "status": "not-run"
       },
       "odin": {
-        "status": "absent"
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 9.59,
-        "stddev_ms": 0.28
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 29.56,
-        "stddev_ms": 1.5
+        "mean_ms": 28.57,
+        "stddev_ms": 1.55
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 27.53,
-        "stddev_ms": 2.19
+        "status": "not-run"
       }
     },
     "wordfreq": {
       "koru": {
         "status": "measured",
-        "mean_ms": 4.02,
-        "stddev_ms": 0.12
+        "mean_ms": 3.8,
+        "stddev_ms": 0.1
       },
       "koru-fold": {
         "status": "measured",
-        "mean_ms": 1.56,
-        "stddev_ms": 0.07
+        "mean_ms": 1.57,
+        "stddev_ms": 0.1
       },
       "koru-par": {
         "status": "absent"
       },
       "c": {
         "status": "measured",
-        "mean_ms": 1.7,
+        "mean_ms": 1.62,
         "stddev_ms": 0.07
       },
       "cgcc3": {
@@ -1538,56 +1383,42 @@
       },
       "cclang": {
         "status": "measured",
-        "mean_ms": 1.69,
-        "stddev_ms": 0.07
+        "mean_ms": 1.71,
+        "stddev_ms": 0.38
       },
       "cmap": {
-        "status": "measured",
-        "mean_ms": 2.75,
-        "stddev_ms": 0.09
+        "status": "not-run"
       },
       "rust": {
         "status": "measured",
-        "mean_ms": 5.84,
-        "stddev_ms": 0.25
+        "mean_ms": 5.61,
+        "stddev_ms": 0.28
       },
       "haskell": {
-        "status": "measured",
-        "mean_ms": 16.61,
-        "stddev_ms": 0.83
+        "status": "not-run"
       },
       "ocaml": {
-        "status": "absent"
+        "status": "not-run"
       },
       "osprey": {
-        "status": "measured",
-        "mean_ms": 20.81,
-        "stddev_ms": 0.79
+        "status": "absent"
       },
       "c3": {
-        "status": "measured",
-        "mean_ms": 5.67,
-        "stddev_ms": 0.67
+        "status": "not-run"
       },
       "odin": {
-        "status": "measured",
-        "mean_ms": 4.72,
-        "stddev_ms": 0.26
+        "status": "not-run"
       },
       "mojo": {
-        "status": "measured",
-        "mean_ms": 11.32,
-        "stddev_ms": 0.55
+        "status": "not-run"
       },
       "bend": {
         "status": "measured",
-        "mean_ms": 21.08,
-        "stddev_ms": 1.79
+        "mean_ms": 17.19,
+        "stddev_ms": 0.41
       },
       "bend-par": {
-        "status": "measured",
-        "mean_ms": 25.4,
-        "stddev_ms": 3.42
+        "status": "not-run"
       }
     }
   }

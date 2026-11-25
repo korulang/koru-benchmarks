@@ -137,5 +137,8 @@ STAMP="$(date +%Y-%m-%d)_hetzner_${LOCATION}_${SIZE}_koru-${KORU_REF}"
 mkdir -p "$ROOT/results/droplet"
 scp -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "root@$IP:/root/kb/results/latest.json" "$ROOT/results/droplet/${STAMP}.json"
 mkdir -p "$ROOT/results/runs"
-scp -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "root@$IP:/root/kb/results/runs/*.json" "$ROOT/results/runs/" 2>/dev/null || true
+if ! scp -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "root@$IP:/root/kb/results/runs/*.json" "$ROOT/results/runs/"; then
+  echo "!! per-run archive NOT pulled — only the droplet snapshot was copied." >&2
+  echo "!! the board is still publishable, but its provenance chain is shorter." >&2
+fi
 echo "✓ results → results/droplet/${STAMP}.json  (x86_64 board — do NOT merge into the arm64 board)"
