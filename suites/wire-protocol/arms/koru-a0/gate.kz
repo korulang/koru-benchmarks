@@ -1,0 +1,265 @@
+// Koru A0 gate: execute one wire program supplied as argv[1] and emit the
+// bridge's call_step JSONL between machine-readable markers. This is the
+// no-server interpreter surface the A0 adapter drives.
+
+const std = @import("std");
+
+var issue2_exists = false;
+var issue2_closed = false;
+var issue2_title: []const u8 = "";
+var issue2_body: []const u8 = "";
+var issue2_author: []const u8 = "";
+var issue2_labels: [8][]const u8 = undefined;
+var issue2_label_count: usize = 0;
+var issue2_next_comment_id: i64 = 2;
+
+fn jsonEscapeAlloc(alloc: std.mem.Allocator, s: []const u8) []const u8 {
+    var out = std.ArrayList(u8){};
+    for (s) |c| {
+        switch (c) {
+            '"' => out.appendSlice(alloc, "\\\"") catch return "",
+            '\\' => out.appendSlice(alloc, "\\\\") catch return "",
+            '\n' => out.appendSlice(alloc, "\\n") catch return "",
+            '\r' => out.appendSlice(alloc, "\\r") catch return "",
+            '\t' => out.appendSlice(alloc, "\\t") catch return "",
+            else => out.append(alloc, c) catch return "",
+        }
+    }
+    return out.items;
+}
+
+fn parseJsonStringArray(alloc: std.mem.Allocator, text: []const u8) ?[][]const u8 {
+    var items = std.ArrayList([]const u8){};
+    var i: usize = 0;
+    while (i < text.len and (text[i] == ' ' or text[i] == '\t' or text[i] == '\n')) i += 1;
+    if (i >= text.len or text[i] != '[') return null;
+    i += 1;
+    while (i < text.len and (text[i] == ' ' or text[i] == '\t' or text[i] == '\n')) i += 1;
+    if (i < text.len and text[i] == ']') return items.items;
+    while (i < text.len) {
+        while (i < text.len and (text[i] == ' ' or text[i] == '\t' or text[i] == '\n')) i += 1;
+        if (i >= text.len or text[i] != '"') return null;
+        i += 1;
+        var value = std.ArrayList(u8){};
+        var closed = false;
+        while (i < text.len) {
+            const c = text[i];
+            if (c == '"') {
+                closed = true;
+                i += 1;
+                break;
+            }
+            if (c == '\\') {
+                if (i + 1 >= text.len) return null;
+                const esc = text[i + 1];
+                switch (esc) {
+                    '"', '\\', '/' => value.append(alloc, esc) catch return null,
+                    'n' => value.append(alloc, '\n') catch return null,
+                    'r' => value.append(alloc, '\r') catch return null,
+                    't' => value.append(alloc, '\t') catch return null,
+                    else => return null,
+                }
+                i += 2;
+            } else {
+                value.append(alloc, c) catch return null;
+                i += 1;
+            }
+        }
+        if (!closed) return null;
+        items.append(alloc, value.items) catch return null;
+        while (i < text.len and (text[i] == ' ' or text[i] == '\t' or text[i] == '\n')) i += 1;
+        if (i < text.len and text[i] == ',') {
+            i += 1;
+            continue;
+        }
+        if (i < text.len and text[i] == ']') return items.items;
+        return null;
+    }
+    return null;
+}
+
+fn validInitialLabel(label: []const u8) bool {
+    return std.mem.eql(u8, label, "bug") or std.mem.eql(u8, label, "enhancement") or std.mem.eql(u8, label, "triaged") or std.mem.eql(u8, label, "documentation");
+}
+
+fn hasIssueLabel(label: []const u8) bool {
+    for (issue2_labels[0..issue2_label_count]) |existing| {
+        if (std.mem.eql(u8, existing, label)) return true;
+    }
+    return false;
+}
+
+fn sortIssueLabels() void {
+    std.mem.sort([]const u8, issue2_labels[0..issue2_label_count], {}, struct {
+        fn lt(_: void, a: []const u8, b: []const u8) bool {
+            return std.mem.order(u8, a, b) == .lt;
+        }
+    }.lt);
+}
+
+fn labelsJson(alloc: std.mem.Allocator) []const u8 {
+    var out = std.ArrayList(u8){};
+    out.append(alloc, '[') catch return "[]";
+    for (issue2_labels[0..issue2_label_count], 0..) |label, i| {
+        if (i > 0) out.append(alloc, ',') catch return "[]";
+        out.append(alloc, '"') catch return "[]";
+        out.appendSlice(alloc, jsonEscapeAlloc(alloc, label)) catch return "[]";
+        out.append(alloc, '"') catch return "[]";
+    }
+    out.append(alloc, ']') catch return "[]";
+    return out.items;
+}
+
+fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [][]const u8) void {
+    issue2_exists = true;
+    issue2_closed = false;
+    issue2_title = title;
+    issue2_body = body;
+    issue2_author = actor;
+    issue2_label_count = 0;
+    for (parsed) |label| {
+        if (!hasIssueLabel(label) and issue2_label_count < issue2_labels.len) {
+            issue2_labels[issue2_label_count] = label;
+            issue2_label_count += 1;
+        }
+    }
+    sortIssueLabels();
+    issue2_next_comment_id = 2;
+}
+
+~pub tor create-issue { actor: string, owner: string, name: string, title: string, body: string, labels: string }
+| created { number: i64, title: string, body: string, author: string, state: string, labels: string, comments: string }
+| invalid string
+| missing string
+| unknown-actor string
+
+~proc create-issue|zig {
+    if (!std.mem.eql(u8, actor, "grace") and !std.mem.eql(u8, actor, "ada") and !std.mem.eql(u8, actor, "outsider")) {
+        return .{ .unknown_actor = actor };
+    }
+    if (!std.mem.eql(u8, owner, "korulang") or !std.mem.eql(u8, name, "koru")) {
+        return .{ .missing = "repository" };
+    }
+    if (title.len == 0 or body.len == 0) {
+        return .{ .invalid = "title and body are required" };
+    }
+    const parsed = parseJsonStringArray(std.heap.page_allocator, labels) orelse {
+        return .{ .invalid = "labels must be a JSON string array" };
+    };
+    for (parsed) |label| {
+        if (!validInitialLabel(label)) return .{ .invalid = "unknown labels" };
+    }
+    resetIssue2(actor, title, body, parsed);
+    return .{ .created = .{
+        .number = 2,
+        .title = title,
+        .body = body,
+        .author = actor,
+        .state = "open",
+        .labels = labelsJson(std.heap.page_allocator),
+        .comments = "[]",
+    } };
+}
+
+~pub tor add-label { actor: string, owner: string, name: string, number: i64, label: string }
+| labeled { number: i64, title: string, body: string, author: string, state: string, labels: string }
+| already-labeled { number: i64, title: string, body: string, author: string, state: string, labels: string }
+| forbidden { actor: string, required: string }
+| invalid string
+| missing i64
+| unknown-actor string
+
+~proc add-label|zig {
+    if (!std.mem.eql(u8, actor, "grace") and !std.mem.eql(u8, actor, "ada") and !std.mem.eql(u8, actor, "outsider")) {
+        return .{ .unknown_actor = actor };
+    }
+    if (!issue2_exists or number != 2) {
+        return .{ .missing = number };
+    }
+    if (!std.mem.eql(u8, actor, "ada")) {
+        return .{ .forbidden = .{ .actor = actor, .required = "maintainer" } };
+    }
+    if (!validInitialLabel(label)) {
+        return .{ .invalid = "unknown label" };
+    }
+    const already = hasIssueLabel(label);
+    if (!already and issue2_label_count < issue2_labels.len) {
+        issue2_labels[issue2_label_count] = label;
+        issue2_label_count += 1;
+        sortIssueLabels();
+    }
+    const state = if (issue2_closed) "closed" else "open";
+    if (already) return .{ .already_labeled = .{
+        .number = number,
+        .title = issue2_title,
+        .body = issue2_body,
+        .author = issue2_author,
+        .state = state,
+        .labels = labelsJson(std.heap.page_allocator),
+    } };
+    return .{ .labeled = .{
+        .number = number,
+        .title = issue2_title,
+        .body = issue2_body,
+        .author = issue2_author,
+        .state = state,
+        .labels = labelsJson(std.heap.page_allocator),
+    } };
+}
+
+~pub tor add-comment { actor: string, owner: string, name: string, number: i64, body: string }
+| commented { id: i64, author: string, body: string }
+| invalid string
+| missing i64
+| unknown-actor string
+
+~proc add-comment|zig {
+    if (!std.mem.eql(u8, actor, "grace") and !std.mem.eql(u8, actor, "ada") and !std.mem.eql(u8, actor, "outsider")) {
+        return .{ .unknown_actor = actor };
+    }
+    if (!issue2_exists or number != 2) {
+        return .{ .missing = number };
+    }
+    if (body.len == 0) {
+        return .{ .invalid = "body is required" };
+    }
+    const id = issue2_next_comment_id;
+    issue2_next_comment_id += 1;
+    return .{ .commented = .{ .id = id, .author = actor, .body = body } };
+}
+
+~pub tor finish {}
+
+~proc finish|zig {
+}
+
+~std/runtime:register(scope: "github-a0") {
+    create-issue(2)
+    add-label(2)
+    add-comment(2)
+    finish(1)
+}
+
+~import std/args
+~import std/io
+~import std/bridge
+~import std/interpreter
+~import std/runtime
+
+~std/args:get(index: 1)
+| arg wire |> [with]std/bridge:create(id: "a0", scope: "github-a0"): br |> std/bridge:run(br, source: wire)
+    | result _ |> std/bridge:take-calls(br): calls |> std/io:print.ln("A0-CALLS-BEGIN\n{{ calls:s }}A0-CALLS-END")
+    | unhandled-branch ub |> std/io:print.ln("A0-ERROR unhandled {{ ub.branch:s }} {{ ub.payload:s }}")
+    | error e |> std/bridge:error-decode(e)
+        | event-denied ev |> std/io:print.ln("A0-ERROR denied {{ ev:s }}")
+        | parse-error p |> std/io:print.ln("A0-ERROR parse {{ p.message:s }}")
+        | validation-error v |> std/io:print.ln("A0-ERROR invalid {{ v:s }}")
+        | shape-error sh |> std/io:print.ln("A0-ERROR shape {{ sh.message:s }}")
+        | dispatch-error de |> std/io:print.ln("A0-ERROR dispatch {{ de.message:s }}")
+        | exhausted _ |> std/io:print.ln("A0-ERROR exhausted")
+        | scope-not-found s2 |> std/io:print.ln("A0-ERROR noscope {{ s2:s }}")
+        | unknown-error u |> std/io:print.ln("A0-ERROR unknown {{ u.kind:s }} {{ u.message:s }}")
+    | residue rr |> std/io:print.ln("A0-ERROR residue {{ rr.report:s }}")
+    | defined d |> std/io:print.ln("A0-ERROR defined {{ d:s }}")
+    | partial p2 |> std/io:print.ln("A0-ERROR partial {{ p2.report:s }}")
+| out-of-bounds |> std/io:print.ln("A0-ERROR usage gate <wire-source>")

@@ -36,6 +36,10 @@ durable.
 - A0 oracle replay validator is green.
 - A0 mutation gate: 5 deliberate trace corruptions caught.
 - Adapter process checker exists: `oracle/a0_check_adapter.py`.
+- First real Koru A0 trace: `dependent-issue-creation` validates green.
+- Koru dependent mutation chain fits in one bridge turn / one logical protocol message.
+- Current composite-input encoding is explicit JSON text inside a wire string; bare array literals are refused by today's wire scanner.
+- A0 assertion-state execution is still open: the validator checks step outcomes, but arm traces do not yet execute scenario assertions as final-state reads.
 
 ## Roadmap
 
@@ -51,9 +55,11 @@ work, wall-clock ceiling, IO bytes, egress bytes, held-resource class.
 
 ### 2. Koru semantic arm
 
-Implement the thinnest Koru arm against the oracle without a web server. The
-A0 adapter contract now exists and is executable; this is the first real arm
-to plug into it.
+First slice landed: `dependent-issue-creation` executes through a real
+compiled Koru bridge gate and validates against the oracle. Extend the same
+arm across the remaining scenarios, especially outcome-dependent continuation
+and negative branches. The A0 adapter contract is executable; this is the
+first real arm plugged into it.
 
 ```text
 run_scenario(name) -> trace + final state + structural counters
