@@ -232,6 +232,53 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
 }
 
 
+
+~pub tor close-issue { actor: string, owner: string, name: string, number: i64 }
+| closed { number: i64, title: string, body: string, author: string, state: string, labels: string }
+| already-closed { number: i64, title: string, body: string, author: string, state: string, labels: string }
+| forbidden { actor: string, required: string }
+| missing i64
+| unknown-actor string
+
+~proc close-issue|zig {
+    if (!std.mem.eql(u8, actor, "grace") and !std.mem.eql(u8, actor, "ada") and !std.mem.eql(u8, actor, "outsider")) {
+        return .{ .unknown_actor = actor };
+    }
+    if (!issue2_exists or number != 2) {
+        return .{ .missing = number };
+    }
+    if (!std.mem.eql(u8, actor, "ada")) {
+        return .{ .forbidden = .{ .actor = actor, .required = "maintainer" } };
+    }
+    const already = issue2_closed;
+    if (!already) issue2_closed = true;
+    const payload = .{
+        .number = number,
+        .title = issue2_title,
+        .body = issue2_body,
+        .author = issue2_author,
+        .state = if (issue2_closed) "closed" else "open",
+        .labels = labelsJson(std.heap.page_allocator),
+    };
+    _ = payload;
+    if (already) return .{ .already_closed = .{
+        .number = number,
+        .title = issue2_title,
+        .body = issue2_body,
+        .author = issue2_author,
+        .state = "closed",
+        .labels = labelsJson(std.heap.page_allocator),
+    } };
+    return .{ .closed = .{
+        .number = number,
+        .title = issue2_title,
+        .body = issue2_body,
+        .author = issue2_author,
+        .state = "closed",
+        .labels = labelsJson(std.heap.page_allocator),
+    } };
+}
+
 ~pub tor get-issue { owner: string, name: string, number: i64 }
 | found { number: i64, title: string, body: string, author: string, state: string, labels: string }
 | missing i64
@@ -270,6 +317,7 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
     create-issue(2)
     add-label(2)
     add-comment(2)
+    close-issue(2)
     get-issue(1)
     get-comment-count(1)
     finish(1)

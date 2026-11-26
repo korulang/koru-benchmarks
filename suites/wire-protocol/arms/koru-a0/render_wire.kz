@@ -164,11 +164,16 @@ fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8,
     const scenario = findScenario(parsed.value, scenario_name) orelse return error.ScenarioMissing;
     const steps = arrField(scenario, "steps") orelse return error.InvalidScenarioShape;
     const assertions = arrField(scenario, "assertions") orelse &[_]std.json.Value{};
-    if (steps.len != 3 or assertions.len != 2) return error.UnsupportedScenarioShape;
+    if ((steps.len == 3 and assertions.len == 2) or (steps.len == 3 and assertions.len == 1) or (steps.len == 4 and assertions.len == 1)) {
+        // Supported first-slice shapes: dependent creation, close/open
+        // continuation, and close/already-closed continuation.
+    } else {
+        return error.UnsupportedScenarioShape;
+    }
     const first_op = strField(steps[0], "op") orelse return error.InvalidScenarioShape;
     if (!std.mem.eql(u8, first_op, "create_issue")) return error.UnsupportedScenarioShape;
 
-    var bindings_buf: [3]Binding = undefined;
+    var bindings_buf: [4]Binding = undefined;
     var bindings_len: usize = 0;
     var calls_buf: [5][]const u8 = undefined;
     var branches_buf: [5][]const u8 = undefined;

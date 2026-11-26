@@ -41,6 +41,7 @@ durable.
 - Current composite-input encoding is explicit JSON text inside a wire string; bare array literals are refused by today's wire scanner.
 - A0 assertion-state execution now exists: verification reads are explicit trace steps replayed after workload steps.
 - Koru scenario loading and wire rendering for the dependent slice moved out of Python into `render_wire.kz`; Python no longer authors protocol text.
+- Koru A0 now validates three real interpreter scenarios: dependent creation, close/open outcome continuation, and close/already-closed outcome continuation.
 
 ## Roadmap
 
@@ -61,7 +62,7 @@ compiled Koru bridge gate and validates against the oracle, including explicit
 final-state verification reads. Scenario loading and wire rendering for this
 slice are now Koru-owned (`render_wire.kz`), while Python remains the
 independent oracle plus a thinning harness. Extend the same arm across the
-remaining scenarios, especially outcome-dependent continuation and negative
+remaining scenarios, especially independent fan-out, read shapes, and negative
 branches.
 
 ```text

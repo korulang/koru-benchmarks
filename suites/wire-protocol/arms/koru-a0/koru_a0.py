@@ -97,14 +97,14 @@ def canonicalize_step(call: dict[str, Any], scenario_step: dict[str, Any]) -> di
         "id": scenario_step["id"],
         "op": expected_op,
         "args": args,
-        "branch": call["branch"],
+        "branch": call["branch"].replace("_", "-"),
         "value": value,
         "depends_on": scenario_step.get("depends_on", []),
         "requires_branch": scenario_step.get("requires_branch"),
     }
 
 
-def trace_dependent_issue_creation(scenario: dict[str, Any]) -> list[dict[str, Any]]:
+def trace_scenario(scenario: dict[str, Any]) -> list[dict[str, Any]]:
     source = render_wire_program(scenario["name"])
     proc = subprocess.run([str(ARM / "gate_bin"), source], cwd=ARM, text=True, capture_output=True)
     if proc.returncode != 0:
@@ -161,13 +161,13 @@ def trace_dependent_issue_creation(scenario: dict[str, Any]) -> list[dict[str, A
 def main() -> int:
     scenarios = json.loads((ORACLE / "scenarios.json").read_text())
     selected = sys.argv[1:] or ["dependent-issue-creation"]
-    supported = {"dependent-issue-creation"}
+    supported = {"dependent-issue-creation", "outcome-close-open-path", "outcome-close-already-closed-path"}
     try:
         for name in selected:
             if name not in supported:
                 raise ArmFailure(f"Koru A0 arm does not implement scenario {name!r} yet")
             scenario = next(s for s in scenarios if s["name"] == name)
-            for record in trace_dependent_issue_creation(scenario):
+            for record in trace_scenario(scenario):
                 print(json.dumps(record, sort_keys=True, separators=(",", ":")))
     except (ArmFailure, json.JSONDecodeError, KeyError, ValueError) as exc:
         print(f"KORU A0 ARM ERROR: {exc}", file=sys.stderr)
