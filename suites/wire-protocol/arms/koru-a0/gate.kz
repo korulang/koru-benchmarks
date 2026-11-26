@@ -12,6 +12,7 @@ var issue2_author: []const u8 = "";
 var issue2_labels: [8][]const u8 = undefined;
 var issue2_label_count: usize = 0;
 var issue2_next_comment_id: i64 = 2;
+var issue2_comment_count: i64 = 0;
 
 fn jsonEscapeAlloc(alloc: std.mem.Allocator, s: []const u8) []const u8 {
     var out = std.ArrayList(u8){};
@@ -125,6 +126,7 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
     }
     sortIssueLabels();
     issue2_next_comment_id = 2;
+    issue2_comment_count = 0;
 }
 
 ~pub tor create-issue { actor: string, owner: string, name: string, title: string, body: string, labels: string }
@@ -225,7 +227,38 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
     }
     const id = issue2_next_comment_id;
     issue2_next_comment_id += 1;
+    issue2_comment_count += 1;
     return .{ .commented = .{ .id = id, .author = actor, .body = body } };
+}
+
+
+~pub tor get-issue { owner: string, name: string, number: i64 }
+| found { number: i64, title: string, body: string, author: string, state: string, labels: string }
+| missing i64
+
+~proc get-issue|zig {
+    if (!issue2_exists or number != 2) {
+        return .{ .missing = number };
+    }
+    return .{ .found = .{
+        .number = number,
+        .title = issue2_title,
+        .body = issue2_body,
+        .author = issue2_author,
+        .state = if (issue2_closed) "closed" else "open",
+        .labels = labelsJson(std.heap.page_allocator),
+    } };
+}
+
+~pub tor get-comment-count { owner: string, name: string, number: i64 }
+| found i64
+| missing i64
+
+~proc get-comment-count|zig {
+    if (!issue2_exists or number != 2) {
+        return .{ .missing = number };
+    }
+    return .{ .found = issue2_comment_count };
 }
 
 ~pub tor finish {}
@@ -237,6 +270,8 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
     create-issue(2)
     add-label(2)
     add-comment(2)
+    get-issue(1)
+    get-comment-count(1)
     finish(1)
 }
 

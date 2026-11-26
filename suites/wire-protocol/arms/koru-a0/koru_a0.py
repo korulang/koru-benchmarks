@@ -79,7 +79,9 @@ def compile_dependent_issue_creation(scenario: dict[str, Any]) -> tuple[str, dic
         f"{first_call}\n"
         f"| created c |> {second_call}\n"
         f"    | labeled l |> {third_call}\n"
-        f"        | commented done |> finish()"
+        f"        | commented done |> {wire_call(scenario['assertions'][0]['op'], scenario['assertions'][0]['args'], bindings)}\n"
+        f"            | found final |> {wire_call(scenario['assertions'][1]['op'], scenario['assertions'][1]['args'], bindings)}\n"
+        f"                | found count |> finish()"
     )
     return source, bindings
 
@@ -121,8 +123,12 @@ def canonicalize_step(call: dict[str, Any], scenario_step: dict[str, Any]) -> di
     fields = payload.get("fields")
     if isinstance(fields, dict):
         value = {k: decode_payload_value(k, v) for k, v in fields.items()}
+    elif "value" in payload:
+        value = payload["value"]
     else:
         value = fields
+    if expected_op == "get_comment_count":
+        value = {"count": value}
     return {
         "record": "step",
         "id": scenario_step["id"],
@@ -142,10 +148,17 @@ def trace_dependent_issue_creation(scenario: dict[str, Any]) -> list[dict[str, A
         raise ArmFailure(f"gate exited {proc.returncode}: {proc.stderr[:500]}")
     calls = [c for c in extract_calls(proc.stdout) if c.get("verb") != "finish"]
     scenario_steps = scenario["steps"]
-    if len(calls) != len(scenario_steps):
-        raise ArmFailure(f"gate emitted {len(calls)} domain calls; scenario has {len(scenario_steps)} steps")
-    steps = [canonicalize_step(call, step) for call, step in zip(calls, scenario_steps)]
-    logical_rows = [{"id": s["id"], "depends_on": s.get("depends_on", []), "requires_branch": s.get("requires_branch")} for s in steps]
+    assertion_count = len(scenario.get("assertions", []))
+    if len(calls) != len(scenario_steps) + assertion_count:
+        raise ArmFailure(f"gate emitted {len(calls)} domain calls; scenario has {len(scenario_steps)} steps and {assertion_count} assertions")
+    steps = [canonicalize_step(call, step) for call, step in zip(calls[:len(scenario_steps)], scenario_steps)]
+    for index, (call, spec) in enumerate(zip(calls[len(scenario_steps):], scenario.get("assertions", []))):
+        pseudo = {"id": f"assertion_{index}", "op": spec["op"], "depends_on": [], "requires_branch": None}
+        row = canonicalize_step(call, pseudo)
+        row["verification"] = True
+        row["assertion"] = index
+        steps.append(row)
+    logical_rows = [{"id": s["id"], "depends_on": s.get("depends_on", []), "requires_branch": s.get("requires_branch")} for s in steps[:len(scenario_steps)]]
     rounds = dependency_rounds(logical_rows)
     responses = [{"branch": s["branch"], "value": s["value"]} for s in steps]
     records: list[dict[str, Any]] = [{

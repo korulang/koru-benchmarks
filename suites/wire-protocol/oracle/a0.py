@@ -12,7 +12,7 @@ import json
 from typing import Any, Iterable
 
 from model import GitHubShapedModel
-from run import OracleFailure, resolve
+from run import OracleFailure, nested_get, resolve
 
 
 SCHEMA_VERSION = 1
@@ -40,6 +40,21 @@ def execute_scenario_steps(scenario: dict[str, Any], model_factory=GitHubShapedM
             "value": result.get("value"),
             "depends_on": step.get("depends_on", []),
             "requires_branch": step.get("requires_branch"),
+        })
+    for index, assertion in enumerate(scenario.get("assertions", [])):
+        args = resolve(assertion.get("args", {}), context)
+        result = model.execute(assertion["op"], args)
+        rows.append({
+            "record": "step",
+            "id": f"assertion_{index}",
+            "op": assertion["op"],
+            "args": args,
+            "branch": result["branch"],
+            "value": result.get("value"),
+            "depends_on": [],
+            "requires_branch": None,
+            "verification": True,
+            "assertion": index,
         })
     return rows, context
 
@@ -133,16 +148,18 @@ def validate_trace(scenario: dict[str, Any], trace: Iterable[dict[str, Any]]) ->
         raise OracleFailure(f"trace scenario {rows[0].get('scenario')!r} does not match {scenario['name']!r}")
 
     steps = [r for r in rows if r.get("record") == "step"]
+    workload_steps = [r for r in steps if not r.get("verification")]
+    verification_steps = [r for r in steps if r.get("verification")]
     messages = [r for r in rows if r.get("record") == "message"]
     end = next((r for r in reversed(rows) if r.get("record") == "end"), None)
     if end is None:
         raise OracleFailure("trace has no end record")
-    if len(steps) != len(scenario["steps"]):
-        raise OracleFailure(f"trace has {len(steps)} steps; scenario expects {len(scenario['steps'])}")
+    if len(workload_steps) != len(scenario["steps"]):
+        raise OracleFailure(f"trace has {len(workload_steps)} workload steps; scenario expects {len(scenario['steps'])}")
 
     replay = GitHubShapedModel()
     context: dict[str, Any] = {}
-    for index, (expected_step, actual) in enumerate(zip(scenario["steps"], steps), 1):
+    for index, (expected_step, actual) in enumerate(zip(scenario["steps"], workload_steps), 1):
         if actual.get("id") != expected_step["id"]:
             raise OracleFailure(f"step {index} id {actual.get('id')!r}; expected {expected_step['id']!r}")
         if actual.get("op") != expected_step["op"]:
@@ -158,6 +175,27 @@ def validate_trace(scenario: dict[str, Any], trace: Iterable[dict[str, Any]]) ->
         if actual["branch"] != expected_step["branch"]:
             raise OracleFailure(f"step {actual['id']} branch {actual['branch']!r}; scenario expects {expected_step['branch']!r}")
         context[actual["id"]] = actual
+
+    assertions = scenario.get("assertions", [])
+    if len(verification_steps) != len(assertions):
+        raise OracleFailure(f"trace has {len(verification_steps)} verification steps; scenario expects {len(assertions)}")
+    for index, (spec, actual) in enumerate(zip(assertions, verification_steps)):
+        if actual.get("assertion") != index:
+            raise OracleFailure(f"verification step {actual.get('id')!r} has assertion index {actual.get('assertion')!r}; expected {index}")
+        if actual.get("op") != spec["op"]:
+            raise OracleFailure(f"assertion {index} op {actual.get('op')!r}; expected {spec['op']!r}")
+        resolved_args = resolve(spec.get("args", {}), context)
+        if actual.get("args") != resolved_args:
+            raise OracleFailure(f"assertion {index} args diverged: {actual.get('args')!r} != {resolved_args!r}")
+        replayed = replay.execute(actual["op"], actual["args"])
+        if replayed["branch"] != actual.get("branch") or replayed.get("value") != actual.get("value"):
+            raise OracleFailure(f"assertion {index} outcome diverges from oracle replay")
+        if actual["branch"] != spec["branch"]:
+            raise OracleFailure(f"assertion {index} branch {actual['branch']!r}; scenario expects {spec['branch']!r}")
+        for dotted, expected in spec.get("fields", {}).items():
+            got = nested_get(actual.get("value"), dotted)
+            if got != expected:
+                raise OracleFailure(f"assertion {index}.{dotted} expected {expected!r}, got {got!r}")
 
     step_ids = {s["id"] for s in steps}
     covered = []
@@ -178,8 +216,8 @@ def validate_trace(scenario: dict[str, Any], trace: Iterable[dict[str, Any]]) ->
     required = {
         "operations": len(steps),
         "protocol_messages": len(messages),
-        "value_dependent_steps": sum(1 for s in steps if s.get("depends_on") and not s.get("requires_branch")),
-        "outcome_dependent_steps": sum(1 for s in steps if s.get("requires_branch")),
+        "value_dependent_steps": sum(1 for s in workload_steps if s.get("depends_on") and not s.get("requires_branch")),
+        "outcome_dependent_steps": sum(1 for s in workload_steps if s.get("requires_branch")),
     }
     for key, expected in required.items():
         if counters.get(key) != expected:
