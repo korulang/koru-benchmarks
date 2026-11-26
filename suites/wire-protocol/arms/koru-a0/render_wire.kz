@@ -207,10 +207,20 @@ fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8,
     }
 
     var out = std.ArrayList(u8){};
+    const is_open_close = std.mem.eql(u8, scenario_name, "outcome-close-open-path");
+    const is_already_close = std.mem.eql(u8, scenario_name, "outcome-close-already-closed-path");
     try out.appendSlice(allocator, calls_buf[0]);
     try out.append(allocator, '\n');
     var i: usize = 1;
     while (i < count) : (i += 1) {
+        if (is_already_close and i == 3) {
+            // Give the second close a real sibling choice: the wrong `closed`
+            // arm terminates early, while the correct `already-closed` arm
+            // carries the workflow forward.
+            var wrong_spaces: usize = 0;
+            while (wrong_spaces < 4 * (i - 1)) : (wrong_spaces += 1) try out.append(allocator, ' ');
+            try out.appendSlice(allocator, "| closed wrong-inner-close |> finish()\n");
+        }
         var spaces: usize = 0;
         while (spaces < 4 * (i - 1)) : (spaces += 1) try out.append(allocator, ' ');
         try out.appendSlice(allocator, "| ");
@@ -228,6 +238,12 @@ fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8,
     try out.append(allocator, ' ');
     try out.appendSlice(allocator, arm_bindings_buf[count - 1]);
     try out.appendSlice(allocator, " |> finish()");
+    if (is_open_close or is_already_close) {
+        // Sibling arm on the first close. It is intentionally a dead-end:
+        // taking it means the scenario cannot validate, so the oracle can
+        // distinguish correct sibling selection from accidental fallthrough.
+        try out.appendSlice(allocator, "\n    | already-closed wrong-outer-close |> finish()");
+    }
     return out.items;
 }
 

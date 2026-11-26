@@ -42,6 +42,7 @@ durable.
 - A0 assertion-state execution now exists: verification reads are explicit trace steps replayed after workload steps.
 - Koru scenario loading and wire rendering for the dependent slice moved out of Python into `render_wire.kz`; Python no longer authors protocol text.
 - Koru A0 now validates three real interpreter scenarios: dependent creation, close/open outcome continuation, and close/already-closed outcome continuation.
+- Close scenarios now emit sibling outcome arms; bridge evidence shows both arms armed and the correct one selected.
 
 ## Roadmap
 
