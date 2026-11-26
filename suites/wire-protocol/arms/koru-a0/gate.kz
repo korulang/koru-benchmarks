@@ -4,6 +4,7 @@
 
 const std = @import("std");
 
+var issue1_closed = false;
 var issue2_exists = false;
 var issue2_closed = false;
 var issue2_title: []const u8 = "";
@@ -244,39 +245,27 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
     if (!std.mem.eql(u8, actor, "grace") and !std.mem.eql(u8, actor, "ada") and !std.mem.eql(u8, actor, "outsider")) {
         return .{ .unknown_actor = actor };
     }
-    if (!issue2_exists or number != 2) {
+    const is_one = number == 1;
+    if ((!is_one) and (!issue2_exists or number != 2)) {
         return .{ .missing = number };
     }
     if (!std.mem.eql(u8, actor, "ada")) {
         return .{ .forbidden = .{ .actor = actor, .required = "maintainer" } };
     }
+    const title = if (is_one) "Teach the parser one-line flows" else issue2_title;
+    const body = if (is_one) "Single-line wire programs should not pay multiline parser machinery." else issue2_body;
+    const author = if (is_one) "grace" else issue2_author;
+    const labels = if (is_one) "[\"enhancement\"]" else labelsJson(std.heap.page_allocator);
+    if (is_one) {
+        const already = issue1_closed;
+        if (!already) issue1_closed = true;
+        if (already) return .{ .already_closed = .{ .number = number, .title = title, .body = body, .author = author, .state = "closed", .labels = labels } };
+        return .{ .closed = .{ .number = number, .title = title, .body = body, .author = author, .state = "closed", .labels = labels } };
+    }
     const already = issue2_closed;
     if (!already) issue2_closed = true;
-    const payload = .{
-        .number = number,
-        .title = issue2_title,
-        .body = issue2_body,
-        .author = issue2_author,
-        .state = if (issue2_closed) "closed" else "open",
-        .labels = labelsJson(std.heap.page_allocator),
-    };
-    _ = payload;
-    if (already) return .{ .already_closed = .{
-        .number = number,
-        .title = issue2_title,
-        .body = issue2_body,
-        .author = issue2_author,
-        .state = "closed",
-        .labels = labelsJson(std.heap.page_allocator),
-    } };
-    return .{ .closed = .{
-        .number = number,
-        .title = issue2_title,
-        .body = issue2_body,
-        .author = issue2_author,
-        .state = "closed",
-        .labels = labelsJson(std.heap.page_allocator),
-    } };
+    if (already) return .{ .already_closed = .{ .number = number, .title = title, .body = body, .author = author, .state = "closed", .labels = labels } };
+    return .{ .closed = .{ .number = number, .title = title, .body = body, .author = author, .state = "closed", .labels = labels } };
 }
 
 ~pub tor get-issue { owner: string, name: string, number: i64 }
@@ -284,6 +273,16 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
 | missing i64
 
 ~proc get-issue|zig {
+    if (number == 1) {
+        return .{ .found = .{
+            .number = number,
+            .title = "Teach the parser one-line flows",
+            .body = "Single-line wire programs should not pay multiline parser machinery.",
+            .author = "grace",
+            .state = if (issue1_closed) "closed" else "open",
+            .labels = "[\"enhancement\"]",
+        } };
+    }
     if (!issue2_exists or number != 2) {
         return .{ .missing = number };
     }
