@@ -1,0 +1,61 @@
+{
+  "suite": "wire-protocol",
+  "version": 0,
+  "status": "oracle-only",
+  "reference_scenario": "deterministic GitHub-shaped subset",
+  "arms": [
+    {
+      "id": "rest-dotnet",
+      "kind": "REST",
+      "implementation": "ASP.NET Core",
+      "status": "planned"
+    },
+    {
+      "id": "graphql-dotnet",
+      "kind": "GraphQL",
+      "implementation": "Hot Chocolate on ASP.NET Core",
+      "status": "planned"
+    },
+    {
+      "id": "koru-orisha",
+      "kind": "Koru wire",
+      "implementation": "Orisha plus Koru bridge/interpreter",
+      "status": "planned"
+    }
+  ],
+  "altitudes": {
+    "A0": "direct semantic execution without a web server",
+    "A1": "loopback HTTP through real servers",
+    "A2": "controlled injected network latency"
+  },
+  "gate": {
+    "runner": "oracle/run.py",
+    "scenarios": "oracle/scenarios.json",
+    "required_before_timing": true
+  },
+  "structural_metrics": [
+    "round_trips_per_workflow",
+    "dependent_mutation_in_one_message",
+    "outcome_dependent_continuation_in_one_message",
+    "repeated_reads_per_logical_session",
+    "server_surface_growth",
+    "server_deploy_required_for_new_workflow",
+    "client_orchestration_steps",
+    "session_lifecycle_machinery",
+    "payload_bytes",
+    "protocol_message_count",
+    "server_rows_scanned",
+    "server_bytes_scanned",
+    "client_bytes_transmitted",
+    "reduction_ratio",
+    "object_graphs_rehydrated",
+    "server_cpu_traded_for_data_movement"
+  ],
+  "performance_metrics_after_gate": [
+    "parse_admit_dispatch_cost",
+    "latency_at_controlled_rtt",
+    "server_cpu_per_workflow",
+    "client_cpu_per_workflow",
+    "throughput_under_concurrency"
+  ]
+}

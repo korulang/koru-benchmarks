@@ -1,0 +1,302 @@
+[
+  {
+    "name": "repository-overview-read",
+    "class": "nested-read-traversal",
+    "notes": "A repository overview plus labels. GraphQL should be strong here; this is a control against rigging the suite toward Koru.",
+    "steps": [
+      {
+        "id": "repo",
+        "op": "get_repository",
+        "args": {"owner": "korulang", "name": "koru"},
+        "branch": "found",
+        "depends_on": []
+      },
+      {
+        "id": "labels",
+        "op": "list_labels",
+        "args": {"owner": "korulang", "name": "koru"},
+        "branch": "found",
+        "depends_on": []
+      }
+    ],
+    "assertions": [
+      {
+        "op": "get_repository",
+        "args": {"owner": "korulang", "name": "koru"},
+        "branch": "found",
+        "fields": {"open_issues": 1, "default_branch": "main"}
+      }
+    ]
+  },
+  {
+    "name": "issue-thread-read",
+    "class": "nested-read-traversal",
+    "notes": "Issue plus comment graph in one logical read.",
+    "steps": [
+      {
+        "id": "thread",
+        "op": "get_issue_thread",
+        "args": {"owner": "korulang", "name": "koru", "number": 1},
+        "branch": "found",
+        "depends_on": []
+      }
+    ],
+    "assertions": [
+      {
+        "op": "get_comment_count",
+        "args": {"owner": "korulang", "name": "koru", "number": 1},
+        "branch": "found",
+        "fields": {"count": 1}
+      }
+    ]
+  },
+  {
+    "name": "independent-repository-fanout",
+    "class": "independent-fan-out",
+    "notes": "Independent reads admit batching in every protocol; this is the control workflow.",
+    "steps": [
+      {
+        "id": "koru_repo",
+        "op": "get_repository",
+        "args": {"owner": "korulang", "name": "koru"},
+        "branch": "found",
+        "depends_on": []
+      },
+      {
+        "id": "orisha_repo",
+        "op": "get_repository",
+        "args": {"owner": "korulang", "name": "orisha"},
+        "branch": "found",
+        "depends_on": []
+      },
+      {
+        "id": "koru_thread",
+        "op": "get_issue_thread",
+        "args": {"owner": "korulang", "name": "koru", "number": 1},
+        "branch": "found",
+        "depends_on": []
+      }
+    ],
+    "assertions": []
+  },
+  {
+    "name": "dependent-issue-creation",
+    "class": "dependent-mutation-chain",
+    "notes": "The created issue number feeds both label and comment mutations.",
+    "steps": [
+      {
+        "id": "created",
+        "op": "create_issue",
+        "args": {
+          "actor": "grace",
+          "owner": "korulang",
+          "name": "koru",
+          "title": "Expose the wire session contract",
+          "body": "The wire benchmark needs a deterministic protocol workload.",
+          "labels": ["enhancement"]
+        },
+        "branch": "created",
+        "depends_on": []
+      },
+      {
+        "id": "triaged",
+        "op": "add_label",
+        "args": {
+          "actor": "ada",
+          "owner": "korulang",
+          "name": "koru",
+          "number": "$created.value.number",
+          "label": "triaged"
+        },
+        "branch": "labeled",
+        "depends_on": ["created"]
+      },
+      {
+        "id": "comment",
+        "op": "add_comment",
+        "args": {
+          "actor": "grace",
+          "owner": "korulang",
+          "name": "koru",
+          "number": "$created.value.number",
+          "body": "The oracle is intentionally smaller than GitHub but shaped like it."
+        },
+        "branch": "commented",
+        "depends_on": ["created"]
+      }
+    ],
+    "assertions": [
+      {
+        "op": "get_issue",
+        "args": {"owner": "korulang", "name": "koru", "number": "$created.value.number"},
+        "branch": "found",
+        "fields": {"state": "open", "title": "Expose the wire session contract"}
+      },
+      {
+        "op": "get_comment_count",
+        "args": {"owner": "korulang", "name": "koru", "number": "$created.value.number"},
+        "branch": "found",
+        "fields": {"count": 1}
+      }
+    ]
+  },
+  {
+    "name": "outcome-close-open-path",
+    "class": "outcome-dependent-mutation-continuation",
+    "notes": "The label mutation is meaningful only because close answered `closed`.",
+    "steps": [
+      {
+        "id": "created",
+        "op": "create_issue",
+        "args": {
+          "actor": "grace",
+          "owner": "korulang",
+          "name": "koru",
+          "title": "Branch-aware mutation continuation",
+          "body": "The next operation depends on the close outcome, not just a returned id.",
+          "labels": ["enhancement"]
+        },
+        "branch": "created",
+        "depends_on": []
+      },
+      {
+        "id": "close",
+        "op": "close_issue",
+        "args": {
+          "actor": "ada",
+          "owner": "korulang",
+          "name": "koru",
+          "number": "$created.value.number"
+        },
+        "branch": "closed",
+        "depends_on": ["created"]
+      },
+      {
+        "id": "label_after_close",
+        "op": "add_label",
+        "args": {
+          "actor": "ada",
+          "owner": "korulang",
+          "name": "koru",
+          "number": "$created.value.number",
+          "label": "triaged"
+        },
+        "branch": "labeled",
+        "depends_on": ["close"],
+        "requires_branch": {"step": "close", "branch": "closed"}
+      }
+    ],
+    "assertions": [
+      {
+        "op": "get_issue",
+        "args": {"owner": "korulang", "name": "koru", "number": "$created.value.number"},
+        "branch": "found",
+        "fields": {"state": "closed"}
+      }
+    ]
+  },
+  {
+    "name": "outcome-close-already-closed-path",
+    "class": "outcome-dependent-mutation-continuation",
+    "notes": "The comment path is meaningful only because the second close answered `already-closed`.",
+    "steps": [
+      {
+        "id": "created",
+        "op": "create_issue",
+        "args": {
+          "actor": "grace",
+          "owner": "korulang",
+          "name": "koru",
+          "title": "Already closed branch",
+          "body": "The second close must take a different continuation.",
+          "labels": ["bug"]
+        },
+        "branch": "created",
+        "depends_on": []
+      },
+      {
+        "id": "first_close",
+        "op": "close_issue",
+        "args": {
+          "actor": "ada",
+          "owner": "korulang",
+          "name": "koru",
+          "number": "$created.value.number"
+        },
+        "branch": "closed",
+        "depends_on": ["created"]
+      },
+      {
+        "id": "second_close",
+        "op": "close_issue",
+        "args": {
+          "actor": "ada",
+          "owner": "korulang",
+          "name": "koru",
+          "number": "$created.value.number"
+        },
+        "branch": "already-closed",
+        "depends_on": ["first_close"]
+      },
+      {
+        "id": "comment_after_already_closed",
+        "op": "add_comment",
+        "args": {
+          "actor": "ada",
+          "owner": "korulang",
+          "name": "koru",
+          "number": "$created.value.number",
+          "body": "No state transition was needed; it was already closed."
+        },
+        "branch": "commented",
+        "depends_on": ["second_close"],
+        "requires_branch": {"step": "second_close", "branch": "already-closed"}
+      }
+    ],
+    "assertions": [
+      {
+        "op": "get_comment_count",
+        "args": {"owner": "korulang", "name": "koru", "number": "$created.value.number"},
+        "branch": "found",
+        "fields": {"count": 1}
+      }
+    ]
+  },
+  {
+    "name": "negative-forbidden-close",
+    "class": "negative-transition",
+    "notes": "A non-maintainer cannot close the issue. The gate must preserve the refusal.",
+    "steps": [
+      {
+        "id": "close",
+        "op": "close_issue",
+        "args": {"actor": "outsider", "owner": "korulang", "name": "koru", "number": 1},
+        "branch": "forbidden",
+        "depends_on": []
+      }
+    ],
+    "assertions": [
+      {
+        "op": "get_issue",
+        "args": {"owner": "korulang", "name": "koru", "number": 1},
+        "branch": "found",
+        "fields": {"state": "open"}
+      }
+    ]
+  },
+  {
+    "name": "negative-missing-issue",
+    "class": "negative-transition",
+    "notes": "Missing resources are named outcomes, not exceptions or accidental nulls.",
+    "steps": [
+      {
+        "id": "missing",
+        "op": "get_issue",
+        "args": {"owner": "korulang", "name": "koru", "number": 999},
+        "branch": "missing",
+        "depends_on": []
+      }
+    ],
+    "assertions": []
+  }
+]
