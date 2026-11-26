@@ -39,7 +39,8 @@ durable.
 - First real Koru A0 trace: `dependent-issue-creation` validates green.
 - Koru dependent mutation chain fits in one bridge turn / one logical protocol message.
 - Current composite-input encoding is explicit JSON text inside a wire string; bare array literals are refused by today's wire scanner.
-- A0 assertion-state execution is still open: the validator checks step outcomes, but arm traces do not yet execute scenario assertions as final-state reads.
+- A0 assertion-state execution now exists: verification reads are explicit trace steps replayed after workload steps.
+- Koru scenario loading and wire rendering for the dependent slice moved out of Python into `render_wire.kz`; Python no longer authors protocol text.
 
 ## Roadmap
 
@@ -56,10 +57,12 @@ work, wall-clock ceiling, IO bytes, egress bytes, held-resource class.
 ### 2. Koru semantic arm
 
 First slice landed: `dependent-issue-creation` executes through a real
-compiled Koru bridge gate and validates against the oracle. Extend the same
-arm across the remaining scenarios, especially outcome-dependent continuation
-and negative branches. The A0 adapter contract is executable; this is the
-first real arm plugged into it.
+compiled Koru bridge gate and validates against the oracle, including explicit
+final-state verification reads. Scenario loading and wire rendering for this
+slice are now Koru-owned (`render_wire.kz`), while Python remains the
+independent oracle plus a thinning harness. Extend the same arm across the
+remaining scenarios, especially outcome-dependent continuation and negative
+branches.
 
 ```text
 run_scenario(name) -> trace + final state + structural counters

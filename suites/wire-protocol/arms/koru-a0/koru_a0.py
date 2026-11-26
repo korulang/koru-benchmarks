@@ -2,9 +2,10 @@
 """Koru A0 arm driver.
 
 This first slice implements the dependent-issue-creation scenario. The Python
-side is the protocol client: it renders one wire program, submits it to the
-Koru gate in one bridge turn, and canonicalizes the bridge's call_step stream
-into A0 JSONL. Unsupported scenarios fail loudly rather than degrading.
+side is now thin harness glue: it asks the Koru renderer to author the wire
+program, submits that program to the Koru gate in one bridge turn, and
+canonicalizes the bridge's call_step stream into A0 JSONL. Unsupported
+scenarios fail loudly rather than degrading.
 """
 
 from __future__ import annotations
@@ -27,63 +28,25 @@ class ArmFailure(Exception):
     pass
 
 
-def q(value: str) -> str:
-    return json.dumps(value, ensure_ascii=False)
+def render_wire_program(scenario_name: str) -> str:
+    """Ask the Koru renderer to author the wire program.
 
-
-def wire_value(value: Any) -> str:
-    if isinstance(value, str):
-        return q(value)
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, (int, float)):
-        return str(value)
-    if isinstance(value, list):
-        # The current wire admits scalar expressions and carries composite
-        # values as JSON text. This is explicit protocol encoding, and the
-        # canonicalizer below decodes it back to the logical value.
-        return q(json.dumps(value, separators=(",", ":"), ensure_ascii=False))
-    raise ArmFailure(f"cannot wire-encode value {value!r}")
-
-
-def wire_call(op: str, args: dict[str, Any], bindings: dict[str, str]) -> str:
-    parts = []
-    for key, value in args.items():
-        if isinstance(value, str) and value.startswith("$"):
-            parts.append(f"{key}: {wire_ref(value, bindings)}")
-        else:
-            parts.append(f"{key}: {wire_value(value)}")
-    return f"{op.replace('_', '-')}(" + ", ".join(parts) + ")"
-
-
-def wire_ref(ref: str, bindings: dict[str, str]) -> str:
-    parts = ref[1:].split(".")
-    if len(parts) < 3 or parts[1] != "value":
-        raise ArmFailure(f"unsupported reference shape {ref!r}")
-    step = parts[0]
-    if step not in bindings:
-        raise ArmFailure(f"reference {ref!r} names a step not bound in the wire program")
-    return bindings[step] + "." + ".".join(parts[2:])
-
-
-def compile_dependent_issue_creation(scenario: dict[str, Any]) -> tuple[str, dict[str, str]]:
-    steps = scenario["steps"]
-    if len(steps) != 3 or steps[0]["op"] != "create_issue":
-        raise ArmFailure("dependent-issue-creation shape changed; wire compiler must be extended")
-    first, second, third = steps
-    bindings = {first["id"]: "c"}
-    first_call = wire_call(first["op"], first["args"], bindings)
-    second_call = wire_call(second["op"], second["args"], bindings)
-    third_call = wire_call(third["op"], third["args"], bindings)
-    source = (
-        f"{first_call}\n"
-        f"| created c |> {second_call}\n"
-        f"    | labeled l |> {third_call}\n"
-        f"        | commented done |> {wire_call(scenario['assertions'][0]['op'], scenario['assertions'][0]['args'], bindings)}\n"
-        f"            | found final |> {wire_call(scenario['assertions'][1]['op'], scenario['assertions'][1]['args'], bindings)}\n"
-        f"                | found count |> finish()"
+    Python deliberately does not know how protocol text is constructed. The
+    renderer reads the scenario contract, resolves step references, lays out
+    continuation ownership, and applies the current composite-input encoding.
+    """
+    proc = subprocess.run(
+        [str(ARM / "render_wire_bin"), str(ORACLE / "scenarios.json"), scenario_name],
+        cwd=ARM,
+        text=True,
+        capture_output=True,
     )
-    return source, bindings
+    if proc.returncode != 0:
+        raise ArmFailure(f"Koru wire renderer exited {proc.returncode}: {proc.stderr[:500]}")
+    source = proc.stdout.rstrip("\n")
+    if not source or source.startswith("RENDER-ERROR") or source.startswith("usage:"):
+        raise ArmFailure(f"Koru wire renderer failed: {proc.stdout[:500]}")
+    return source
 
 
 def extract_calls(output: str) -> list[dict[str, Any]]:
@@ -142,8 +105,8 @@ def canonicalize_step(call: dict[str, Any], scenario_step: dict[str, Any]) -> di
 
 
 def trace_dependent_issue_creation(scenario: dict[str, Any]) -> list[dict[str, Any]]:
-    source, _bindings = compile_dependent_issue_creation(scenario)
-    proc = subprocess.run([str(ARM / "a.out"), source], cwd=ARM, text=True, capture_output=True)
+    source = render_wire_program(scenario["name"])
+    proc = subprocess.run([str(ARM / "gate_bin"), source], cwd=ARM, text=True, capture_output=True)
     if proc.returncode != 0:
         raise ArmFailure(f"gate exited {proc.returncode}: {proc.stderr[:500]}")
     calls = [c for c in extract_calls(proc.stdout) if c.get("verb") != "finish"]

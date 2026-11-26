@@ -1,0 +1,258 @@
+// Koru wire renderer for the A0 dependent-issue-creation slice. This binary
+// owns scenario selection and protocol-program authorship; Python may drive
+// and judge it, but must not write the wire text.
+
+const std = @import("std");
+
+const Binding = struct {
+    id: []const u8,
+    wire: []const u8,
+};
+
+var render_reason: []const u8 = "invalid scenario shape";
+
+fn objGet(obj: std.json.Value, key: []const u8) ?std.json.Value {
+    if (obj != .object) return null;
+    return obj.object.get(key);
+}
+
+fn strField(obj: std.json.Value, key: []const u8) ?[]const u8 {
+    const v = objGet(obj, key) orelse return null;
+    if (v != .string) return null;
+    return v.string;
+}
+
+fn arrField(obj: std.json.Value, key: []const u8) ?[]std.json.Value {
+    const v = objGet(obj, key) orelse return null;
+    if (v != .array) return null;
+    return v.array.items;
+}
+
+fn appendHex(out: *std.ArrayList(u8), allocator: std.mem.Allocator, c: u8) !void {
+    const digits = "0123456789abcdef";
+    try out.append(allocator, digits[c >> 4]);
+    try out.append(allocator, digits[c & 15]);
+}
+
+fn appendWireQuoted(out: *std.ArrayList(u8), allocator: std.mem.Allocator, text: []const u8) !void {
+    try out.append(allocator, '"');
+    for (text) |c| {
+        switch (c) {
+            '"' => try out.appendSlice(allocator, "\\\""),
+            '\\' => try out.appendSlice(allocator, "\\\\"),
+            '\n' => try out.appendSlice(allocator, "\\n"),
+            '\r' => try out.appendSlice(allocator, "\\r"),
+            '\t' => try out.appendSlice(allocator, "\\t"),
+            0...8, 11, 12, 14...31 => {
+                try out.appendSlice(allocator, "\\x");
+                try appendHex(out, allocator, c);
+            },
+            else => try out.append(allocator, c),
+        }
+    }
+    try out.append(allocator, '"');
+}
+
+fn appendJsonText(out: *std.ArrayList(u8), allocator: std.mem.Allocator, value: std.json.Value) anyerror!void {
+    switch (value) {
+        .null => try out.appendSlice(allocator, "null"),
+        .bool => |b| try out.appendSlice(allocator, if (b) "true" else "false"),
+        .integer => |n| try out.writer(allocator).print("{d}", .{n}),
+        .float => |n| try out.writer(allocator).print("{d}", .{n}),
+        .string => |s| {
+            try out.append(allocator, '"');
+            for (s) |c| {
+                switch (c) {
+                    '"' => try out.appendSlice(allocator, "\\\""),
+                    '\\' => try out.appendSlice(allocator, "\\\\"),
+                    '\n' => try out.appendSlice(allocator, "\\n"),
+                    '\r' => try out.appendSlice(allocator, "\\r"),
+                    '\t' => try out.appendSlice(allocator, "\\t"),
+                    else => try out.append(allocator, c),
+                }
+            }
+            try out.append(allocator, '"');
+        },
+        .array => |arr| {
+            try out.append(allocator, '[');
+            for (arr.items, 0..) |item, i| {
+                if (i > 0) try out.append(allocator, ',');
+                try appendJsonText(out, allocator, item);
+            }
+            try out.append(allocator, ']');
+        },
+        else => return error.UnsupportedWireValue,
+    }
+}
+
+fn appendRef(out: *std.ArrayList(u8), allocator: std.mem.Allocator, text: []const u8, bindings: []const Binding) !void {
+    var parts = std.mem.splitScalar(u8, text[1..], '.');
+    const step_id = parts.next() orelse return error.InvalidReference;
+    const value_word = parts.next() orelse return error.InvalidReference;
+    if (!std.mem.eql(u8, value_word, "value")) return error.InvalidReference;
+    var bound: ?[]const u8 = null;
+    for (bindings) |binding| {
+        if (std.mem.eql(u8, binding.id, step_id)) bound = binding.wire;
+    }
+    try out.appendSlice(allocator, bound orelse return error.InvalidReference);
+    while (parts.next()) |part| {
+        try out.append(allocator, '.');
+        try out.appendSlice(allocator, part);
+    }
+}
+
+fn appendWireValue(out: *std.ArrayList(u8), allocator: std.mem.Allocator, value: std.json.Value, bindings: []const Binding) anyerror!void {
+    switch (value) {
+        .string => |text| {
+            if (text.len > 0 and text[0] == '$') {
+                try appendRef(out, allocator, text, bindings);
+            } else {
+                try appendWireQuoted(out, allocator, text);
+            }
+        },
+        .integer, .float, .bool, .null => try appendJsonText(out, allocator, value),
+        .array => {
+            // Today's wire scanner refuses bare data literals. Composite input
+            // crosses as JSON text inside a string; this is explicit encoding.
+            var encoded = std.ArrayList(u8){};
+            try appendJsonText(&encoded, allocator, value);
+            try appendWireQuoted(out, allocator, encoded.items);
+        },
+        else => return error.UnsupportedWireValue,
+    }
+}
+
+fn appendKebab(out: *std.ArrayList(u8), allocator: std.mem.Allocator, text: []const u8) !void {
+    for (text) |c| try out.append(allocator, if (c == '_') '-' else c);
+}
+
+fn renderCall(allocator: std.mem.Allocator, op: []const u8, args_value: std.json.Value, bindings: []const Binding) ![]const u8 {
+    var out = std.ArrayList(u8){};
+    try appendKebab(&out, allocator, op);
+    try out.append(allocator, '(');
+    if (args_value != .object) return error.InvalidScenarioShape;
+    var it = args_value.object.iterator();
+    var first = true;
+    while (it.next()) |entry| {
+        if (!first) try out.appendSlice(allocator, ", ");
+        first = false;
+        try appendKebab(&out, allocator, entry.key_ptr.*);
+        try out.appendSlice(allocator, ": ");
+        try appendWireValue(&out, allocator, entry.value_ptr.*, bindings);
+    }
+    try out.append(allocator, ')');
+    return out.items;
+}
+
+fn branchName(allocator: std.mem.Allocator, branch: []const u8) ![]const u8 {
+    var out = std.ArrayList(u8){};
+    try appendKebab(&out, allocator, branch);
+    return out.items;
+}
+
+fn findScenario(root: std.json.Value, wanted: []const u8) ?std.json.Value {
+    if (root != .array) return null;
+    for (root.array.items) |scenario| {
+        const name = strField(scenario, "name") orelse continue;
+        if (std.mem.eql(u8, name, wanted)) return scenario;
+    }
+    return null;
+}
+
+fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8, scenario_name: []const u8) ![]const u8 {
+    const parsed = std.json.parseFromSlice(std.json.Value, allocator, scenarios_json, .{}) catch return error.InvalidJson;
+    const scenario = findScenario(parsed.value, scenario_name) orelse return error.ScenarioMissing;
+    const steps = arrField(scenario, "steps") orelse return error.InvalidScenarioShape;
+    const assertions = arrField(scenario, "assertions") orelse &[_]std.json.Value{};
+    if (steps.len != 3 or assertions.len != 2) return error.UnsupportedScenarioShape;
+    const first_op = strField(steps[0], "op") orelse return error.InvalidScenarioShape;
+    if (!std.mem.eql(u8, first_op, "create_issue")) return error.UnsupportedScenarioShape;
+
+    var bindings_buf: [3]Binding = undefined;
+    var bindings_len: usize = 0;
+    var calls_buf: [5][]const u8 = undefined;
+    var branches_buf: [5][]const u8 = undefined;
+    var arm_bindings_buf: [5][]const u8 = undefined;
+    var count: usize = 0;
+
+    for (steps, 0..) |step, i| {
+        const id = strField(step, "id") orelse return error.InvalidScenarioShape;
+        const op = strField(step, "op") orelse return error.InvalidScenarioShape;
+        const branch = strField(step, "branch") orelse return error.InvalidScenarioShape;
+        const args = objGet(step, "args") orelse return error.InvalidScenarioShape;
+        const wire_binding = try std.fmt.allocPrint(allocator, "s{d}", .{i});
+        if (bindings_len >= bindings_buf.len) return error.UnsupportedScenarioShape;
+        bindings_buf[bindings_len] = .{ .id = id, .wire = wire_binding };
+        bindings_len += 1;
+        calls_buf[count] = try renderCall(allocator, op, args, bindings_buf[0..bindings_len]);
+        branches_buf[count] = try branchName(allocator, branch);
+        arm_bindings_buf[count] = wire_binding;
+        count += 1;
+    }
+
+    for (assertions, 0..) |assertion, i| {
+        const op = strField(assertion, "op") orelse return error.InvalidScenarioShape;
+        const branch = strField(assertion, "branch") orelse return error.InvalidScenarioShape;
+        const args = objGet(assertion, "args") orelse return error.InvalidScenarioShape;
+        const wire_binding = try std.fmt.allocPrint(allocator, "a{d}", .{i});
+        calls_buf[count] = try renderCall(allocator, op, args, bindings_buf[0..bindings_len]);
+        branches_buf[count] = try branchName(allocator, branch);
+        arm_bindings_buf[count] = wire_binding;
+        count += 1;
+    }
+
+    var out = std.ArrayList(u8){};
+    try out.appendSlice(allocator, calls_buf[0]);
+    try out.append(allocator, '\n');
+    var i: usize = 1;
+    while (i < count) : (i += 1) {
+        var spaces: usize = 0;
+        while (spaces < 4 * (i - 1)) : (spaces += 1) try out.append(allocator, ' ');
+        try out.appendSlice(allocator, "| ");
+        try out.appendSlice(allocator, branches_buf[i - 1]);
+        try out.append(allocator, ' ');
+        try out.appendSlice(allocator, arm_bindings_buf[i - 1]);
+        try out.appendSlice(allocator, " |> ");
+        try out.appendSlice(allocator, calls_buf[i]);
+        try out.append(allocator, '\n');
+    }
+    var spaces: usize = 0;
+    while (spaces < 4 * (count - 1)) : (spaces += 1) try out.append(allocator, ' ');
+    try out.appendSlice(allocator, "| ");
+    try out.appendSlice(allocator, branches_buf[count - 1]);
+    try out.append(allocator, ' ');
+    try out.appendSlice(allocator, arm_bindings_buf[count - 1]);
+    try out.appendSlice(allocator, " |> finish()");
+    return out.items;
+}
+
+~pub tor render-dependent-wire { scenarios_json: string<*>, scenario_name: string }
+| rendered string
+| invalid string
+| missing string
+
+~proc render-dependent-wire|zig {
+    if (renderDependentWire(std.heap.page_allocator, scenarios_json, scenario_name)) |wire| {
+        return .{ .rendered = wire };
+    } else |err| {
+        return switch (err) {
+            error.ScenarioMissing => .{ .missing = scenario_name },
+            else => .{ .invalid = render_reason },
+        };
+    }
+}
+
+~import std/args
+~import std/io
+
+~std/args:get(index: 1)
+| arg path |> std/io:read-file(path)
+    | ok content |> std/args:get(index: 2)
+        | arg scenario |> render-dependent-wire(scenarios_json: content, scenario_name: scenario)
+            | rendered wire |> std/io:print.ln("{{ wire:s }}") |> std/io:free(content)
+            | invalid why |> std/io:print.ln("RENDER-ERROR invalid {{ why:s }}")
+            | missing name |> std/io:print.ln("RENDER-ERROR missing {{ name:s }}")
+        | out-of-bounds |> std/io:print.ln("usage: render_wire <scenarios.json> <scenario-name>")
+    | not-found |> std/io:print.ln("RENDER-ERROR scenarios file not found")
+    | failed err |> std/io:print.ln("RENDER-ERROR read failed {{ err:s }}")
+| out-of-bounds |> std/io:print.ln("usage: render_wire <scenarios.json> <scenario-name>")
