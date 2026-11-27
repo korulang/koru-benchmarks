@@ -11,6 +11,7 @@ scenarios fail loudly rather than degrading.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -28,7 +29,7 @@ class ArmFailure(Exception):
     pass
 
 
-def render_wire_program(scenario_name: str) -> str:
+def render_wire_program(scenario_name: str, wire_shape: str = "covered") -> str:
     """Ask the Koru renderer to author the wire program.
 
     Python deliberately does not know how protocol text is constructed. The
@@ -36,7 +37,7 @@ def render_wire_program(scenario_name: str) -> str:
     continuation ownership, and applies the current composite-input encoding.
     """
     proc = subprocess.run(
-        [str(ARM / "render_wire_bin"), str(ORACLE / "scenarios.json"), scenario_name],
+        [str(ARM / "render_wire_bin"), str(ORACLE / "scenarios.json"), scenario_name, wire_shape],
         cwd=ARM,
         text=True,
         capture_output=True,
@@ -108,8 +109,8 @@ def canonicalize_step(call: dict[str, Any], scenario_step: dict[str, Any]) -> di
     }
 
 
-def trace_scenario(scenario: dict[str, Any]) -> list[dict[str, Any]]:
-    source = render_wire_program(scenario["name"])
+def trace_scenario(scenario: dict[str, Any], wire_shape: str = "covered") -> list[dict[str, Any]]:
+    source = render_wire_program(scenario["name"], wire_shape)
     proc = subprocess.run([str(ARM / "gate_bin"), source], cwd=ARM, text=True, capture_output=True)
     if proc.returncode != 0:
         raise ArmFailure(f"gate exited {proc.returncode}: {proc.stderr[:500]}")
@@ -134,6 +135,7 @@ def trace_scenario(scenario: dict[str, Any]) -> list[dict[str, Any]]:
         "arm": "koru-a0",
         "scenario": scenario["name"],
         "class": scenario["class"],
+        "wire_shape": wire_shape,
     }, {
         "record": "message",
         "id": "m1",
@@ -171,7 +173,7 @@ def main() -> int:
             if name not in supported:
                 raise ArmFailure(f"Koru A0 arm does not implement scenario {name!r} yet")
             scenario = next(s for s in scenarios if s["name"] == name)
-            for record in trace_scenario(scenario):
+            for record in trace_scenario(scenario, os.environ.get("KORU_A0_WIRE_SHAPE", "covered")):
                 print(json.dumps(record, sort_keys=True, separators=(",", ":")))
     except (ArmFailure, json.JSONDecodeError, KeyError, ValueError) as exc:
         print(f"KORU A0 ARM ERROR: {exc}", file=sys.stderr)

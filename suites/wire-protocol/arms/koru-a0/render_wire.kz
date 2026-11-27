@@ -159,7 +159,7 @@ fn findScenario(root: std.json.Value, wanted: []const u8) ?std.json.Value {
     return null;
 }
 
-fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8, scenario_name: []const u8) ![]const u8 {
+fn renderScenarioWire(allocator: std.mem.Allocator, scenarios_json: []const u8, scenario_name: []const u8, wire_shape: []const u8) ![]const u8 {
     const parsed = std.json.parseFromSlice(std.json.Value, allocator, scenarios_json, .{}) catch return error.InvalidJson;
     const scenario = findScenario(parsed.value, scenario_name) orelse return error.ScenarioMissing;
     const steps = arrField(scenario, "steps") orelse return error.InvalidScenarioShape;
@@ -173,6 +173,11 @@ fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8,
         std.mem.eql(u8, scenario_name, "issue-thread-read") or
         std.mem.eql(u8, scenario_name, "independent-repository-fanout");
     if (!supported or steps.len < 1 or steps.len > 4 or assertions.len > 2) return error.UnsupportedScenarioShape;
+    const covered = std.mem.eql(u8, wire_shape, "covered");
+    const optimistic = std.mem.eql(u8, wire_shape, "optimistic");
+    const inline_shape = std.mem.eql(u8, wire_shape, "inline");
+    if (!covered and !optimistic and !inline_shape) return error.UnknownWireShape;
+    if (inline_shape and (steps.len != 1 or assertions.len != 0)) return error.InlineShapeCannotEncodeChain;
 
     var bindings_buf: [4]Binding = undefined;
     var bindings_len: usize = 0;
@@ -208,9 +213,17 @@ fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8,
     }
 
     var out = std.ArrayList(u8){};
-    const is_open_close = std.mem.eql(u8, scenario_name, "outcome-close-open-path");
-    const is_already_close = std.mem.eql(u8, scenario_name, "outcome-close-already-closed-path");
+    const is_open_close = covered and std.mem.eql(u8, scenario_name, "outcome-close-open-path");
+    const is_already_close = covered and std.mem.eql(u8, scenario_name, "outcome-close-already-closed-path");
     try out.appendSlice(allocator, calls_buf[0]);
+    if (inline_shape) {
+        try out.appendSlice(allocator, " | ");
+        try out.appendSlice(allocator, branches_buf[0]);
+        try out.append(allocator, ' ');
+        try out.appendSlice(allocator, arm_bindings_buf[0]);
+        try out.appendSlice(allocator, " |> finish()");
+        return out.items;
+    }
     try out.append(allocator, '\n');
     var i: usize = 1;
     while (i < count) : (i += 1) {
@@ -248,17 +261,19 @@ fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8,
     return out.items;
 }
 
-~pub tor render-dependent-wire { scenarios_json: string<*>, scenario_name: string }
+~pub tor render-scenario-wire { scenarios_json: string<*>, scenario_name: string, wire_shape: string }
 | rendered string
 | invalid string
 | missing string
 
-~proc render-dependent-wire|zig {
-    if (renderDependentWire(std.heap.page_allocator, scenarios_json, scenario_name)) |wire| {
+~proc render-scenario-wire|zig {
+    if (renderScenarioWire(std.heap.page_allocator, scenarios_json, scenario_name, wire_shape)) |wire| {
         return .{ .rendered = wire };
     } else |err| {
         return switch (err) {
             error.ScenarioMissing => .{ .missing = scenario_name },
+            error.UnknownWireShape => .{ .invalid = "unknown wire shape; use covered, optimistic, or inline" },
+            error.InlineShapeCannotEncodeChain => .{ .invalid = "inline wire commits sibling arms to one line and cannot encode a deep multi-outcome chain" },
             else => .{ .invalid = render_reason },
         };
     }
@@ -270,11 +285,13 @@ fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8,
 ~std/args:get(index: 1)
 | arg path |> std/io:read-file(path)
     | ok content |> std/args:get(index: 2)
-        | arg scenario |> render-dependent-wire(scenarios_json: content, scenario_name: scenario)
-            | rendered wire |> std/io:print.ln("{{ wire:s }}") |> std/io:free(content)
-            | invalid why |> std/io:print.ln("RENDER-ERROR invalid {{ why:s }}")
-            | missing name |> std/io:print.ln("RENDER-ERROR missing {{ name:s }}")
-        | out-of-bounds |> std/io:print.ln("usage: render_wire <scenarios.json> <scenario-name>")
+        | arg scenario |> std/args:get(index: 3)
+            | arg shape |> render-scenario-wire(scenarios_json: content, scenario_name: scenario, wire_shape: shape)
+                | rendered wire |> std/io:print.ln("{{ wire:s }}") |> std/io:free(content)
+                | invalid why |> std/io:print.ln("RENDER-ERROR invalid {{ why:s }}")
+                | missing name |> std/io:print.ln("RENDER-ERROR missing {{ name:s }}")
+            | out-of-bounds |> std/io:print.ln("usage: render_wire <scenarios.json> <scenario-name> <covered|optimistic|inline>")
+        | out-of-bounds |> std/io:print.ln("usage: render_wire <scenarios.json> <scenario-name> <covered|optimistic|inline>")
     | not-found |> std/io:print.ln("RENDER-ERROR scenarios file not found")
     | failed err |> std/io:print.ln("RENDER-ERROR read failed {{ err:s }}")
-| out-of-bounds |> std/io:print.ln("usage: render_wire <scenarios.json> <scenario-name>")
+| out-of-bounds |> std/io:print.ln("usage: render_wire <scenarios.json> <scenario-name> <covered|optimistic|inline>")
