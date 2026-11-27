@@ -1,0 +1,53 @@
+{
+  "comment": "Comparator-fidelity labels for the osprey-compute-kernels board. Single source of truth: bench.sh emits these onto result cells as comparator_class/comparator_note, and scripts/apply-comparator-labels.py backfills artifacts measured before the labels existed. A labeled cell is still measured and published — the label says what the cell does NOT prove.",
+  "rules": [
+    {
+      "kernels": ["wordfreq"],
+      "langs": ["c", "cgcc3", "cclang"],
+      "class": "memory-protocol-artifact",
+      "note": "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C"
+    },
+    {
+      "kernels": ["binarytrees"],
+      "langs": ["c", "cgcc3", "cclang"],
+      "class": "memory-protocol-artifact",
+      "note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
+    },
+    {
+      "kernels": ["exprtree"],
+      "langs": ["c", "cgcc3", "cclang"],
+      "class": "memory-lifecycle-artifact",
+      "note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
+    },
+    {
+      "kernels": ["listops"],
+      "langs": ["c", "cgcc3", "cclang"],
+      "class": "data-structure-protocol-artifact",
+      "note": "fixed contiguous array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+    },
+    {
+      "kernels": ["wordfreq"],
+      "langs": ["cmap"],
+      "class": "like-for-like-memory-protocol",
+      "note": "hand-rolled chained string-keyed map"
+    },
+    {
+      "kernels": ["binarytrees"],
+      "langs": ["carena"],
+      "class": "like-for-like-memory-protocol",
+      "note": "allocate-once backing store with bump allocation and per-iteration reset"
+    },
+    {
+      "kernels": ["listops"],
+      "langs": ["rust"],
+      "class": "data-structure-protocol-artifact",
+      "note": "contiguous Vec instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+    },
+    {
+      "kernels": ["listops"],
+      "langs": ["ocaml"],
+      "class": "data-structure-protocol-artifact",
+      "note": "contiguous Array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+    }
+  ]
+}

@@ -123,7 +123,9 @@
       "c": {
         "status": "measured",
         "mean_ms": 435.33,
-        "stddev_ms": 11.54
+        "stddev_ms": 11.54,
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
       },
       "cmap": {
         "status": "absent"
@@ -376,7 +378,9 @@
       "c": {
         "status": "measured",
         "mean_ms": 19.41,
-        "stddev_ms": 0.53
+        "stddev_ms": 0.53,
+        "comparator_class": "memory-lifecycle-artifact",
+        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
       },
       "cmap": {
         "status": "absent"
@@ -731,7 +735,9 @@
       "c": {
         "status": "measured",
         "mean_ms": 0.83,
-        "stddev_ms": 0.05
+        "stddev_ms": 0.05,
+        "comparator_class": "data-structure-protocol-artifact",
+        "comparator_note": "fixed contiguous array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
       },
       "cmap": {
         "status": "absent"
@@ -739,7 +745,9 @@
       "rust": {
         "status": "measured",
         "mean_ms": 1.01,
-        "stddev_ms": 0.04
+        "stddev_ms": 0.04,
+        "comparator_class": "data-structure-protocol-artifact",
+        "comparator_note": "contiguous Vec instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
       },
       "haskell": {
         "status": "measured",
@@ -749,7 +757,9 @@
       "ocaml": {
         "status": "measured",
         "mean_ms": 2.42,
-        "stddev_ms": 0.5
+        "stddev_ms": 0.5,
+        "comparator_class": "data-structure-protocol-artifact",
+        "comparator_note": "contiguous Array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
       },
       "osprey": {
         "status": "absent"
@@ -1141,12 +1151,16 @@
       "c": {
         "status": "measured",
         "mean_ms": 1.19,
-        "stddev_ms": 0.96
+        "stddev_ms": 0.96,
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C"
       },
       "cmap": {
         "status": "measured",
         "mean_ms": 3.77,
-        "stddev_ms": 0.42
+        "stddev_ms": 0.42,
+        "comparator_class": "like-for-like-memory-protocol",
+        "comparator_note": "hand-rolled chained string-keyed map"
       },
       "rust": {
         "status": "measured",

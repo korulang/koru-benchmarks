@@ -336,6 +336,7 @@ if [ -z "$FILTER" ]; then
   ODIN_VERSION="$( (command -v odin >/dev/null 2>&1 && odin version || "$HOME/src/odin/odin" version) 2>/dev/null | head -1 || echo ABSENT)" \
   MOJO_VERSION="$(mojo_ok && ("$PIXI" run --manifest-path "$MOJO_MANIFEST" mojo --version 2>/dev/null | head -1 || echo "mojo (version unknown)") || echo ABSENT)" \
   BEND_VERSION="$(bend_version)" \
+  LABELS_FILE="$SUITE/comparator-labels.json" \
   python3 - <<'PYEOF'
 import hashlib, json, os
 
@@ -354,17 +355,16 @@ for line in open(os.environ["ROWS_FILE"]):
         cell["stddev_ms"] = float(std)
     # Comparator honesty labels live on the cells they qualify. A corner-cut
     # reference is still measured, but it is a memory/workload-protocol artifact,
-    # not a like-for-like language comparator.
+    # not a like-for-like language comparator. The table lives in the suite's
+    # comparator-labels.json — bench.sh and scripts/apply-comparator-labels.py
+    # both read it, so a label can never drift between emitter and backfill.
     comparator_notes = {}
-    for c_lang in ("c", "cgcc3", "cclang"):
-        comparator_notes[("wordfreq", c_lang)] = ("memory-protocol-artifact", "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C")
-        comparator_notes[("binarytrees", c_lang)] = ("memory-protocol-artifact", "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C")
-        comparator_notes[("exprtree", c_lang)] = ("memory-lifecycle-artifact", "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent")
-        comparator_notes[("listops", c_lang)] = ("data-structure-protocol-artifact", "fixed contiguous array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell")
-    comparator_notes[("wordfreq", "cmap")] = ("like-for-like-memory-protocol", "hand-rolled chained string-keyed map")
-    comparator_notes[("binarytrees", "carena")] = ("like-for-like-memory-protocol", "allocate-once backing store with bump allocation and per-iteration reset")
-    comparator_notes[("listops", "rust")] = ("data-structure-protocol-artifact", "contiguous Vec instead of the workload's persistent List<int>; not a like-for-like list-comparator cell")
-    comparator_notes[("listops", "ocaml")] = ("data-structure-protocol-artifact", "contiguous Array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell")
+    labels_file = os.environ.get("LABELS_FILE")
+    if labels_file:
+        for rule in json.load(open(labels_file))["rules"]:
+            for k_name in rule["kernels"]:
+                for l_name in rule["langs"]:
+                    comparator_notes[(k_name, l_name)] = (rule["class"], rule["note"])
     if (kernel, lang) in comparator_notes:
         cell["comparator_class"], cell["comparator_note"] = comparator_notes[(kernel, lang)]
     rows.setdefault(kernel, {})[lang] = cell

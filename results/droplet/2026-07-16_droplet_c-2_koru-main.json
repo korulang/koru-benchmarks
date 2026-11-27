@@ -591,7 +591,9 @@
       "c": {
         "status": "measured",
         "mean_ms": 1.15,
-        "stddev_ms": 0.04
+        "stddev_ms": 0.04,
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C"
       },
       "rust": {
         "status": "measured",
