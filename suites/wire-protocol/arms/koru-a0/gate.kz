@@ -301,10 +301,70 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
 | missing i64
 
 ~proc get-comment-count|zig {
+    if (number == 1) {
+        return .{ .found = 1 };
+    }
     if (!issue2_exists or number != 2) {
         return .{ .missing = number };
     }
     return .{ .found = issue2_comment_count };
+}
+
+
+~pub tor get-repository { owner: string, name: string }
+| found { owner: string, name: string, description: string, default_branch: string, open_issues: i64 }
+| missing string
+
+~proc get-repository|zig {
+    if (std.mem.eql(u8, owner, "korulang") and std.mem.eql(u8, name, "koru")) {
+        return .{ .found = .{ .owner = owner, .name = name, .description = "The Koru compiler and toolchain", .default_branch = "main", .open_issues = if (issue1_closed) 0 else 1 } };
+    }
+    if (std.mem.eql(u8, owner, "korulang") and std.mem.eql(u8, name, "orisha")) {
+        return .{ .found = .{ .owner = owner, .name = name, .description = "The Orisha web server", .default_branch = "main", .open_issues = 0 } };
+    }
+    return .{ .missing = "repository" };
+}
+
+~pub tor list-labels { owner: string, name: string }
+| found string
+| missing string
+
+~proc list-labels|zig {
+    if (std.mem.eql(u8, owner, "korulang") and std.mem.eql(u8, name, "koru")) {
+        return .{ .found = "[{\"color\":\"d73a4a\",\"name\":\"bug\"},{\"color\":\"0075ca\",\"name\":\"documentation\"},{\"color\":\"a2eeef\",\"name\":\"enhancement\"},{\"color\":\"0e8a16\",\"name\":\"triaged\"}]" };
+    }
+    if (std.mem.eql(u8, owner, "korulang") and std.mem.eql(u8, name, "orisha")) {
+        return .{ .found = "[{\"color\":\"d73a4a\",\"name\":\"bug\"},{\"color\":\"fbca04\",\"name\":\"performance\"},{\"color\":\"0e8a16\",\"name\":\"triaged\"}]" };
+    }
+    return .{ .missing = "repository" };
+}
+
+~pub tor get-issue-thread { owner: string, name: string, number: i64 }
+| found { number: i64, title: string, body: string, author: string, state: string, labels: string, comments: string }
+| missing i64
+
+~proc get-issue-thread|zig {
+    if (number == 1) {
+        return .{ .found = .{
+            .number = number,
+            .title = "Teach the parser one-line flows",
+            .body = "Single-line wire programs should not pay multiline parser machinery.",
+            .author = "grace",
+            .state = if (issue1_closed) "closed" else "open",
+            .labels = "[\"enhancement\"]",
+            .comments = "[{\"author\":\"ada\",\"body\":\"This is a compiler cost, not merely a benchmark cost.\",\"id\":1}]",
+        } };
+    }
+    if (!issue2_exists or number != 2) return .{ .missing = number };
+    return .{ .found = .{
+        .number = number,
+        .title = issue2_title,
+        .body = issue2_body,
+        .author = issue2_author,
+        .state = if (issue2_closed) "closed" else "open",
+        .labels = labelsJson(std.heap.page_allocator),
+        .comments = "[]",
+    } };
 }
 
 ~pub tor finish {}
@@ -319,6 +379,9 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
     close-issue(2)
     get-issue(1)
     get-comment-count(1)
+    get-repository(1)
+    list-labels(1)
+    get-issue-thread(1)
     finish(1)
 }
 

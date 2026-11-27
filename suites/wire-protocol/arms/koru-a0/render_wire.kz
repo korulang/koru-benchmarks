@@ -168,7 +168,10 @@ fn renderDependentWire(allocator: std.mem.Allocator, scenarios_json: []const u8,
         std.mem.eql(u8, scenario_name, "outcome-close-open-path") or
         std.mem.eql(u8, scenario_name, "outcome-close-already-closed-path") or
         std.mem.eql(u8, scenario_name, "negative-forbidden-close") or
-        std.mem.eql(u8, scenario_name, "negative-missing-issue");
+        std.mem.eql(u8, scenario_name, "negative-missing-issue") or
+        std.mem.eql(u8, scenario_name, "repository-overview-read") or
+        std.mem.eql(u8, scenario_name, "issue-thread-read") or
+        std.mem.eql(u8, scenario_name, "independent-repository-fanout");
     if (!supported or steps.len < 1 or steps.len > 4 or assertions.len > 2) return error.UnsupportedScenarioShape;
 
     var bindings_buf: [4]Binding = undefined;

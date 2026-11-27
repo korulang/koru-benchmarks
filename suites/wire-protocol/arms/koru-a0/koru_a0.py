@@ -92,6 +92,8 @@ def canonicalize_step(call: dict[str, Any], scenario_step: dict[str, Any]) -> di
         value = fields
     if expected_op == "get_comment_count":
         value = {"count": value}
+    if expected_op == "list_labels" and isinstance(value, str):
+        value = json.loads(value)
     if call["branch"] == "missing" and isinstance(value, int):
         value = {"issue": value}
     return {
@@ -163,7 +165,7 @@ def trace_scenario(scenario: dict[str, Any]) -> list[dict[str, Any]]:
 def main() -> int:
     scenarios = json.loads((ORACLE / "scenarios.json").read_text())
     selected = sys.argv[1:] or ["dependent-issue-creation"]
-    supported = {"dependent-issue-creation", "outcome-close-open-path", "outcome-close-already-closed-path", "negative-forbidden-close", "negative-missing-issue"}
+    supported = {"dependent-issue-creation", "outcome-close-open-path", "outcome-close-already-closed-path", "negative-forbidden-close", "negative-missing-issue", "repository-overview-read", "issue-thread-read", "independent-repository-fanout"}
     try:
         for name in selected:
             if name not in supported:

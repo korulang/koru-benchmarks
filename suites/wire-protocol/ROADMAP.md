@@ -43,7 +43,7 @@ durable.
 - Koru scenario loading and wire rendering for the dependent slice moved out of Python into `render_wire.kz`; Python no longer authors protocol text.
 - Koru A0 now validates three real interpreter scenarios: dependent creation, close/open outcome continuation, and close/already-closed outcome continuation.
 - Close scenarios now emit sibling outcome arms; bridge evidence shows both arms armed and the correct one selected.
-- Koru A0 now validates both negative refusal scenarios: forbidden close and missing issue.
+- Koru A0 now validates all eight initial oracle scenarios through the real interpreter path.
 
 ## Roadmap
 
@@ -63,8 +63,11 @@ First slice landed: `dependent-issue-creation` executes through a real
 compiled Koru bridge gate and validates against the oracle, including explicit
 final-state verification reads. Scenario loading and wire rendering for this
 slice are now Koru-owned (`render_wire.kz`), while Python remains the
-independent oracle plus a thinning harness. Extend the same arm across the
-remaining scenarios, especially independent fan-out and read shapes.
+independent oracle plus a thinning harness. The initial eight-scenario
+semantic board is covered. Next hardening is structural fidelity: independent
+operations should render as independent wire items rather than merely sequential
+continuations, and composite/typed payload canonicalization still needs a real
+protocol owner.
 
 ```text
 run_scenario(name) -> trace + final state + structural counters
