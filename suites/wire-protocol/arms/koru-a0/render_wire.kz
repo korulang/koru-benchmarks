@@ -216,10 +216,11 @@ fn renderScenarioWire(allocator: std.mem.Allocator, scenarios_json: []const u8, 
     const is_independent_fanout = std.mem.eql(u8, scenario_name, "independent-repository-fanout");
     if (is_independent_fanout) {
         // Independent reads are sibling wire items, not a false dependency
-        // chain. Each physical line is one complete optimistic flow. Their
-        // results are intentionally discarded because no downstream step in
-        // this workflow consumes them; naming bindings here would falsely
-        // imply continuation scope.
+        // chain. Their payloads are discarded because no downstream step
+        // consumes the values directly. Every item except the last carries
+        // the trailing pipe that marks the partial program open; the bridge
+        // still executes the physical lines as independent items sharing the
+        // turn environment.
         if (assertions.len != 0) return error.UnsupportedScenarioShape;
         for (0..count) |idx| {
             if (idx > 0) try out.append(allocator, '\n');
@@ -227,6 +228,7 @@ fn renderScenarioWire(allocator: std.mem.Allocator, scenarios_json: []const u8, 
             try out.appendSlice(allocator, " | ");
             try out.appendSlice(allocator, branches_buf[idx]);
             try out.appendSlice(allocator, " _");
+            if (idx + 1 < count) try out.appendSlice(allocator, " |>");
         }
         return out.items;
     }
