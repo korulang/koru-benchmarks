@@ -46,6 +46,7 @@ durable.
 - The renderer now has explicit wire-shape modes: covered canonical benchmark wire, optimistic single-path wire, and inline one-line wire with loud refusal for deep chains.
 - A0 traces now carry development telemetry: deterministic wire-token count, dispatch count, interpreter budget units, and process wall time.
 - Koru A0 now validates all eight initial oracle scenarios through the real interpreter path.
+- Independent fan-out now renders as three sibling wire items in one turn; bridge receipts show distinct item indices, and no artificial finish dispatch is needed.
 
 ## Roadmap
 
@@ -66,10 +67,10 @@ compiled Koru bridge gate and validates against the oracle, including explicit
 final-state verification reads. Scenario loading and wire rendering for this
 slice are now Koru-owned (`render_wire.kz`), while Python remains the
 independent oracle plus a thinning harness. The initial eight-scenario
-semantic board is covered. Next hardening is structural fidelity: independent
-operations should render as independent wire items rather than merely sequential
-continuations, and composite/typed payload canonicalization still needs a real
-protocol owner.
+semantic board is covered. Independent operations now render as independent
+wire items rather than sequential continuations. Next hardening is
+composite/typed payload canonicalization, which still needs a real protocol
+owner.
 
 ```text
 run_scenario(name) -> trace + final state + structural counters

@@ -406,5 +406,5 @@ fn resetIssue2(actor: []const u8, title: []const u8, body: []const u8, parsed: [
         | unknown-error u |> std/io:print.ln("A0-ERROR unknown {{ u.kind:s }} {{ u.message:s }}")
     | residue rr |> std/io:print.ln("A0-ERROR residue {{ rr.report:s }}")
     | defined d |> std/io:print.ln("A0-ERROR defined {{ d:s }}")
-    | partial p2 |> std/io:print.ln("A0-ERROR partial {{ p2.report:s }}")
+    | partial p2 |> std/bridge:take-calls(br): calls |> std/io:print.ln("A0-CALLS-BEGIN\n{{ calls:s }}A0-CALLS-END") |> std/io:print.ln("A0-WIRE-FAILURES {{ p2.wire_failures:d }}")
 | out-of-bounds |> std/io:print.ln("A0-ERROR usage gate <wire-source>")

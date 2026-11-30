@@ -129,8 +129,18 @@ def trace_scenario(scenario: dict[str, Any], wire_shape: str = "covered") -> lis
     if proc.returncode != 0:
         raise ArmFailure(f"gate exited {proc.returncode}: {proc.stderr[:500]}")
     all_calls = extract_calls(proc.stdout)
+    failure_match = re.search(r"^A0-WIRE-FAILURES (\d+)$", proc.stdout, re.MULTILINE)
+    if failure_match and int(failure_match.group(1)) != 0:
+        raise ArmFailure(f"wire had {failure_match.group(1)} parse-level failures")
     calls = [c for c in all_calls if c.get("verb") != "finish"]
     scenario_steps = scenario["steps"]
+    if scenario["name"] == "independent-repository-fanout":
+        item_indices = {int(c.get("step") or 0) for c in calls}
+        if len(item_indices) != len(scenario_steps):
+            raise ArmFailure(
+                "independent fan-out collapsed into nested wire: "
+                f"domain calls occupied item indices {sorted(item_indices)}, expected {len(scenario_steps)} distinct items"
+            )
     assertion_count = len(scenario.get("assertions", []))
     if len(calls) != len(scenario_steps) + assertion_count:
         raise ArmFailure(f"gate emitted {len(calls)} domain calls; scenario has {len(scenario_steps)} steps and {assertion_count} assertions")
@@ -178,6 +188,8 @@ def trace_scenario(scenario: dict[str, Any], wire_shape: str = "covered") -> lis
             "koru_dispatch_count": len(all_calls),
             "koru_domain_dispatch_count": len(calls),
             "koru_interpreter_budget_used": sum(int(c.get("used") or 0) for c in all_calls),
+            "koru_wire_item_count": max((int(c.get("of") or 0) for c in all_calls), default=0),
+            "koru_independent_wire_items": len({int(c.get("step") or 0) for c in calls}),
             "render_process_wall_us": render_wall_us,
             "gate_process_wall_us": gate_wall_us,
             "trace_process_wall_us": int((time.perf_counter() - trace_started) * 1_000_000),
