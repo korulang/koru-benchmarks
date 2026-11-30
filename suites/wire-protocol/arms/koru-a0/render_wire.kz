@@ -216,8 +216,9 @@ fn renderScenarioWire(allocator: std.mem.Allocator, scenarios_json: []const u8, 
     const is_independent_fanout = std.mem.eql(u8, scenario_name, "independent-repository-fanout");
     if (is_independent_fanout) {
         // Independent reads are sibling wire items, not a false dependency
-        // chain. Their payloads are discarded because no downstream step
-        // consumes the values directly. Every item except the last carries
+        // chain. Their payloads are not given turn aliases because no
+        // downstream step consumes the values directly; every dispatch still
+        // receives its durable session binding. Every item except the last carries
         // the trailing pipe that marks the partial program open; the bridge
         // still executes the physical lines as independent items sharing the
         // turn environment.
