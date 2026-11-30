@@ -44,6 +44,7 @@ durable.
 - Koru A0 now validates three real interpreter scenarios: dependent creation, close/open outcome continuation, and close/already-closed outcome continuation.
 - Close scenarios now emit sibling outcome arms; bridge evidence shows both arms armed and the correct one selected.
 - The renderer now has explicit wire-shape modes: covered canonical benchmark wire, optimistic single-path wire, and inline one-line wire with loud refusal for deep chains.
+- A0 traces now carry development telemetry: deterministic wire-token count, dispatch count, interpreter budget units, and process wall time.
 - Koru A0 now validates all eight initial oracle scenarios through the real interpreter path.
 
 ## Roadmap

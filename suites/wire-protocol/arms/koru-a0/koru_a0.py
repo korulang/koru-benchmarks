@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
+import time
 import sys
 from pathlib import Path
 from typing import Any
@@ -29,6 +31,11 @@ class ArmFailure(Exception):
     pass
 
 
+def wire_token_count(source: str) -> int:
+    """Deterministic development proxy for authoring cost, not an LLM tokenizer."""
+    return len(re.findall(r'"(?:\\.|[^"\\])*"|[A-Za-z_][A-Za-z0-9_-]*|\d+|\S', source))
+
+
 def render_wire_program(scenario_name: str, wire_shape: str = "covered") -> str:
     """Ask the Koru renderer to author the wire program.
 
@@ -36,6 +43,7 @@ def render_wire_program(scenario_name: str, wire_shape: str = "covered") -> str:
     renderer reads the scenario contract, resolves step references, lays out
     continuation ownership, and applies the current composite-input encoding.
     """
+    started = time.perf_counter()
     proc = subprocess.run(
         [str(ARM / "render_wire_bin"), str(ORACLE / "scenarios.json"), scenario_name, wire_shape],
         cwd=ARM,
@@ -45,6 +53,7 @@ def render_wire_program(scenario_name: str, wire_shape: str = "covered") -> str:
     if proc.returncode != 0:
         raise ArmFailure(f"Koru wire renderer exited {proc.returncode}: {proc.stderr[:500]}")
     source = proc.stdout.rstrip("\n")
+    source += "\0" + str(int((time.perf_counter() - started) * 1_000_000)) if False else ""
     if not source or source.startswith("RENDER-ERROR") or source.startswith("usage:"):
         raise ArmFailure(f"Koru wire renderer failed: {proc.stdout[:500]}")
     return source
@@ -110,11 +119,17 @@ def canonicalize_step(call: dict[str, Any], scenario_step: dict[str, Any]) -> di
 
 
 def trace_scenario(scenario: dict[str, Any], wire_shape: str = "covered") -> list[dict[str, Any]]:
+    trace_started = time.perf_counter()
+    render_started = time.perf_counter()
     source = render_wire_program(scenario["name"], wire_shape)
+    render_wall_us = int((time.perf_counter() - render_started) * 1_000_000)
+    gate_started = time.perf_counter()
     proc = subprocess.run([str(ARM / "gate_bin"), source], cwd=ARM, text=True, capture_output=True)
+    gate_wall_us = int((time.perf_counter() - gate_started) * 1_000_000)
     if proc.returncode != 0:
         raise ArmFailure(f"gate exited {proc.returncode}: {proc.stderr[:500]}")
-    calls = [c for c in extract_calls(proc.stdout) if c.get("verb") != "finish"]
+    all_calls = extract_calls(proc.stdout)
+    calls = [c for c in all_calls if c.get("verb") != "finish"]
     scenario_steps = scenario["steps"]
     assertion_count = len(scenario.get("assertions", []))
     if len(calls) != len(scenario_steps) + assertion_count:
@@ -159,6 +174,13 @@ def trace_scenario(scenario: dict[str, Any], wire_shape: str = "covered") -> lis
             "server_rows_scanned": 0,
             "server_bytes_scanned": 0,
             "client_bytes_transmitted": sum(canonical_bytes(r) for r in responses),
+            "wire_token_count": wire_token_count(source),
+            "koru_dispatch_count": len(all_calls),
+            "koru_domain_dispatch_count": len(calls),
+            "koru_interpreter_budget_used": sum(int(c.get("used") or 0) for c in all_calls),
+            "render_process_wall_us": render_wall_us,
+            "gate_process_wall_us": gate_wall_us,
+            "trace_process_wall_us": int((time.perf_counter() - trace_started) * 1_000_000),
         },
     })
     return records
