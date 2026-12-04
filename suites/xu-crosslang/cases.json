@@ -180,10 +180,11 @@
   "status": "gap"
  },
  "crc32_iso": {
-  "candidate": "langarena/koru/hash_crc32, netwasm/koru/crc32",
+  "candidate": null,
+  "gap": "port in progress \u2014 bit-step tor works shape-wise; empty-param tor call crc-pass() refuses at backend (call-syntax papercut); if-expr-in-captured KORU104 avoided via tor-indirection",
   "oracle": "38153323000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "candidate"
+  "status": "attempted-red"
  },
  "csv_aggregate": {
   "candidate": "langarena/koru/csv_parse",

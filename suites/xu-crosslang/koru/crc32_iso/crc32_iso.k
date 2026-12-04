@@ -1,0 +1,45 @@
+// crc32_iso — bitwise CRC-32 (poly 0xEDB88320) over 100k LCG bytes,
+// 20 identical rounds, total += crc ^ 0xFFFFFFFF per round.
+// Faithful port of xu-bench tests/bench/crc32_iso.xu.
+//
+// Faithfulness notes:
+// - Xu `[]int` -> std/grid of 100000 i64 (flat shape of the C/Rust ports).
+// - `x & 0x7FFFFFFF` -> @rem(x, 2147483648): identical for x >= 0 (low
+//   31 bits); all operands here are non-negative.
+// - `seed & 255` -> @rem(seed, 256); `crc ^ mask32` -> 4294967295 - crc
+//   (crc stays < 2^32, so xor-with-all-ones is subtraction).
+// - The 8-bit inner loop nests inside the byte loop inside the round
+//   loop; k and the round counter stash into capture fields (nested
+//   for-steps can't see outer `each` bindings — 320_194).
+// - crc is loop-carried across bytes via capture field `crc`.
+import std/io
+import std/grid
+
+std/grid:new(data, size: 100000) { v: 0[i64] }
+
+capture { seed: 123456789[i64] }
+! as s |> for(0..100000)
+    ! each i
+    |> captured { seed: @rem(s.seed * 1103515245 + 12345, 2147483648) }
+    |> std/grid:stored { data[@as(usize, @intCast(i))].v: @rem(s.seed, 256) }: _
+
+pub tor bit-step { crc: i64, bit: i64 } -> i64
+
+bit-step = if((crc & 1) != 0)
+| then -> ((crc >> 1) & 2147483647) ^ 3988292384
+| else -> (crc >> 1) & 2147483647
+
+pub tor crc-pass {} -> i64
+
+crc-pass = capture { crc: 4294967295[i64], kv: 0[i64] }
+    ! as b |> for(0..100000)
+        ! each k |> captured { kv: @as(i64, @intCast(k)) }
+            |> captured { crc: b.crc + data[b.kv].v - 2 * (b.crc & data[b.kv].v) }
+            |> for(0..8)
+                ! each bit |> bit-step(b.crc, bit: @as(i64, @intCast(bit))): nc |> captured { crc: nc }
+    | captured r -> r.crc
+
+capture { tot: 0[i64] }
+! as c |> for(0..20)
+    ! each r |> crc-pass(): cr |> captured { tot: c.tot + (4294967295 - cr) }
+| captured r2 |> std/io:print.ln("{{ r2.tot:d }}")
