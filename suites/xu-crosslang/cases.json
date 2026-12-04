@@ -1,0 +1,754 @@
+{
+ "ackermann": {
+  "candidate": null,
+  "oracle": "8189",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "aes128_decrypt": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "aes128_encrypt": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "aes128_key_setup": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "aes192_decrypt": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "aes192_encrypt": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "aes192_key_setup": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "aes256_decrypt": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "aes256_encrypt": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "aes256_key_setup": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "algorithm_search": {
+  "candidate": null,
+  "oracle": "393215066828\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "array_ops": {
+  "candidate": null,
+  "oracle": "7000000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "astar_maze": {
+  "candidate": "langarena/koru/graph_astar|maze_astar",
+  "oracle": "11142\n988916597",
+  "oracle_src": "golden/",
+  "status": "candidate"
+ },
+ "avl_tree": {
+  "candidate": null,
+  "oracle": "657632476",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "awfy_json_parser": {
+  "candidate": null,
+  "oracle": "329600\n588731237",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "awfy_richards": {
+  "candidate": null,
+  "oracle": "1162300\n464850",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "base64_codec": {
+  "candidate": "goose-race/koru/base64, langarena/koru/base64_encode|base64_decode",
+  "oracle": "14910164\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "candidate"
+ },
+ "bloom_filter": {
+  "candidate": null,
+  "oracle": "175597838\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "bm25_search": {
+  "candidate": null,
+  "oracle": "20000\n285545384",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "brainfuck_vm": {
+  "candidate": "goose-race/koru/brainfuck, langarena/koru/brainfuck_array|brainfuck_recursion",
+  "oracle": "186\n6000",
+  "oracle_src": "golden/",
+  "status": "candidate"
+ },
+ "btree_index": {
+  "candidate": null,
+  "oracle": "156642\n923128089",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "builder": {
+  "candidate": null,
+  "oracle": "5250000\n100000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "byte_view": {
+  "candidate": null,
+  "oracle": "40\n100000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "chacha20_stream": {
+  "candidate": null,
+  "oracle": "1354950752",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "chan_ping": {
+  "candidate": null,
+  "oracle": "124999750000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "chase_index": {
+  "candidate": null,
+  "oracle": "54272\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "coins": {
+  "candidate": null,
+  "oracle": "116727",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "collatz": {
+  "candidate": null,
+  "oracle": "10753840",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "consistent_hash": {
+  "candidate": null,
+  "oracle": "61873\n601893444",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "copy_bytes": {
+  "candidate": null,
+  "oracle": "536346624\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "crc32_iso": {
+  "candidate": "langarena/koru/hash_crc32, netwasm/koru/crc32",
+  "oracle": "38153323000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "candidate"
+ },
+ "csv_aggregate": {
+  "candidate": "langarena/koru/csv_parse",
+  "oracle": "1000000\n380078855",
+  "oracle_src": "golden/",
+  "status": "candidate"
+ },
+ "digitsum": {
+  "candidate": null,
+  "oracle": "55000002",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "expr_bytecode_vm": {
+  "candidate": null,
+  "oracle": "5488000\n628681581",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "expr_tree": {
+  "candidate": null,
+  "oracle": "900720437",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "f64_sum": {
+  "candidate": null,
+  "oracle": "10229901696\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "wired"
+ },
+ "factorial_mod": {
+  "candidate": null,
+  "oracle": "682498929",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "fib": {
+  "candidate": null,
+  "oracle": "5702887\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "file_roundtrip": {
+  "candidate": null,
+  "oracle": "6240\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "fn_val_sum": {
+  "candidate": null,
+  "oracle": "36000000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "gcd_sum": {
+  "candidate": null,
+  "oracle": "7201567",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "hanoi": {
+  "candidate": null,
+  "oracle": "33554431",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "heap_priority": {
+  "candidate": null,
+  "oracle": "144699053\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "hex_codec": {
+  "candidate": null,
+  "oracle": "42600164\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "hmac_pbkdf2": {
+  "candidate": null,
+  "oracle": "280\nf88ff7eadf3c76f6a2d3098ac8740bffb1fc75bf364f984233c86d1659bed2ec",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "http_concurrent": {
+  "candidate": null,
+  "oracle": "3200\n35945209188\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "http_router_parse": {
+  "candidate": null,
+  "oracle": "106000\n493970096",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "huffman_coding": {
+  "candidate": "langarena/koru/compress_huff_encode|compress_huff_decode",
+  "oracle": "42194116",
+  "oracle_src": "golden/",
+  "status": "candidate"
+ },
+ "iface_sum": {
+  "candidate": null,
+  "oracle": "20000000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "image_sobel_blur": {
+  "candidate": null,
+  "oracle": "347022\n56665161",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "isqrt": {
+  "candidate": null,
+  "oracle": "666167500",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "josephus": {
+  "candidate": null,
+  "oracle": "1400177",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "json_tokenizer": {
+  "candidate": "langarena/koru/json_parse_dom|json_parse_mapping, goose-race/koru/json",
+  "oracle": "3498070",
+  "oracle_src": "golden/",
+  "status": "candidate"
+ },
+ "kmeans_cluster": {
+  "candidate": null,
+  "oracle": "267395148\n88966",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "levenshtein_dp": {
+  "candidate": null,
+  "oracle": "49141\n889616294",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "loop_sum": {
+  "candidate": null,
+  "oracle": "25574942656\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "wired"
+ },
+ "lru_cache": {
+  "candidate": null,
+  "oracle": "455153392\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "lsm_compaction": {
+  "candidate": null,
+  "oracle": "210492\n473464819",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "lz4_block_codec": {
+  "candidate": null,
+  "oracle": "609348\n141693848",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "lzw_codec": {
+  "candidate": "langarena/koru/compress_lzw_encode|compress_lzw_decode",
+  "oracle": "1265119",
+  "oracle_src": "golden/",
+  "status": "candidate"
+ },
+ "map_ops": {
+  "candidate": null,
+  "oracle": "20000100000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "match_sum": {
+  "candidate": null,
+  "oracle": "228000000\n24000000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "math_bits": {
+  "candidate": null,
+  "oracle": "-8160978732932967136\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "matmul": {
+  "candidate": "goose-race/koru/matmul, langarena/koru/matmul_single",
+  "gap": "RED-PIN: 3-level for-nest exceeds capture-stash depth \u2014 innermost each-binding reports unused (KORU100)",
+  "oracle": "4092083497262\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "red-pin"
+ },
+ "md5_chain": {
+  "candidate": "koru_std/crypto.kz:md5-check (partial)",
+  "oracle": "f0bab2b4771e3638b3c031a6e0a5ca52\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "candidate"
+ },
+ "merge_sort": {
+  "candidate": "langarena/koru/sort_merge",
+  "oracle": "563434287",
+  "oracle_src": "osprey/golden (unwired)",
+  "status": "candidate"
+ },
+ "method_sum": {
+  "candidate": null,
+  "oracle": "28000000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "mlp_inference": {
+  "candidate": null,
+  "oracle": "8065\n3467",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "mutual_recursion": {
+  "candidate": null,
+  "oracle": "64999",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "myers_diff": {
+  "candidate": null,
+  "oracle": "35144\n450000758",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "nested_loop": {
+  "candidate": null,
+  "oracle": "32572980224\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "wired"
+ },
+ "order_book_match": {
+  "candidate": null,
+  "oracle": "161133\n760872136",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "osprey_binarytrees": {
+  "candidate": null,
+  "oracle": "19659600",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "osprey_coprime": {
+  "candidate": null,
+  "oracle": "2433175",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "osprey_fib": {
+  "candidate": null,
+  "oracle": "9227465",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "osprey_listops": {
+  "candidate": null,
+  "oracle": "15992435",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "osprey_nestedloop": {
+  "candidate": null,
+  "oracle": "255643180",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "osprey_primes": {
+  "candidate": null,
+  "oracle": "17984",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "osprey_quicksort": {
+  "candidate": null,
+  "oracle": "563434287",
+  "oracle_src": "osprey/golden (unwired)",
+  "status": "gap"
+ },
+ "osprey_textstats": {
+  "candidate": null,
+  "oracle": "1574956",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "parallel_mapreduce": {
+  "candidate": null,
+  "oracle": "8388608\n317365354",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "pascal": {
+  "candidate": null,
+  "oracle": "20058300",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "physics_collision": {
+  "candidate": null,
+  "oracle": "5806\n207742175",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "plb2_bedcov": {
+  "candidate": null,
+  "oracle": "20405663\n25513653603",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "plb2_nqueen": {
+  "candidate": null,
+  "oracle": "2279184",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "plb2_sudoku": {
+  "candidate": null,
+  "oracle": "76429265",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "powmod": {
+  "candidate": null,
+  "oracle": "980475159",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "protobuf_varint": {
+  "candidate": null,
+  "oracle": "8738912\n198544933",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "quicksort_hoare": {
+  "candidate": "langarena/koru/sort_quick",
+  "oracle": "895282358\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "candidate"
+ },
+ "raytrace_sphere": {
+  "candidate": "langarena/koru/etc_text_raytracer (partial)",
+  "oracle": "67051\n1054947",
+  "oracle_src": "golden/",
+  "status": "candidate"
+ },
+ "regex_nfa": {
+  "candidate": null,
+  "oracle": "17230\n186585093",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "regexp_log_ops": {
+  "candidate": null,
+  "oracle": "346800\n5826000",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "regexp_search_cap": {
+  "candidate": null,
+  "oracle": "140000\n1868800",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "ring_buffer": {
+  "candidate": null,
+  "oracle": "855584727\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "scan_dep": {
+  "candidate": null,
+  "oracle": "2378880\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "scimark_fft": {
+  "candidate": null,
+  "oracle": "2079250",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "scimark_lu": {
+  "candidate": null,
+  "oracle": "15237382",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "scimark_montecarlo": {
+  "candidate": null,
+  "oracle": "3926586",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "scimark_sor": {
+  "candidate": null,
+  "oracle": "5088322",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "scimark_sparse": {
+  "candidate": null,
+  "oracle": "12396499",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "sha256_chain": {
+  "candidate": "langarena/koru/hash_sha256",
+  "oracle": "131ea75bef251e81744c71ecb216e3d799e00c26c52677d19c9d026d6b6fa5aa\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "candidate"
+ },
+ "sieve_primes": {
+  "candidate": null,
+  "note": "grid sieve; cnt-of tor indirection for computed for-bound",
+  "oracle": "148933\n142913828922\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "wired"
+ },
+ "skynet": {
+  "candidate": null,
+  "oracle": "999000",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "slab_allocator": {
+  "candidate": null,
+  "oracle": "300032\n352385751",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "sort_lcg": {
+  "candidate": "langarena/koru/sort_quick|sort_merge|sort_self",
+  "oracle": "8588477465\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "candidate"
+ },
+ "sql_query_exec": {
+  "candidate": null,
+  "oracle": "1053790\n365717875",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "sroa_vec3": {
+  "candidate": null,
+  "oracle": "537600000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "startup": {
+  "candidate": null,
+  "oracle": "",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "wired"
+ },
+ "string_build": {
+  "candidate": null,
+  "oracle": "52500000\n1000000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "string_count": {
+  "candidate": null,
+  "oracle": "5844359\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "string_repeat": {
+  "candidate": null,
+  "oracle": "473812500\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "strings_io": {
+  "candidate": null,
+  "oracle": "188165000\n",
+  "oracle_src": "bench_crosslang.BENCHES expect",
+  "status": "gap"
+ },
+ "tak": {
+  "candidate": null,
+  "oracle": "9",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "template_render": {
+  "candidate": "langarena/koru/template_parse|template_regex",
+  "oracle": "11585000\n816359811",
+  "oracle_src": "golden/",
+  "status": "candidate"
+ },
+ "thread_ring": {
+  "candidate": null,
+  "oracle": "407",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "timing_wheel": {
+  "candidate": null,
+  "oracle": "479931\n463812537",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "toml_config_parse": {
+  "candidate": null,
+  "oracle": "336000\n82034545",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "treap_ops": {
+  "candidate": null,
+  "oracle": "17134\n436917351\n22203",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "utf8_text_norm": {
+  "candidate": null,
+  "oracle": "2339280\n538177438",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "w2_reverse_bytes": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "w2_rotate_right": {
+  "candidate": null,
+  "oracle": null,
+  "oracle_src": null,
+  "status": "gap"
+ },
+ "wal_log_recovery": {
+  "candidate": null,
+  "oracle": "119984\n241048890",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "websocket_frame": {
+  "candidate": null,
+  "oracle": "16882560\n995067448",
+  "oracle_src": "golden/",
+  "status": "gap"
+ },
+ "word_frequency": {
+  "candidate": "osprey-compute-kernels/koru/wordfreq (same kernel)",
+  "oracle": "900036",
+  "oracle_src": "wired:osprey-golden",
+  "status": "wired"
+ },
+ "x25519_dh": {
+  "candidate": null,
+  "oracle": "100\nb1a5a73158904c020866c13939dd7e1aa26852ee1d2609c92e5a8f1debe2150a",
+  "oracle_src": "golden/",
+  "status": "gap"
+ }
+}
