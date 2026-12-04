@@ -604,8 +604,9 @@
   "status": "gap"
  },
  "sha256_chain": {
-  "candidate": "langarena/koru/hash_sha256",
-  "oracle": "131ea75bef251e81744c71ecb216e3d799e00c26c52677d19c9d026d6b6fa5aa\n",
+  "candidate": "self (crypto core proven)",
+  "gap": "driver pending: msg assembly+padding+hex print",
+  "oracle": "131ea75bef251e81744c71ecb216e3d799e00c26c52677d19c9d026d6b6fa5aa\\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "candidate"
  },
