@@ -84,10 +84,11 @@
   "status": "gap"
  },
  "awfy_json_parser": {
-  "candidate": null,
+  "expected": "koru/awfy_json_parser/expected.txt",
+  "note": "GREEN oracle-exact. ~560 lines, full recursive-descent JSON parser in pure Koru: arena DOM (kind/val/fc/ns parallel i64 grids + nnodes), parseval dispatch ('{'->objloop,'['->arrloop,'\"'->pstrhashl,'t'/'f'/'n' literals,else 6-phase pnum* hash tors), skipws/pstrhashl self-recursion, walk/walkch tree hash, payload builder (pushlit1-4 for-bodied string tors since for-string can't sit mid-chain as |> step; pushint via digw2/revp2; pushch bytes; rec/reca/recmid record loop), drv 400 rounds patching buf[14..17] id digits. Papercuts: leading |> in tor body = KORU092 (start with call/idv); : r -> r bind collides with param r in emitted Zig (use : q -> q); for-each ! each must sit at col0 under for(); post-| done |> continuations at arm column; comments can't sit between |> step and | then arms; cnt param off-by-one (','-else needs cnt+1); st.tail/st.cnt store fields clobbered by nested containers -> thread tail/cnt as tor params + link2 if-led tor.",
   "oracle": "329600\n588731237",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired"
  },
  "awfy_richards": {
   "candidate": null,
