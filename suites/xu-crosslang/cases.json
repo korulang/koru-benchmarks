@@ -360,10 +360,11 @@
   "status": "gap"
  },
  "lzw_codec": {
-  "candidate": "langarena/koru/compress_lzw_encode|compress_lzw_decode",
+  "expected": "koru/lzw_codec/expected.txt",
+  "note": "GREEN oracle-exact (per-round verified; full 2500-round run slow \u2014 tor-per-step overhead, perf gap not correctness). ~330 lines: LSB bit-packer (emitl/flushb/dgetbits + p2t pow2 table), encode dict (prefix<<8)|lit->code via epoch-tagged head/ekey/eval/enext hash chains (h=key*31&4095, kills per-round 4096-clear), decode prefix/suffix+stack unwind (dunwind/dunwind2/dunemit/dkwk), encstep/decstep self-recursion, rounds driver. Spec lifted from cross/lzw_codec.c (CLEAR=256 EOF=257 width 9->12). Papercuts: st.c scratch collision with decode code (fixed: st.dc); pow2 recursion -> p2t grid; leading |> KORU092; : r -> r param collision -> : q -> q; comments inside if-arms KORU010; st.pw unbound store field.",
   "oracle": "1265119",
   "oracle_src": "golden/",
-  "status": "candidate"
+  "status": "wired"
  },
  "map_ops": {
   "candidate": null,
