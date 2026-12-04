@@ -73,7 +73,7 @@ for kdir in "$SUITE"/koru/*/; do
   [ -n "$FILTER" ] && [[ "$bench" != *"$FILTER"* ]] && continue
   exp="$kdir/expected.txt"
   [ -f "$exp" ] || { printf '%-22s %10s\n' "$bench" "(no oracle)"; continue; }
-  oracle="$(sed 's/[[:space:]]*$//' "$exp")"
+  oracle="$(sed 's/[[:space:]]*$//' "$exp" | tr -d '[:space:]')"
 
   bin="$TMP/$bench.koru"
   if build_koru "$bench" "$bin"; then
