@@ -628,10 +628,11 @@
   "status": "gap"
  },
  "sort_lcg": {
-  "candidate": "langarena/koru/sort_quick|sort_merge|sort_self",
-  "oracle": "8588477465\n",
+  "candidate": null,
+  "gap": null,
+  "oracle": "8588477465\\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "candidate"
+  "status": "wired"
  },
  "sql_query_exec": {
   "candidate": null,
