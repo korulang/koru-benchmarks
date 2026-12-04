@@ -315,10 +315,11 @@
   "status": "wired"
  },
  "json_tokenizer": {
-  "candidate": "langarena/koru/json_parse_dom|json_parse_mapping, goose-race/koru/json",
+  "expected": "koru/json_tokenizer/expected.txt",
+  "note": "GREEN oracle-exact first compile (one papercut: dot:dot->dot label-drop). Nested while-in-else resolved via strend/numend scan tors binding end-pos mid-chain; switch:char punct dispatch + nested if-chain in no-match.",
   "oracle": "3498070",
   "oracle_src": "golden/",
-  "status": "candidate"
+  "status": "wired"
  },
  "kmeans_cluster": {
   "candidate": null,
