@@ -115,10 +115,11 @@
   "status": "gap"
  },
  "brainfuck_vm": {
-  "candidate": "goose-race/koru/brainfuck, langarena/koru/brainfuck_array|brainfuck_recursion",
-  "oracle": "186\n6000",
+  "candidate": null,
+  "gap": null,
+  "oracle": "186\\n6000",
   "oracle_src": "golden/",
-  "status": "candidate"
+  "status": "wired"
  },
  "btree_index": {
   "candidate": null,
