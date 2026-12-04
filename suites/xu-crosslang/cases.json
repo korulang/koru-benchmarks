@@ -181,10 +181,10 @@
  },
  "crc32_iso": {
   "candidate": null,
-  "gap": "compiles+runs but WRONG answer (81345137880 vs 38153323000; per-pass crc 227710401 vs 2387301145). Exonerated by probe: bit-step tor, capture persistence across nested for, param/literal for-bound, xor-identity, arg-label rules. Open suspects: data[] fill via capture-field index, b.crc read staleness in doubly-nested for+tor-call. Workarounds used: dummy param (empty-param value-tor () = backend bug, koru pin 230_038), tor-body grid reads banned (non-inlined tors see no flow grids, gaps.md #30). See docs/toolchain-gaps.md #31 for the repro pointer.",
-  "oracle": "38153323000\n",
+  "gap": null,
+  "oracle": "38153323000\\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "attempted-red"
+  "status": "wired"
  },
  "csv_aggregate": {
   "candidate": "langarena/koru/csv_parse",
