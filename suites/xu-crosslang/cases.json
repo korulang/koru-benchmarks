@@ -72,10 +72,11 @@
   "status": "gap"
  },
  "astar_maze": {
-  "candidate": "langarena/koru/graph_astar|maze_astar",
+  "expected": "koru/astar_maze/expected.txt",
+  "note": "GREEN oracle-exact. ~330 lines: 60 rounds of LCG maze carve (stack DFS 2-cell jumps) + dead-end braid (~12%) + A* (binary min-heap on (f,node), Manhattan h). Tors: hpushup/siftdown/siftd2/hpush/hpop heap, dirscan/carvstep carve, braidy/braidx braid, relu/reld/rell/relr/relaxdo 4-dir relax, iabs/bet helpers, astep, rst. CRITICAL BUG FOUND+FIXED: std/store with ~40 fields silently corrupted cross-tor state (A* died at ~20 pops on connected maze \u2014 BFS reach=3199 proved connectivity, empty-grid A* proved algorithm); slimming st to 12 essential cross-tor fields (rng,sp,ans,sum_d,poly_d,hp_len,dc,best,gu,ux,uy,u) went oracle-exact. Lesson: store fields are for cross-tor shared state ONLY \u2014 temp binds belong as idv locals. Also: braid grid[idx+81] OOB at y=79 -> padded grids to 6562 + sentinel grid[6561]=1 (first-try value, oracle confirmed).",
   "oracle": "11142\n988916597",
   "oracle_src": "golden/",
-  "status": "candidate"
+  "status": "wired"
  },
  "avl_tree": {
   "candidate": null,
