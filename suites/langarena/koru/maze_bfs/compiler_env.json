@@ -1,0 +1,1 @@
+{"lang":"zig","library":false,"flags":["release=fast","build=macos"],"entry_file":"/Users/larsde/src/koru-benchmarks/suites/langarena/koru/maze_bfs/maze_bfs.k","entry_dir":"/Users/larsde/src/koru-benchmarks/suites/langarena/koru/maze_bfs","project_root":"/Users/larsde/src/koru-benchmarks/suites/langarena/koru/maze_bfs","koru_home":"/Users/larsde/src/koru","env":{}}

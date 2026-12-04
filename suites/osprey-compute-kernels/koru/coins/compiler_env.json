@@ -1,0 +1,1 @@
+{"lang":"zig","library":false,"flags":["build=macos"],"entry_file":"/Users/larsde/src/koru-benchmarks/suites/osprey-compute-kernels/koru/coins/coins.k","entry_dir":"/Users/larsde/src/koru-benchmarks/suites/osprey-compute-kernels/koru/coins","project_root":"/Users/larsde/src/koru-benchmarks/suites/osprey-compute-kernels/koru/coins","koru_home":"/Users/larsde/src/koru","env":{}}

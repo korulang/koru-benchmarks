@@ -1,11 +1,12 @@
-// sha256_chain — xu-crosslang port. h is a HEX STRING (64 chars):
-// chained messages are hexstr||body = 59456B (oracle-verified interp).
+// sha256_chain — xu-crosslang port. body = 56-char literal x1024 =
+// 57344B; h is HEX STRING (64 chars): chained msg = hexstr||body =
+// 57408B. Oracle-verified semantics vs bench_crosslang.
 import std/io
 import std/grid
 
-std/grid:new(lit, size: 58) { b: 0[u8] }
+std/grid:new(lit, size: 56) { b: 0[u8] }
 std/grid:new(hexv, size: 16) { b: 0[u8] }
-std/grid:new(msg, size: 59520) { b: 0[u8] }
+std/grid:new(msg, size: 57472) { b: 0[u8] }
 std/grid:new(dg, size: 32) { b: 0[u8] }
 std/grid:new(hx, size: 65) { b: 0[u8] }
 std/grid:new(w, size: 64) { v: 0[u32] }
@@ -45,8 +46,8 @@ rnd = if(t < 64)
 | else -> 0
 
 pub tor fillbody { i: i64, off: i64 } -> i64
-fillbody = if(i < 59392)
-| then |> std/grid:stored { msg[@as(usize, @intCast(off + i))].b: lit[@as(usize, @intCast(@rem(i, 58)))].b }: _
+fillbody = if(i < 57344)
+| then |> std/grid:stored { msg[@as(usize, @intCast(off + i))].b: lit[@as(usize, @intCast(@rem(i, 56)))].b }: _
     |> fillbody(i: i + 1, off): r -> r
 | else -> 0
 
@@ -141,16 +142,16 @@ capture { idx: 0[i64] }
     ! each ch |> std/grid:stored { hexv[@as(usize, @intCast(c2.idx))].b: @as(u8, @intCast(ch)) }: _
         |> captured { idx: c2.idx + 1 }
 fillbody(i: 0, off: 0): _
-    |> std/grid:stored { msg[59392].b: 128 }
-    |> std/grid:stored { msg[59448].b: 0 }
-    |> std/grid:stored { msg[59449].b: 0 }
-    |> std/grid:stored { msg[59450].b: 0 }
-    |> std/grid:stored { msg[59451].b: 0 }
-    |> std/grid:stored { msg[59452].b: 0 }
-    |> std/grid:stored { msg[59453].b: 7 }
-    |> std/grid:stored { msg[59454].b: 64 }
-    |> std/grid:stored { msg[59455].b: 0 }
-for(0..929)
+    |> std/grid:stored { msg[57344].b: 128 }
+    |> std/grid:stored { msg[57400].b: 0 }
+    |> std/grid:stored { msg[57401].b: 0 }
+    |> std/grid:stored { msg[57402].b: 0 }
+    |> std/grid:stored { msg[57403].b: 0 }
+    |> std/grid:stored { msg[57404].b: 0 }
+    |> std/grid:stored { msg[57405].b: 7 }
+    |> std/grid:stored { msg[57406].b: 0 }
+    |> std/grid:stored { msg[57407].b: 0 }
+for(0..897)
 ! each b |> block(b: @as(i64, @intCast(b))): _
 std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { dg[1].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 16)) & 255))) }
@@ -217,16 +218,17 @@ std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { msg[60].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[30].b)) >> @as(u5, 4)))].b, msg[61].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[30].b)) & 15))].b }
     |> std/grid:stored { msg[62].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[31].b)) >> @as(u5, 4)))].b, msg[63].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[31].b)) & 15))].b }
 fillbody(i: 0, off: 64): _
-    |> std/grid:stored { msg[59456].b: 128 }
-    |> std/grid:stored { msg[59512].b: 0 }
-    |> std/grid:stored { msg[59513].b: 0 }
-    |> std/grid:stored { msg[59514].b: 0 }
-    |> std/grid:stored { msg[59515].b: 0 }
-    |> std/grid:stored { msg[59516].b: 0 }
-    |> std/grid:stored { msg[59517].b: 7 }
-    |> std/grid:stored { msg[59518].b: 66 }
-    |> std/grid:stored { msg[59519].b: 0 }
-for(0..930)
+    |> std/grid:stored { msg[57408].b: 128 }
+    |> std/grid:stored { msg[57464].b: 0 }
+    |> std/grid:stored { msg[57465].b: 0 }
+    |> std/grid:stored { msg[57466].b: 0 }
+    |> std/grid:stored { msg[57467].b: 0 }
+    |> std/grid:stored { msg[57468].b: 0 }
+    |> std/grid:stored { msg[57469].b: 7 }
+    |> std/grid:stored { msg[57470].b: 2 }
+    |> std/grid:stored { msg[57471].b: 0 }
+    |> std/grid:stored { hs[0].v: 0x6a09e667, hs[1].v: 0xbb67ae85, hs[2].v: 0x3c6ef372, hs[3].v: 0xa54ff53a, hs[4].v: 0x510e527f, hs[5].v: 0x9b05688c, hs[6].v: 0x1f83d9ab, hs[7].v: 0x5be0cd19 }
+for(0..898)
 ! each b |> block(b: @as(i64, @intCast(b))): _
 std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { dg[1].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 16)) & 255))) }
@@ -293,16 +295,17 @@ std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { msg[60].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[30].b)) >> @as(u5, 4)))].b, msg[61].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[30].b)) & 15))].b }
     |> std/grid:stored { msg[62].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[31].b)) >> @as(u5, 4)))].b, msg[63].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[31].b)) & 15))].b }
 fillbody(i: 0, off: 64): _
-    |> std/grid:stored { msg[59456].b: 128 }
-    |> std/grid:stored { msg[59512].b: 0 }
-    |> std/grid:stored { msg[59513].b: 0 }
-    |> std/grid:stored { msg[59514].b: 0 }
-    |> std/grid:stored { msg[59515].b: 0 }
-    |> std/grid:stored { msg[59516].b: 0 }
-    |> std/grid:stored { msg[59517].b: 7 }
-    |> std/grid:stored { msg[59518].b: 66 }
-    |> std/grid:stored { msg[59519].b: 0 }
-for(0..930)
+    |> std/grid:stored { msg[57408].b: 128 }
+    |> std/grid:stored { msg[57464].b: 0 }
+    |> std/grid:stored { msg[57465].b: 0 }
+    |> std/grid:stored { msg[57466].b: 0 }
+    |> std/grid:stored { msg[57467].b: 0 }
+    |> std/grid:stored { msg[57468].b: 0 }
+    |> std/grid:stored { msg[57469].b: 7 }
+    |> std/grid:stored { msg[57470].b: 2 }
+    |> std/grid:stored { msg[57471].b: 0 }
+    |> std/grid:stored { hs[0].v: 0x6a09e667, hs[1].v: 0xbb67ae85, hs[2].v: 0x3c6ef372, hs[3].v: 0xa54ff53a, hs[4].v: 0x510e527f, hs[5].v: 0x9b05688c, hs[6].v: 0x1f83d9ab, hs[7].v: 0x5be0cd19 }
+for(0..898)
 ! each b |> block(b: @as(i64, @intCast(b))): _
 std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { dg[1].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 16)) & 255))) }
@@ -369,16 +372,17 @@ std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { msg[60].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[30].b)) >> @as(u5, 4)))].b, msg[61].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[30].b)) & 15))].b }
     |> std/grid:stored { msg[62].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[31].b)) >> @as(u5, 4)))].b, msg[63].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[31].b)) & 15))].b }
 fillbody(i: 0, off: 64): _
-    |> std/grid:stored { msg[59456].b: 128 }
-    |> std/grid:stored { msg[59512].b: 0 }
-    |> std/grid:stored { msg[59513].b: 0 }
-    |> std/grid:stored { msg[59514].b: 0 }
-    |> std/grid:stored { msg[59515].b: 0 }
-    |> std/grid:stored { msg[59516].b: 0 }
-    |> std/grid:stored { msg[59517].b: 7 }
-    |> std/grid:stored { msg[59518].b: 66 }
-    |> std/grid:stored { msg[59519].b: 0 }
-for(0..930)
+    |> std/grid:stored { msg[57408].b: 128 }
+    |> std/grid:stored { msg[57464].b: 0 }
+    |> std/grid:stored { msg[57465].b: 0 }
+    |> std/grid:stored { msg[57466].b: 0 }
+    |> std/grid:stored { msg[57467].b: 0 }
+    |> std/grid:stored { msg[57468].b: 0 }
+    |> std/grid:stored { msg[57469].b: 7 }
+    |> std/grid:stored { msg[57470].b: 2 }
+    |> std/grid:stored { msg[57471].b: 0 }
+    |> std/grid:stored { hs[0].v: 0x6a09e667, hs[1].v: 0xbb67ae85, hs[2].v: 0x3c6ef372, hs[3].v: 0xa54ff53a, hs[4].v: 0x510e527f, hs[5].v: 0x9b05688c, hs[6].v: 0x1f83d9ab, hs[7].v: 0x5be0cd19 }
+for(0..898)
 ! each b |> block(b: @as(i64, @intCast(b))): _
 std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { dg[1].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 16)) & 255))) }
@@ -445,16 +449,17 @@ std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { msg[60].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[30].b)) >> @as(u5, 4)))].b, msg[61].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[30].b)) & 15))].b }
     |> std/grid:stored { msg[62].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[31].b)) >> @as(u5, 4)))].b, msg[63].b: hexv[@as(usize, @intCast(@as(u32, @intCast(dg[31].b)) & 15))].b }
 fillbody(i: 0, off: 64): _
-    |> std/grid:stored { msg[59456].b: 128 }
-    |> std/grid:stored { msg[59512].b: 0 }
-    |> std/grid:stored { msg[59513].b: 0 }
-    |> std/grid:stored { msg[59514].b: 0 }
-    |> std/grid:stored { msg[59515].b: 0 }
-    |> std/grid:stored { msg[59516].b: 0 }
-    |> std/grid:stored { msg[59517].b: 7 }
-    |> std/grid:stored { msg[59518].b: 66 }
-    |> std/grid:stored { msg[59519].b: 0 }
-for(0..930)
+    |> std/grid:stored { msg[57408].b: 128 }
+    |> std/grid:stored { msg[57464].b: 0 }
+    |> std/grid:stored { msg[57465].b: 0 }
+    |> std/grid:stored { msg[57466].b: 0 }
+    |> std/grid:stored { msg[57467].b: 0 }
+    |> std/grid:stored { msg[57468].b: 0 }
+    |> std/grid:stored { msg[57469].b: 7 }
+    |> std/grid:stored { msg[57470].b: 2 }
+    |> std/grid:stored { msg[57471].b: 0 }
+    |> std/grid:stored { hs[0].v: 0x6a09e667, hs[1].v: 0xbb67ae85, hs[2].v: 0x3c6ef372, hs[3].v: 0xa54ff53a, hs[4].v: 0x510e527f, hs[5].v: 0x9b05688c, hs[6].v: 0x1f83d9ab, hs[7].v: 0x5be0cd19 }
+for(0..898)
 ! each b |> block(b: @as(i64, @intCast(b))): _
 std/grid:stored { dg[0].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 24)) & 255))) }
     |> std/grid:stored { dg[1].b: (@as(u8, @intCast((hs[0].v >> @as(u5, 16)) & 255))) }

@@ -22,6 +22,7 @@ fi
 
 echo "== build (koruc, sibling checkout) =="
 ( cd "$ROOT/koru" && "$KORUC" build --release=fast bench.k >/dev/null 2>&1 ) || { echo "koruc build FAILED" >&2; exit 1; }
+( cd "$ROOT/koru_stdjson" && "$KORUC" build --release=fast bench.k >/dev/null 2>&1 ) || { echo "koruc stdjson build FAILED" >&2; exit 1; }
 ( cd "$ROOT/baseline" && zig build-exe -O ReleaseFast zig_scan.zig >/dev/null 2>&1 && zig build-exe -O ReleaseFast zig_tree.zig >/dev/null 2>&1 && zig build-exe -O ReleaseFast zig_recognize.zig >/dev/null 2>&1 ) || { echo "zig baseline build FAILED" >&2; exit 1; }
 
 echo "== build contenders (general-library peers) =="
@@ -108,7 +109,19 @@ if [ "${HAVE_RUST:-0}" = "1" ]; then
       *) echo "  reject gate ($b) FAILED: got '$bfirst'" >&2; exit 1;;
     esac
   done
+  # serde_typed takes <mode> <doc> — gate it on the full schema.
+  bfirst="$( "$CONTENDERS/rust/target/release/serde_typed" full "$ROOT/data/corrupt.json" 2>&1 | head -1 )"
+  case "$bfirst" in
+    INVALID*) echo "  reject gate (serde_typed): OK";;
+    *) echo "  reject gate (serde_typed) FAILED: got '$bfirst'" >&2; exit 1;;
+  esac
 fi
+# koru_stdjson same two-arg shape; corrupt doc fails on either mode's schema.
+kfirst="$( "$ROOT/koru_stdjson/a.out" partial "$ROOT/data/corrupt.json" 2>&1 | head -1 )"
+case "$kfirst" in
+  INVALID*) echo "  reject gate (koru_stdjson): OK";;
+  *) echo "  reject gate (koru_stdjson) FAILED: got '$kfirst'" >&2; exit 1;;
+esac
 if [ "${HAVE_MEGA:-0}" = "1" ]; then
   mfirst="$( "$CONTENDERS/megaparsec/json_megaparsec" "$ROOT/data/corrupt.json" 2>&1 | head -1 )"
   case "$mfirst" in
@@ -168,6 +181,45 @@ run_one() {
   done
   printf "  %-22s %-17s %-13s passes=%-8s best %8s MB/s  (reps:%s)\n" "$label" "[$lane]" "$cat" "$best_passes" "$best_mbs" "$all"
 }
+# run_one_doc <label> <lane> <category> <doc> <cmd...> — like run_one but the
+# doc is explicit (schema-extract lanes pair modes with different docs) and
+# every rep's sink must equal passes * the expected per-pass checksum: the
+# free-correctness oracle — a contender that binds wrong fails loud.
+EXPECT_FULL="$(python3 -c "
+import json
+d = json.load(open('$ROOT/data/uniform.json'))
+print(sum(i['id'] + len(i['name']) + len(i['email']) + len(i['tags']) + i['meta']['k'] + len(i['meta']['note']) for i in d['items']) + len(d['meta']['title']) + d['meta']['version'])")"
+EXPECT_PARTIAL="$(python3 -c "
+import json
+d = json.load(open('$DOC'))
+print(len(d['meta']['name']) + d['meta']['version'])")"
+run_one_doc() {
+  local label="$1" lane="$2" cat="$3" docfile="$4" expect="$5"; shift 5
+  local bytes_d best_mbs="0" best_passes="" all=""
+  bytes_d=$(wc -c < "$docfile")
+  for rep in 1 2 3; do
+    local out; out="$("$@" "$docfile" 2>&1 | grep -E "^passes=" | head -1)"
+    local passes secs sink; passes="${out#passes=}"; passes="${passes%% *}"
+    secs="$(echo "$out" | sed 's/.*seconds=\([0-9.]*\).*/\1/')"
+    sink="$(echo "$out" | sed 's/.*sink=\([0-9-]*\).*/\1/')"
+    if ! python3 -c "import sys; p,s,e=$passes,$sink,$expect; sys.exit(0 if p and s % p == 0 and s // p == e else 1)"; then
+      echo "  SINK GATE FAILED ($label): passes=$passes sink=$sink expected $expect/pass" >&2; exit 1
+    fi
+    local mbs; mbs="$(python3 -c "print(f'{$passes * $bytes_d / $secs / 1e6:.1f}')")"
+    all="$all $mbs"
+    if python3 -c "exit(0 if $mbs > $best_mbs else 1)"; then best_mbs="$mbs"; best_passes="$passes"; fi
+  done
+  printf "  %-22s %-17s %-13s passes=%-8s best %8s MB/s  (reps:%s)\n" "$label" "[$lane]" "$cat" "$best_passes" "$best_mbs" "$all"
+}
+
+echo "-- schema-extract lane (uniform.json: every field bound; doc.json: meta only) --"
+run_one_doc "koru std/json:parse"  "schema-extract" "specialized" "$ROOT/data/uniform.json" "$EXPECT_FULL"    "$ROOT/koru_stdjson/a.out" full
+[ "${HAVE_RUST:-0}" = "1" ] && \
+run_one_doc "rust serde derive"    "schema-extract" "specialized" "$ROOT/data/uniform.json" "$EXPECT_FULL"    "$CONTENDERS/rust/target/release/serde_typed" full
+run_one_doc "koru std/json:parse"  "schema-extract" "specialized" "$DOC"                     "$EXPECT_PARTIAL" "$ROOT/koru_stdjson/a.out" partial
+[ "${HAVE_RUST:-0}" = "1" ] && \
+run_one_doc "rust serde derive"    "schema-extract" "specialized" "$DOC"                     "$EXPECT_PARTIAL" "$CONTENDERS/rust/target/release/serde_typed" partial
+
 echo "-- recognizer lane --"
 run_one "koru std/parser"      "recognizer"      "general-lib" "$ROOT/koru/a.out"
 [ "${HAVE_KORU_C:-0}" = "1" ] && \
@@ -191,7 +243,8 @@ run_one "rust serde_json"      "full-tree"       "specialized" "$CONTENDERS/rust
 run_one "zig std.json Value"   "full-tree"       "specialized" "$ROOT/baseline/zig_tree"
 run_one "python json.loads"    "full-tree"       "specialized" python3 "$ROOT/baseline/py_loads.py"
 echo
-echo "Lanes are work done, not a ranking: recognizer < validate-tokens < full-tree."
+echo "Lanes are work done, not a ranking: recognizer < validate-tokens < full-tree;"
+echo "schema-extract is its own lane — validate + bind declared fields, no tree."
 echo "Category (general-lib vs specialized) is the peer axis: koru's true peers are the"
 echo "general-library parser combinators (parsec, nom, FParsec), matched within a lane."
 echo "Numbers are MEASURED on this machine under this suite's own protocol only."

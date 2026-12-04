@@ -1,0 +1,1 @@
+{"lang":"zig","library":false,"flags":["release=fast","build=macos"],"entry_file":"/Users/larsde/src/koru-benchmarks/suites/langarena/koru/csv_parse/csv_parse.k","entry_dir":"/Users/larsde/src/koru-benchmarks/suites/langarena/koru/csv_parse","project_root":"/Users/larsde/src/koru-benchmarks/suites/langarena/koru/csv_parse","koru_home":"/Users/larsde/src/koru","env":{}}

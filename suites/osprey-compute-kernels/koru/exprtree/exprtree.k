@@ -46,11 +46,11 @@ pub tor build { s: i64, idx: i64, depth: i64, h: i64 } -> i64
 
 build = if(depth == 0)
 | then |> hash-at(s, i: idx): v
-    |> std/grid:stored { arena[@as(usize, @intCast(h))].tag: 0,
+    |> [with]std/grid:stored { arena[@as(usize, @intCast(h))].tag: 0,
           arena[@as(usize, @intCast(h))].a: @as(i32, @intCast(@rem(v, 1000))),
           arena[@as(usize, @intCast(h))].b: 0 }: _ -> h
 | else |> hash-at(s, i: idx): v
-    |> std/grid:stored { arena[@as(usize, @intCast(h))].tag: @as(i32, @intCast(1 + @rem(v, 2))),
+    |> stored { arena[@as(usize, @intCast(h))].tag: @as(i32, @intCast(1 + @rem(v, 2))),
           arena[@as(usize, @intCast(h))].a: @as(i32, @intCast(h + 1)),
           arena[@as(usize, @intCast(h))].b: @as(i32, @intCast(h + (@as(i64, 1) << @as(u6, @intCast(depth))))) }: _
     |> build(s, idx: idx * 2 + 1, depth: depth - 1, h: h + 1): _
