@@ -288,10 +288,11 @@
   "status": "gap"
  },
  "huffman_coding": {
-  "candidate": "langarena/koru/compress_huff_encode|compress_huff_decode",
+  "expected": "koru/huffman_coding/expected.txt",
+  "note": "GREEN oracle-exact 42194116. ~300 lines pure Koru: LCG gen (for+each), isqrt Newton tor, min-heap (freq,nid) tors lifted from astar, get_codes tree-walk, MSB-first 32-bit word encode, 50-round tree-walk decode. KEY SHAPE: decode inner is ~120k bits/round so counted loops are `for(0..N)`+`! each` inside per-phase tors (genall/leafall/encall/decall) \u2014 a `for` step cannot sit mid-chain after `| done` (KORU010); flattened decode to single for(0..50*bc) with bi=t%bc, round-reset/accumulate as if-led guard tors (rstcheck/accm). Store kept at 15 fields (gap #35 discipline). Runtime: decode ~6M dstep calls, noticeable but completes.",
   "oracle": "42194116",
   "oracle_src": "golden/",
-  "status": "candidate"
+  "status": "wired"
  },
  "iface_sum": {
   "candidate": null,
