@@ -605,7 +605,7 @@
  },
  "sha256_chain": {
   "candidate": null,
-  "gap": "driver wrong-answer: hash1-only bisect wrong (5b8543..) \u2014 suspects: lit58 fill, pad positions, w-load BE assembly, or 929-block loop; crypto core proven by probe_fips/probe_fips2",
+  "gap": "ROOT CAUSE FOUND: literal is 56 chars not 58 \u2014 body=57344B not 59392. All size constants wrong (lit58->56, fill 59392->57344, rem 58->56, pad positions, block counts 929/930->897/898, chained len 59456->57408). hash1-only output coincidentally(?) matched sha256(body)=5b8543 \u2014 needs lit-fill verification. Crypto core untouched.",
   "oracle": "131ea75bef251e81744c71ecb216e3d799e00c26c52677d19c9d026d6b6fa5aa\\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "attempted-red"
