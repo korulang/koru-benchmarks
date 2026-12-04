@@ -189,10 +189,11 @@
   "status": "wired"
  },
  "csv_aggregate": {
-  "candidate": "langarena/koru/csv_parse",
+  "expected": "koru/csv_aggregate/expected.txt",
+  "note": "GREEN oracle-exact. ~450 lines, 24 tors: genname/genrow(+gensign/genval/genfrac split for if-step-terminal rule)/hashn/pval/pint/probe/keyeq/cmpb/cmpkeys/sink/isort/ckf/parseall/rounds/firstdot + copiers. Papercuts fixed: for-each arm produces must be :_-discards not ->0; mid-chain if-step cannot be followed by |> (split into tail-call tors); @mod floor-mod for negative st_sum; @min/@max for conditional grid writes; @divTrunc for / and >>10->/1024; call-arg labels required (self-pun bare); stored targets need field: value (no bare st.X).",
   "oracle": "1000000\n380078855",
   "oracle_src": "golden/",
-  "status": "candidate"
+  "status": "wired"
  },
  "digitsum": {
   "candidate": null,
