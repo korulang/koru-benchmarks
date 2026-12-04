@@ -96,10 +96,11 @@
   "status": "gap"
  },
  "base64_codec": {
-  "candidate": "goose-race/koru/base64, langarena/koru/base64_encode|base64_decode",
-  "oracle": "14910164\n",
+  "candidate": null,
+  "gap": null,
+  "oracle": "14910164\\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "candidate"
+  "status": "wired"
  },
  "bloom_filter": {
   "candidate": null,
