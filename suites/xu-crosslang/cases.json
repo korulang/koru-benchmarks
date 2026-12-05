@@ -23,9 +23,11 @@
  },
  "aes128_key_setup": {
   "candidate": null,
-  "oracle": null,
+  "oracle": "1087987\n",
   "oracle_src": null,
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/aes128_key_setup/aes128_key_setup.k",
+  "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
  },
  "aes192_decrypt": {
   "candidate": null,
@@ -45,9 +47,11 @@
  },
  "aes192_key_setup": {
   "candidate": null,
-  "oracle": null,
+  "oracle": "1319771\n",
   "oracle_src": null,
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/aes192_key_setup/aes192_key_setup.k",
+  "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
  },
  "aes256_decrypt": {
   "candidate": null,
@@ -67,9 +71,11 @@
  },
  "aes256_key_setup": {
   "candidate": null,
-  "oracle": null,
+  "oracle": "1033425\n",
   "oracle_src": null,
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/aes256_key_setup/aes256_key_setup.k",
+  "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
  },
  "algorithm_search": {
   "candidate": null,
