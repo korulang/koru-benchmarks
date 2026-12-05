@@ -300,7 +300,7 @@
   "oracle": "280\nf88ff7eadf3c76f6a2d3098ac8740bffb1fc75bf364f984233c86d1659bed2ec",
   "oracle_src": "golden/",
   "status": "candidate",
-  "note": "attempted-red: sha256 PROVEN exact (abc+2blk); msgfillJ PROVEN (mbuf dump oracle-exact); msgfill PROVEN (isolated probe \u2014 earlier suspicion was probe-value error, 101-106=e-j not a-f). Remaining suspect: ipadfill/kbuf-tail or pm[64] shift seen in buf_probe \u2014 needs same-run pm[0..79] dump. Scratch: /tmp/kx_sha/hmac_pbkdf2.k + *_probe.k. Oracle: 280 + f88ff7ea..."
+  "note": "attempted-red, culprit NAMED: pm[14]=0x36 (kbuf[14]=0) while pm[15]=0x06 correct \u2014 kbuf[14] is FIRST field of keyfill final stored{kbuf[14],kbuf[15]} block; second field landed, first did not. Silent partial-store suspect \u2014 NEW defect class candidate (computed-RHS first field dropped?). All else proven: sha256 exact, msgfillJ/msgfill exact, ipad[0..13]+[15] exact. Scratch /tmp/kx_sha/. Oracle: 280 + f88ff7ea..."
  },
  "http_concurrent": {
   "candidate": null,
