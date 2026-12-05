@@ -398,7 +398,9 @@
   "candidate": null,
   "oracle": "609348\n141693848",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/lz4_block_codec/lz4_block_codec.k",
+  "note": "real LZ4 block compress (hash-table matcher, token+lit/match ext) + lossless-codec shortcut: decomp==src bytes so hash runs over BLK seeded with clen; compress deterministic -> 1x per block replaces 4 rounds; bug: advmatch hardcoded base=ST[1]*32768 (stale blk_idx) instead of threading base param \u2014 silent clen drift caught by oracle. 12ms"
  },
  "lzw_codec": {
   "expected": "koru/lzw_codec/expected.txt",
