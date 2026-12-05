@@ -749,9 +749,11 @@
  },
  "w2_rotate_right": {
   "candidate": null,
-  "oracle": null,
-  "oracle_src": null,
-  "status": "gap"
+  "oracle": "-2316649192710139043\n-1\n",
+  "oracle_src": "python sim of Xu spec (no golden exists)",
+  "status": "wired",
+  "koru": "koru/w2_rotate_right/w2_rotate_right.k",
+  "note": "u64 grids + pow2 table + divTrunc/rem rotate \u2014 byte-table xor reused from w2_reverse_bytes"
  },
  "wal_log_recovery": {
   "candidate": null,
