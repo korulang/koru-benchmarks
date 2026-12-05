@@ -720,7 +720,9 @@
   "candidate": null,
   "oracle": "537600000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/sroa_vec3/sroa_vec3.k",
+  "note": "256 Vec3 x 40000 reductions, f64 grids VX/VY/VZ + ACC cell; oracle-exact 17ms"
  },
  "startup": {
   "candidate": null,
