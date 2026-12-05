@@ -669,7 +669,9 @@
   "candidate": null,
   "oracle": "3926586",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/scimark_montecarlo/scimark_montecarlo.k",
+  "note": "SciPy LFG (m[17], lagged Fibonacci) + 5M circle test; bug: missed dm1=1/2147483647 scale on next_double \u2014 raw k gave x~6e8, under=0. init verified vs python sim first. 34ms"
  },
  "scimark_sor": {
   "candidate": null,
