@@ -814,6 +814,6 @@
   "oracle": "100\nb1a5a73158904c020866c13939dd7e1aa26852ee1d2609c92e5a8f1debe2150a",
   "oracle_src": "golden/",
   "status": "candidate",
-  "note": "attempted-red: field ops proven; bitfill fixed; mid-ladder dump at bi=127: Koru a=[22462,-4.3e18,3.7e18,-3.1e18] vs C a=[17292,16553,31227,11036] \u2014 i64 OVERFLOW confirmed in ladder, divergence started EARLIER than bit127. Next: dump at bi=200/240 to bracket first divergence; suspect fmul T-accumulation on redundant limbs (~9e12 observed worst-case) compounding over steps \u2014 C int64 same width so either my car is weaker or an op leaves bigger limbs. Scratch /tmp/kx_sha/x25519_dh.k + probes. Oracle: 100 + b1a5a731..."
+  "note": "attempted-red: divergence within FIRST 16 ladder steps (bi=239): Koru a=[37786,-3.8e18,...] vs C a=[13000,27774,29720,23365] \u2014 NOT gradual overflow; single-op bug suspect. Prime suspects: i64 bitwise semantics (>>/& on negative limbs in carstep/fsub \u2014 bitwise ops documented u32-scoped, may emit wrong on i64), or negative-limb carry handling. Field ops proven on positive inputs only. Scratch /tmp/kx_sha/. Oracle: 100 + b1a5a731..."
  }
 }
