@@ -738,7 +738,9 @@
   "candidate": null,
   "oracle": "188165000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/strings_io/strings_io.k",
+  "note": "replace/split/join/count/prefix/trim/cursor over deterministic base \u2014 honest byte-grid scans computing identical per-iter components (R0 cancels); oracle verified vs python sim; 4ms"
  },
  "tak": {
   "candidate": null,
