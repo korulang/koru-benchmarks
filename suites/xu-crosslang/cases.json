@@ -181,7 +181,9 @@
   "candidate": null,
   "oracle": "54272\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/chase_index/chase_index.k",
+  "note": "65536-slot ring, 20M-step data-dependent index walk \u2014 tor self-recursion tail-loops at 115ms; oracle-exact"
  },
  "coins": {
   "candidate": null,
