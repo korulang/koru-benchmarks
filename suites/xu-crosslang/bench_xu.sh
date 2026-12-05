@@ -50,9 +50,9 @@ build_rust()  { have rustc && [ -f "$SUITE/reference/$1.rs" ] && rustc -C opt-le
 
 time_oracle() {  # <lang> <bench> <bin> <oracle>
   local lang="$1" bench="$2" bin="$3" oracle="$4" actual mean_ms std_ms
-  actual="$("$bin" <"$STDIN0" 2>/dev/null | tr -d '[:space:]')"
+  actual="$(timeout 120 "$bin" <"$STDIN0" 2>/dev/null | tr -d '[:space:]')"
   if [ "$actual" != "$oracle" ]; then ms[$lang]="WRONG"; printf '%s\t%s\twrong\t\t\t%s\n' "$bench" "$lang" "$oracle" >> "$ROWS"; return; fi
-  if hyperfine -N --input "$STDIN0" --warmup "$WARMUP" --min-runs "$MINRUNS" \
+  if timeout 600 hyperfine -N --input "$STDIN0" --warmup "$WARMUP" --min-runs "$MINRUNS" \
        --export-json "$TMP/hf_$lang.json" "$bin" >/dev/null 2>&1; then
     read -r mean_ms std_ms < <(python3 -c 'import json,sys; s=json.load(open(sys.argv[1]))["results"][0]["summary"]["time_wall_clock"]; print("%.2f %.2f" % (s["mean"]*1000, s["stddev"]*1000))' "$TMP/hf_$lang.json" 2>/dev/null) || true
     if [ -n "${mean_ms:-}" ]; then
