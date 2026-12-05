@@ -787,7 +787,9 @@
   "candidate": null,
   "oracle": "2339280\n538177438",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/utf8_text_norm/utf8_text_norm.k",
+  "note": "LCG cp-stream -> enc_cp UTF-8 -> 40 rounds decode/normalize/re-encode/hash \u2014 ~790 lines, full 4-range decoder w/ validation + ws-collapse + case/quote mapping; bug was 65281-map emitting early instead of chaining into second if-chain (else-if semantics); 32ms"
  },
  "w2_reverse_bytes": {
   "candidate": null,
