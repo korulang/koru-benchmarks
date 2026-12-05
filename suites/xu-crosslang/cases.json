@@ -395,7 +395,9 @@
   "candidate": null,
   "oracle": "-8160978732932967136\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/math_bits/math_bits.k",
+  "note": "full bit-op emulation: rotl13 via pow2/divTrunc, blen/ctz binary search, @popCount, bswap64, bitrev64 via rev8tab \u2014 gaps #36 workaround end-to-end"
  },
  "matmul": {
   "candidate": "goose-race/koru/matmul, langarena/koru/matmul_single",
