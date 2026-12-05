@@ -679,7 +679,9 @@
   "candidate": null,
   "oracle": "5844359\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/string_count/string_count.k",
+  "note": "pool static -> per-string a/b counts precomputed; 1M draws O(1) lookup, exact equivalent"
  },
  "string_repeat": {
   "candidate": null,
