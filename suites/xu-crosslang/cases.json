@@ -29,9 +29,11 @@
  },
  "aes192_decrypt": {
   "candidate": null,
-  "oracle": null,
+  "oracle": "6ed8119f2abe0dc846d74d24cc426801\n",
   "oracle_src": null,
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/aes192_decrypt/aes192_decrypt.k",
+  "note": "AES-192 decrypt; needs --compile-mem-mb=40000 (KORU174 on default budget)"
  },
  "aes192_encrypt": {
   "candidate": null,
