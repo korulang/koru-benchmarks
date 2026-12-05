@@ -13,9 +13,11 @@
  },
  "aes128_encrypt": {
   "candidate": null,
-  "oracle": null,
+  "oracle": "8a2a156f9b87fd7576be4a13c3e41c5d\n",
   "oracle_src": null,
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/aes128_encrypt/aes128_encrypt.k",
+  "note": "real AES-128: literal sbox + unrolled ekword x40 + 10 rounds; FIPS vector verified single-shot before 100k chain; for(0..N)=N iters exclusive"
  },
  "aes128_key_setup": {
   "candidate": null,
