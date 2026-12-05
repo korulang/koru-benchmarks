@@ -412,7 +412,9 @@
   "candidate": "koru_std/crypto.kz:md5-check (partial)",
   "oracle": "f0bab2b4771e3638b3c031a6e0a5ca52\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "candidate"
+  "status": "wired",
+  "koru": "koru/md5_chain/md5_chain.k",
+  "note": "real MD5: native u32 bitwise ops (corrects gaps #36 \u2014 ops exist on u32, not i64); fox-seed + 99999 hex-chain iters, verified vs FIPS vector first"
  },
  "merge_sort": {
   "candidate": "langarena/koru/sort_merge",
