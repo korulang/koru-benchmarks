@@ -153,7 +153,9 @@
   "candidate": null,
   "oracle": "5250000\n100000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/builder/builder.k",
+  "note": "builder write_byte + ByteView scan reduced to byte grid fill+sum (100k digits); oracle-exact"
  },
  "byte_view": {
   "candidate": null,
