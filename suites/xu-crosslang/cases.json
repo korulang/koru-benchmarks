@@ -603,7 +603,9 @@
   "candidate": "langarena/koru/etc_text_raytracer (partial)",
   "oracle": "67051\n1054947",
   "oracle_src": "golden/",
-  "status": "candidate"
+  "status": "wired",
+  "koru": "koru/raytrace_sphere/raytrace_sphere.k",
+  "note": "f64 raytracer 320x240x3bounce \u2014 8 f64 sphere grids + RT state grid; bugs: shad missing j>=16 bound (OOB), att=att*kr not att2*kr; f64 casts @floatFromInt/@intFromFloat; 10ms"
  },
  "regex_nfa": {
   "candidate": null,
