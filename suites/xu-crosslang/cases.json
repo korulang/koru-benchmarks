@@ -295,7 +295,9 @@
   "candidate": null,
   "oracle": "33554431",
   "oracle_src": "wired:osprey-golden",
-  "status": "wired"
+  "status": "wired",
+  "audit": "CLEARED-benchable: 40x-vs-peers explained \u2014 koru compiler recurrence-collapse pass (__koru_collapse_r1 in emitted zig) closed-forms hanoi(n)=2^n-1 to O(1); runtime-verified correct (oracle 33554431). Legitimate optimizer win, not port shortcut \u2014 peers lack the pass. Document on board.",
+  "benchable": true
  },
  "heap_priority": {
   "candidate": null,
