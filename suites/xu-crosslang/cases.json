@@ -130,7 +130,9 @@
   "candidate": null,
   "oracle": "175597838\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/bloom_filter/bloom_filter.k",
+  "note": "1Mbit/4-probe bloom, 200k inserts + 2M queries \u2014 BITS i64 words + P2 pow2 table; bit-63 edge: runtime shift amount banned -> P2 literal table, P2[63]=minInt matches Xu wrap. oracle-exact 29ms"
  },
  "bm25_search": {
   "candidate": null,
