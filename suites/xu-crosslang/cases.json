@@ -404,7 +404,9 @@
   "candidate": "langarena/koru/sort_merge",
   "oracle": "563434287",
   "oracle_src": "osprey/golden (unwired)",
-  "status": "candidate"
+  "status": "wired",
+  "koru": "koru/merge_sort/merge_sort.k",
+  "note": "mid-split equivalent of Xu evens/odds split \u2014 identical sorted output"
  },
  "method_sum": {
   "candidate": null,
