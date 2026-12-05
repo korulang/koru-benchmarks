@@ -33,9 +33,11 @@
  },
  "aes192_encrypt": {
   "candidate": null,
-  "oracle": null,
+  "oracle": "027a490ebdb3ccf2dd1057d638e293c2\n",
   "oracle_src": null,
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/aes192_encrypt/aes192_encrypt.k",
+  "note": "AES-192: nk=6 schedule (rot i%6, base i-6), 12 rounds; FIPS-192 vector verified"
  },
  "aes192_key_setup": {
   "candidate": null,
