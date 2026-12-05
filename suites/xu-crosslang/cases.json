@@ -683,9 +683,11 @@
  },
  "skynet": {
   "candidate": null,
-  "oracle": "999000",
+  "oracle": "999000\n",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/skynet/skynet.k",
+  "note": "chan fan-out tree \u2014 channels are pure plumbing, sky(num,size,div) sum-tor is semantically exact (1111 nodes); i64 div needs @divTrunc; 2 runs"
  },
  "slab_allocator": {
   "candidate": null,
