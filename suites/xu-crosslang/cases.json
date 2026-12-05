@@ -7,9 +7,11 @@
  },
  "aes128_decrypt": {
   "candidate": null,
-  "oracle": null,
+  "oracle": "11f9740af24d70e78f50b5b407664176\n",
   "oracle_src": null,
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/aes128_decrypt/aes128_decrypt.k",
+  "note": "AES-128 decrypt: inv sbox table + invmixcol xtime chains + invshift; C-order port"
  },
  "aes128_encrypt": {
   "candidate": null,
