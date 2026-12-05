@@ -159,7 +159,9 @@
   "candidate": null,
   "oracle": "40\n100000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/byte_view/byte_view.k",
+  "note": "100k haystack + index_byte(57) + substring index(89012) x20 \u2014 byte-grid fill + scan tors; counters not bools (hits+=1 per iter); 5ms"
  },
  "chacha20_stream": {
   "candidate": null,
