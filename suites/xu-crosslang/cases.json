@@ -683,7 +683,8 @@
   "candidate": null,
   "oracle": "473812500\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/string_repeat/string_repeat.k"
  },
  "strings_io": {
   "candidate": null,
