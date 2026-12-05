@@ -285,7 +285,8 @@
   "candidate": null,
   "oracle": "106000\n493970096",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/http_router_parse/http_router_parse.k"
  },
  "huffman_coding": {
   "expected": "koru/huffman_coding/expected.txt",
