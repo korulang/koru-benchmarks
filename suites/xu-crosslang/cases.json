@@ -205,7 +205,9 @@
   "candidate": null,
   "oracle": "536346624\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/copy_bytes/copy_bytes.k",
+  "note": "1Mi-element SRC/DST grids, i&1023 fill, 80 copy passes + sum \u2014 83M element-ops in 24ms (tor calls cheap); i64 & proven on positives"
  },
  "crc32_iso": {
   "candidate": null,
