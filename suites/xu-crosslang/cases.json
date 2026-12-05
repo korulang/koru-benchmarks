@@ -389,8 +389,8 @@
   "status": "wired",
   "koru": "koru/levenshtein_dp/levenshtein_dp.k",
   "note": "400 rounds LCG strings + 2-row rolling DP \u2014 i64 & mask LCG, @rem, @intFromBool cost; 46ms. Found: unconditional self-recursion emits unused-label backend error (rnd2 needed base case via drv)",
-  "audit": "verify: Xu outer p<400 rounds + per-round strings la/lb<=512; Koru bound 400 likely matches outer \u2014 inner string lens need check before clearing",
-  "benchable": false
+  "audit": "CLEARED: la/lb=120+@rem(rng,100) matches Xu exactly; A/B grids 256>=max219, DP 512=Xu dp size, outer p<400 matches \u2014 earlier 512 flag was dp array size not rounds. benchable",
+  "benchable": true
  },
  "loop_sum": {
   "candidate": null,
@@ -523,8 +523,8 @@
   "oracle": "19659600",
   "oracle_src": "wired:osprey-golden",
   "status": "wired",
-  "audit": "PHANTOM: status=wired but koru/osprey_binarytrees/ dir missing \u2014 likely an Osprey-overlap case wired under a different name/path; find actual location or mark gap",
-  "benchable": false
+  "audit": "CLEARED: dir exists as osprey_binarytrees.kz (.kz ext); bench_xu.sh build_koru checks k+kz \u2014 false positive from .k-only audit script",
+  "benchable": true
  },
  "osprey_coprime": {
   "candidate": null,
@@ -795,7 +795,8 @@
   "status": "wired",
   "koru": "koru/strings_io/strings_io.k",
   "note": "replace/split/join/count/prefix/trim/cursor over deterministic base \u2014 honest byte-grid scans computing identical per-iter components (R0 cancels); oracle verified vs python sim; 4ms",
-  "audit": "reviewed: Koru bound 18816 vs Xu outer i<2500 with inner j<parts.len \u2014 18816 plausibly = total inner cell visits (2500 x ~7.5 parts); needs per-line Xu read to confirm equivalence, not obviously reduced"
+  "audit": "CONFIRMED shortcut: Koru collapses pipeline to ~18816 fixed-bound cell ops vs Xu 2500 iters x (replace+split+join+cursor over ~18KB base) ~ 5 passes x 18432 chars \u2014 generation-time char-class grids, massive understatement. correctness-green via python oracle, NOT benchable",
+  "benchable": false
  },
  "tak": {
   "candidate": null,
