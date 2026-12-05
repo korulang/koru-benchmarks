@@ -376,7 +376,9 @@
   "candidate": null,
   "oracle": "267395148\n88966",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/kmeans_cluster/kmeans_cluster.k",
+  "note": "8192x8 pts, k=16, 25 Lloyd iters \u2014 GT/PTS/CENT/SUMC f64 grids + CNT/ASSIGN i64; oracle-exact 12ms"
  },
  "levenshtein_dp": {
   "candidate": null,
