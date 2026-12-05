@@ -261,7 +261,8 @@
   "candidate": null,
   "oracle": "144699053\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/heap_priority/heap_priority.k"
  },
  "hex_codec": {
   "candidate": null,
