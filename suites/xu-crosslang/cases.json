@@ -542,7 +542,8 @@
   "candidate": "langarena/koru/sort_quick",
   "oracle": "895282358\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "candidate"
+  "status": "wired",
+  "koru": "koru/quicksort_hoare/quicksort_hoare.k"
  },
  "raytrace_sphere": {
   "candidate": "langarena/koru/etc_text_raytracer (partial)",
