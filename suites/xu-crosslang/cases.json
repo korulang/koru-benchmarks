@@ -523,7 +523,7 @@
   "oracle": "19659600",
   "oracle_src": "wired:osprey-golden",
   "status": "wired",
-  "audit": "AUDIT: cases.json says wired but koru/osprey_binarytrees/ MISSING \u2014 investigate",
+  "audit": "PHANTOM: status=wired but koru/osprey_binarytrees/ dir missing \u2014 likely an Osprey-overlap case wired under a different name/path; find actual location or mark gap",
   "benchable": false
  },
  "osprey_coprime": {
@@ -795,7 +795,7 @@
   "status": "wired",
   "koru": "koru/strings_io/strings_io.k",
   "note": "replace/split/join/count/prefix/trim/cursor over deterministic base \u2014 honest byte-grid scans computing identical per-iter components (R0 cancels); oracle verified vs python sim; 4ms",
-  "audit": "audit-pending: deterministic string-pipeline scans vs python-verified oracle \u2014 review for generation-time computation"
+  "audit": "reviewed: Koru bound 18816 vs Xu outer i<2500 with inner j<parts.len \u2014 18816 plausibly = total inner cell visits (2500 x ~7.5 parts); needs per-line Xu read to confirm equivalence, not obviously reduced"
  },
  "tak": {
   "candidate": null,
