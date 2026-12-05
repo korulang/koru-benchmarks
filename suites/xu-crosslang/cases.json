@@ -392,7 +392,9 @@
   "candidate": null,
   "oracle": "455153392\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/lru_cache/lru_cache.k",
+  "note": "cap-1000/table-3000 doubly-linked LRU, 2.5M LCG ops \u2014 NK/NV/NP/NN+TB grids, remv/pfront/put/get tors; oracle-exact 29ms"
  },
  "lsm_compaction": {
   "candidate": null,
