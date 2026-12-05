@@ -81,7 +81,9 @@
   "candidate": null,
   "oracle": "393215066828\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/algorithm_search/algorithm_search.k",
+  "note": "131072 sorted array, 4M lower_bound queries \u2014 recursive lb/iflb1 tors; bug: both ended ret0->0 discarding recursive result (thrice-seen wrapper pattern). 206ms"
  },
  "array_ops": {
   "candidate": null,
