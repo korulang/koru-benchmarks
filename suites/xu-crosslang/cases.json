@@ -713,7 +713,8 @@
   "candidate": null,
   "oracle": "336000\n82034545",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/toml_config_parse/toml_config_parse.k"
  },
  "treap_ops": {
   "candidate": null,
