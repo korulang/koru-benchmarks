@@ -268,7 +268,8 @@
   "candidate": null,
   "oracle": "42600164\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/hex_codec/hex_codec.k"
  },
  "hmac_pbkdf2": {
   "candidate": null,
