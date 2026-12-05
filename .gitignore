@@ -46,3 +46,6 @@ suites/iteration-models/fsharp/*/obj/
 
 # channels — crossbeam reference build artifacts (sources are tracked)
 suites/channels/reference/cases/*/crossbeam/target/
+
+# compiler_env.json — generated per-run environment files
+suites/**/compiler_env.json
