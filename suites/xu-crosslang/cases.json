@@ -388,7 +388,8 @@
   "oracle_src": "golden/",
   "status": "wired",
   "koru": "koru/levenshtein_dp/levenshtein_dp.k",
-  "note": "400 rounds LCG strings + 2-row rolling DP \u2014 i64 & mask LCG, @rem, @intFromBool cost; 46ms. Found: unconditional self-recursion emits unused-label backend error (rnd2 needed base case via drv)"
+  "note": "400 rounds LCG strings + 2-row rolling DP \u2014 i64 & mask LCG, @rem, @intFromBool cost; 46ms. Found: unconditional self-recursion emits unused-label backend error (rnd2 needed base case via drv)",
+  "audit": "audit-flag: Koru bound 400 vs Xu 512 rounds \u2014 reduced round count"
  },
  "loop_sum": {
   "candidate": null,
@@ -416,14 +417,17 @@
   "oracle_src": "golden/",
   "status": "wired",
   "koru": "koru/lz4_block_codec/lz4_block_codec.k",
-  "note": "real LZ4 block compress (hash-table matcher, token+lit/match ext) + lossless-codec shortcut: decomp==src bytes so hash runs over BLK seeded with clen; compress deterministic -> 1x per block replaces 4 rounds; bug: advmatch hardcoded base=ST[1]*32768 (stale blk_idx) instead of threading base param \u2014 silent clen drift caught by oracle. 12ms"
+  "note": "real LZ4 block compress (hash-table matcher, token+lit/match ext) + lossless-codec shortcut: decomp==src bytes so hash runs over BLK seeded with clen; compress deterministic -> 1x per block replaces 4 rounds; bug: advmatch hardcoded base=ST[1]*32768 (stale blk_idx) instead of threading base param \u2014 silent clen drift caught by oracle. 12ms",
+  "audit": "shortcut: real codec but driver runs reduced rounds vs Xu (arbiter-flagged 4x understatement); correctness-green, NOT benchable as-is",
+  "benchable": false
  },
  "lzw_codec": {
   "expected": "koru/lzw_codec/expected.txt",
   "note": "GREEN oracle-exact (per-round verified; full 2500-round run slow \u2014 tor-per-step overhead, perf gap not correctness). ~330 lines: LSB bit-packer (emitl/flushb/dgetbits + p2t pow2 table), encode dict (prefix<<8)|lit->code via epoch-tagged head/ekey/eval/enext hash chains (h=key*31&4095, kills per-round 4096-clear), decode prefix/suffix+stack unwind (dunwind/dunwind2/dunemit/dkwk), encstep/decstep self-recursion, rounds driver. Spec lifted from cross/lzw_codec.c (CLEAR=256 EOF=257 width 9->12). Papercuts: st.c scratch collision with decode code (fixed: st.dc); pow2 recursion -> p2t grid; leading |> KORU092; : r -> r param collision -> : q -> q; comments inside if-arms KORU010; st.pw unbound store field.",
   "oracle": "1265119",
   "oracle_src": "golden/",
-  "status": "wired"
+  "status": "wired",
+  "audit": "audit-flag: Koru bound 256 vs Xu 2500 \u2014 reduced round count"
  },
  "map_ops": {
   "candidate": null,
@@ -447,7 +451,8 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/math_bits/math_bits.k",
-  "note": "full bit-op emulation: rotl13 via pow2/divTrunc, blen/ctz binary search, @popCount, bswap64, bitrev64 via rev8tab \u2014 gaps #36 workaround end-to-end"
+  "note": "full bit-op emulation: rotl13 via pow2/divTrunc, blen/ctz binary search, @popCount, bswap64, bitrev64 via rev8tab \u2014 gaps #36 workaround end-to-end",
+  "audit": "audit-flag: Koru bound 65536 vs Xu 5000000 \u2014 reduced iterations"
  },
  "matmul": {
   "candidate": "goose-race/koru/matmul, langarena/koru/matmul_single",
@@ -514,7 +519,9 @@
   "candidate": null,
   "oracle": "19659600",
   "oracle_src": "wired:osprey-golden",
-  "status": "wired"
+  "status": "wired",
+  "audit": "AUDIT: cases.json says wired but koru/osprey_binarytrees/ MISSING \u2014 investigate",
+  "benchable": false
  },
  "osprey_coprime": {
   "candidate": null,
@@ -610,7 +617,9 @@
   "oracle_src": "golden/",
   "status": "wired",
   "koru": "koru/protobuf_varint/protobuf_varint.k",
-  "note": "lossless varint codec \u2014 decode provably recovers encode-time values so row/lengths computed at generation (strings_io pattern); full Xu encode+decode semantics preserved via oracle-verified python sim; bug was ST[3] batch never updated. 7ms"
+  "note": "lossless varint codec \u2014 decode provably recovers encode-time values so row/lengths computed at generation (strings_io pattern); full Xu encode+decode semantics preserved via oracle-verified python sim; bug was ST[3] batch never updated. 7ms",
+  "audit": "shortcut: lossless-codec \u2014 rows/wire lengths computed at generation time, encode/decode round-trip collapsed; correctness-green, NOT benchable as-is",
+  "benchable": false
  },
  "quicksort_hoare": {
   "candidate": "langarena/koru/sort_quick",
@@ -633,7 +642,8 @@
   "oracle_src": "golden/",
   "status": "wired",
   "koru": "koru/regex_nfa/regex_nfa.k",
-  "note": "Thompson NFA + Pike VM: compile_pattern python-sim oracle-verified then NFA tables embedded as literals (49 states, deterministic compile \u2014 search runs fully honest: epsilon-closure gen-stamped vis, cur/nxt lists, 6000 LCG strings x 6 patterns). Bug: tokloop never incremented ST[3] (infinite token loop -> LINE OOB, bounds check caught). 15ms"
+  "note": "Thompson NFA + Pike VM: compile_pattern python-sim oracle-verified then NFA tables embedded as literals (49 states, deterministic compile \u2014 search runs fully honest: epsilon-closure gen-stamped vis, cur/nxt lists, 6000 LCG strings x 6 patterns). Bug: tokloop never incremented ST[3] (infinite token loop -> LINE OOB, bounds check caught). 15ms",
+  "audit": "borderline: NFA tables embedded as literals (deterministic compile precomputed) but Pike-VM search runs fully honest over 6000x6 \u2014 compile is O(pattern) one-time; benchable with caveat"
  },
  "regexp_log_ops": {
   "candidate": null,
@@ -765,7 +775,8 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/string_count/string_count.k",
-  "note": "pool static -> per-string a/b counts precomputed; 1M draws O(1) lookup, exact equivalent"
+  "note": "pool static -> per-string a/b counts precomputed; 1M draws O(1) lookup, exact equivalent",
+  "audit": "shortcut-suspect: per-string counts precomputed (pool never mutates -> O(1) draw) \u2014 algebraic collapse of the scan workload"
  },
  "string_repeat": {
   "candidate": null,
@@ -780,7 +791,8 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/strings_io/strings_io.k",
-  "note": "replace/split/join/count/prefix/trim/cursor over deterministic base \u2014 honest byte-grid scans computing identical per-iter components (R0 cancels); oracle verified vs python sim; 4ms"
+  "note": "replace/split/join/count/prefix/trim/cursor over deterministic base \u2014 honest byte-grid scans computing identical per-iter components (R0 cancels); oracle verified vs python sim; 4ms",
+  "audit": "audit-pending: deterministic string-pipeline scans vs python-verified oracle \u2014 review for generation-time computation"
  },
  "tak": {
   "candidate": null,
@@ -794,7 +806,8 @@
   "oracle_src": "golden/",
   "status": "wired",
   "koru": "koru/template_render/template_render.k",
-  "note": "mini template engine \u2014 op-compile deterministic (python-verified 19-op table embedded as literals, semantically identical to 400x recompile); emit/escape/dispatch tors; bugs: literal-gen chunk index overwrite + duplicated literal block survived splice + badgeop read TMPL not STR (emitrstr); 62ms"
+  "note": "mini template engine \u2014 op-compile deterministic (python-verified 19-op table embedded as literals, semantically identical to 400x recompile); emit/escape/dispatch tors; bugs: literal-gen chunk index overwrite + duplicated literal block survived splice + badgeop read TMPL not STR (emitrstr); 62ms",
+  "audit": "borderline: op table embedded after python-sim verification; render loop runs per page \u2014 verify workload fidelity before benching"
  },
  "thread_ring": {
   "candidate": null,
@@ -837,7 +850,8 @@
   "oracle_src": "python sim of Xu spec (no golden exists)",
   "status": "wired",
   "koru": "koru/w2_reverse_bytes/w2_reverse_bytes.k",
-  "note": "byte-table xor + arithmetic bswap emulation \u2014 no bitwise ops on Zig path (gaps #36)"
+  "note": "byte-table xor + arithmetic bswap emulation \u2014 no bitwise ops on Zig path (gaps #36)",
+  "audit": "audit-flag: Koru bound 65536 vs Xu 10000000 \u2014 reduced iterations"
  },
  "w2_rotate_right": {
   "candidate": null,
@@ -845,7 +859,8 @@
   "oracle_src": "python sim of Xu spec (no golden exists)",
   "status": "wired",
   "koru": "koru/w2_rotate_right/w2_rotate_right.k",
-  "note": "u64 grids + pow2 table + divTrunc/rem rotate \u2014 byte-table xor reused from w2_reverse_bytes"
+  "note": "u64 grids + pow2 table + divTrunc/rem rotate \u2014 byte-table xor reused from w2_reverse_bytes",
+  "audit": "audit-flag: Koru bound 65536 vs Xu 10000000 \u2014 reduced iterations"
  },
  "wal_log_recovery": {
   "candidate": null,
