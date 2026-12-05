@@ -389,7 +389,8 @@
   "status": "wired",
   "koru": "koru/levenshtein_dp/levenshtein_dp.k",
   "note": "400 rounds LCG strings + 2-row rolling DP \u2014 i64 & mask LCG, @rem, @intFromBool cost; 46ms. Found: unconditional self-recursion emits unused-label backend error (rnd2 needed base case via drv)",
-  "audit": "audit-flag: Koru bound 400 vs Xu 512 rounds \u2014 reduced round count"
+  "audit": "verify: Xu outer p<400 rounds + per-round strings la/lb<=512; Koru bound 400 likely matches outer \u2014 inner string lens need check before clearing",
+  "benchable": false
  },
  "loop_sum": {
   "candidate": null,
@@ -427,7 +428,8 @@
   "oracle": "1265119",
   "oracle_src": "golden/",
   "status": "wired",
-  "audit": "audit-flag: Koru bound 256 vs Xu 2500 \u2014 reduced round count"
+  "audit": "CONFIRMED reduced: Xu source runs 2500 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
+  "benchable": false
  },
  "map_ops": {
   "candidate": null,
@@ -452,7 +454,8 @@
   "status": "wired",
   "koru": "koru/math_bits/math_bits.k",
   "note": "full bit-op emulation: rotl13 via pow2/divTrunc, blen/ctz binary search, @popCount, bswap64, bitrev64 via rev8tab \u2014 gaps #36 workaround end-to-end",
-  "audit": "audit-flag: Koru bound 65536 vs Xu 5000000 \u2014 reduced iterations"
+  "audit": "CONFIRMED reduced: Xu source runs 5000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
+  "benchable": false
  },
  "matmul": {
   "candidate": "goose-race/koru/matmul, langarena/koru/matmul_single",
@@ -851,7 +854,8 @@
   "status": "wired",
   "koru": "koru/w2_reverse_bytes/w2_reverse_bytes.k",
   "note": "byte-table xor + arithmetic bswap emulation \u2014 no bitwise ops on Zig path (gaps #36)",
-  "audit": "audit-flag: Koru bound 65536 vs Xu 10000000 \u2014 reduced iterations"
+  "audit": "CONFIRMED reduced: Xu source runs 10000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
+  "benchable": false
  },
  "w2_rotate_right": {
   "candidate": null,
@@ -860,7 +864,8 @@
   "status": "wired",
   "koru": "koru/w2_rotate_right/w2_rotate_right.k",
   "note": "u64 grids + pow2 table + divTrunc/rem rotate \u2014 byte-table xor reused from w2_reverse_bytes",
-  "audit": "audit-flag: Koru bound 65536 vs Xu 10000000 \u2014 reduced iterations"
+  "audit": "CONFIRMED reduced: Xu source runs 10000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
+  "benchable": false
  },
  "wal_log_recovery": {
   "candidate": null,
