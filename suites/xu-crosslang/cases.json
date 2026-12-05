@@ -643,7 +643,9 @@
   "candidate": null,
   "oracle": "2378880\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/scan_dep/scan_dep.k",
+  "note": "4096-wide prefix add x 20000 rounds, carried dependence \u2014 oracle-exact 57ms"
  },
  "scimark_fft": {
   "candidate": null,
