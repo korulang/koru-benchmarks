@@ -814,6 +814,6 @@
   "oracle": "100\nb1a5a73158904c020866c13939dd7e1aa26852ee1d2609c92e5a8f1debe2150a",
   "oracle_src": "golden/",
   "status": "candidate",
-  "note": "attempted-red: field ops all proven; bitfill fixed; T-max probe: worst-case fmul(131070-limbs) leaves ~9.2e12 redundant limbs post-car-x2 (car single-pass propagates ~2^16/pass \u2014 same as C, so redundant-form is faithful; adversarial input unrealistic for ladder). Ladder state still diverges ~1e18 garbage \u2014 mid-ladder bit-128 dump vs instrumented C is the next discriminator (not yet run). Scratch /tmp/kx_sha/x25519_dh.k. Oracle: 100 + b1a5a731..."
+  "note": "attempted-red: field ops proven; bitfill fixed; mid-ladder dump at bi=127: Koru a=[22462,-4.3e18,3.7e18,-3.1e18] vs C a=[17292,16553,31227,11036] \u2014 i64 OVERFLOW confirmed in ladder, divergence started EARLIER than bit127. Next: dump at bi=200/240 to bracket first divergence; suspect fmul T-accumulation on redundant limbs (~9e12 observed worst-case) compounding over steps \u2014 C int64 same width so either my car is weaker or an op leaves bigger limbs. Scratch /tmp/kx_sha/x25519_dh.k + probes. Oracle: 100 + b1a5a731..."
  }
 }
