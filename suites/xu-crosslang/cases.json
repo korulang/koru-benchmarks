@@ -811,9 +811,10 @@
  },
  "x25519_dh": {
   "candidate": null,
-  "oracle": "100\nb1a5a73158904c020866c13939dd7e1aa26852ee1d2609c92e5a8f1debe2150a",
+  "oracle": "100\nb1a5a73158904c020866c13939dd7e1aa26852ee1d2609c92e5a8f1debe2150a\n",
   "oracle_src": "golden/",
-  "status": "candidate",
-  "note": "attempted-red: divergence within FIRST 16 ladder steps (bi=239): Koru a=[37786,-3.8e18,...] vs C a=[13000,27774,29720,23365] \u2014 NOT gradual overflow; single-op bug suspect. Prime suspects: i64 bitwise semantics (>>/& on negative limbs in carstep/fsub \u2014 bitwise ops documented u32-scoped, may emit wrong on i64), or negative-limb carry handling. Field ops proven on positive inputs only. Scratch /tmp/kx_sha/. Oracle: 100 + b1a5a731..."
+  "status": "wired",
+  "note": "real X25519 Montgomery ladder GF(2^255-19): 16-limb i64 field elems in one F grid (elem*16+limb indexing), car/fadd/fsub/fmul/cswap/finv/pack25519 tors, 255 unrolled ladder steps in 16 lad tors, 100-iter chain. 44ms. Debug arc: bitfill same-index bug + carstep2 missing carstep(i+1) recursion (car carried limb0 only \u2014 author bug, NOT language-core; i64 bitwise-on-negatives refuted by probe: -5&65535=65531, -5>>4=-1 both correct). Field ops proven incrementally: fmul mod-p, fsub redundant-form, cswap, finv(1), pack(9), single-x25519 vs instrumented C.",
+  "koru": "koru/x25519_dh/x25519_dh.k"
  }
 }
