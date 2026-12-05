@@ -349,7 +349,9 @@
   "candidate": null,
   "oracle": "347022\n56665161",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/image_sobel_blur/image_sobel_blur.k",
+  "note": "512x512 LCG gen + 6 passes box-blur>>4 + Sobel gx/gy mag-clamp + blend + edge_cnt/ck \u2014 IMG/BLU/EDG grids; bugs: dup edgex decl, ifex6 literal arg label, ST[1].v bare arg, r-shadow in bordy. oracle-exact 14ms"
  },
  "isqrt": {
   "candidate": null,
