@@ -484,7 +484,9 @@
   "candidate": null,
   "oracle": "563434287",
   "oracle_src": "osprey/golden (unwired)",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/osprey_quicksort/osprey_quicksort.k",
+  "note": "mid-pivot Hoare in-place \u2014 sorted output identical to Xu first-pivot two-pass; first-pivot Hoare can scan OOB (pivot value leaves array)"
  },
  "osprey_textstats": {
   "candidate": null,
