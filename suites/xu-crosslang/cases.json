@@ -372,7 +372,9 @@
   "candidate": null,
   "oracle": "49141\n889616294",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/levenshtein_dp/levenshtein_dp.k",
+  "note": "400 rounds LCG strings + 2-row rolling DP \u2014 i64 & mask LCG, @rem, @intFromBool cost; 46ms. Found: unconditional self-recursion emits unused-label backend error (rnd2 needed base case via drv)"
  },
  "loop_sum": {
   "candidate": null,
