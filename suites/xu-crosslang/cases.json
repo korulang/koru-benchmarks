@@ -817,7 +817,9 @@
   "candidate": null,
   "oracle": "17134\n436917351\n22203",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/treap_ops/treap_ops.k",
+  "note": "split/merge treap + free-list, 120k LCG ops \u2014 Pair returns via ST[15] r-cell; bugs: split+merge+ifmg1 ALL discarded recursive results (wrapper-tor pattern, 5th occurrence \u2014 produced LEFT[0]=0 self-cycle, infinite cont loop, 5min hang). oracle-exact 34ms"
  },
  "utf8_text_norm": {
   "candidate": null,
