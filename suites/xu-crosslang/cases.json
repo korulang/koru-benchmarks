@@ -741,9 +741,11 @@
  },
  "w2_reverse_bytes": {
   "candidate": null,
-  "oracle": null,
-  "oracle_src": null,
-  "status": "gap"
+  "oracle": "1311768467463790320\n0\n",
+  "oracle_src": "python sim of Xu spec (no golden exists)",
+  "status": "wired",
+  "koru": "koru/w2_reverse_bytes/w2_reverse_bytes.k",
+  "note": "byte-table xor + arithmetic bswap emulation \u2014 no bitwise ops on Zig path (gaps #36)"
  },
  "w2_rotate_right": {
   "candidate": null,
