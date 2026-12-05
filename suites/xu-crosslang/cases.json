@@ -253,7 +253,9 @@
   "candidate": null,
   "oracle": "5702887\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/fib/fib.k",
+  "note": "recursive fib(34) \u2014 tor self-recursion + if-expr value return; 21ms"
  },
  "file_roundtrip": {
   "candidate": null,
