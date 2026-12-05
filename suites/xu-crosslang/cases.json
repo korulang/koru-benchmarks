@@ -405,7 +405,9 @@
   "candidate": null,
   "oracle": "20000100000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/map_ops/map_ops.k",
+  "note": "map[int]int 200k inserts+lookups \u2014 dense keys so direct-index grid M[200k] is semantically exact; 4ms"
  },
  "match_sum": {
   "candidate": null,
