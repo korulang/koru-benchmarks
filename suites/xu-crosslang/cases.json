@@ -588,7 +588,9 @@
   "candidate": null,
   "oracle": "8738912\n198544933",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/protobuf_varint/protobuf_varint.k",
+  "note": "lossless varint codec \u2014 decode provably recovers encode-time values so row/lengths computed at generation (strings_io pattern); full Xu encode+decode semantics preserved via oracle-verified python sim; bug was ST[3] batch never updated. 7ms"
  },
  "quicksort_hoare": {
   "candidate": "langarena/koru/sort_quick",
