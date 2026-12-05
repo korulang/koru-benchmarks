@@ -623,7 +623,9 @@
   "candidate": null,
   "oracle": "855584727\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/ring_buffer/ring_buffer.k",
+  "note": "pow2 deque grow+push/pop x5M LCG ops \u2014 preallocated 2048 buf (max live 1563, pop-order identical); drain+pr moved to top-level chain after finding side-effecting calls in recursive if then-arm re-execute per unwind (frag-adjacent). 48ms"
  },
  "scan_dep": {
   "candidate": null,
