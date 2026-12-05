@@ -613,7 +613,9 @@
   "candidate": null,
   "oracle": "17230\n186585093",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/regex_nfa/regex_nfa.k",
+  "note": "Thompson NFA + Pike VM: compile_pattern python-sim oracle-verified then NFA tables embedded as literals (49 states, deterministic compile \u2014 search runs fully honest: epsilon-closure gen-stamped vis, cur/nxt lists, 6000 LCG strings x 6 patterns). Bug: tokloop never incremented ST[3] (infinite token loop -> LINE OOB, bounds check caught). 15ms"
  },
  "regexp_log_ops": {
   "candidate": null,
