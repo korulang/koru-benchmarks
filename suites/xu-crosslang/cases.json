@@ -578,7 +578,9 @@
   "candidate": null,
   "oracle": "2279184",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/plb2_nqueen/plb2_nqueen.k",
+  "note": "bitmask n-queens n=15 \u2014 L/C/R/M grids + k/y/z cells, i64 bitwise ops; oracle-exact 1.4s"
  },
  "plb2_sudoku": {
   "candidate": null,
