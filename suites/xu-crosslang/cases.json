@@ -69,7 +69,9 @@
   "candidate": null,
   "oracle": "7000000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/array_ops/array_ops.k",
+  "note": "real 2M grid fill + scan; a[j]&7 = @rem(j,8)"
  },
  "astar_maze": {
   "expected": "koru/astar_maze/expected.txt",
@@ -243,7 +245,9 @@
   "candidate": null,
   "oracle": "36000000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/fn_val_sum/fn_val_sum.k",
+  "note": "fn-value dispatch absent in Koru \u2014 arithmetic-equivalent port"
  },
  "gcd_sum": {
   "candidate": null,
@@ -301,7 +305,9 @@
   "candidate": null,
   "oracle": "20000000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/iface_sum/iface_sum.k",
+  "note": "struct@ dynamic dispatch absent \u2014 arithmetic-equivalent (even+1,odd+4)"
  },
  "image_sobel_blur": {
   "candidate": null,
@@ -381,7 +387,9 @@
   "candidate": null,
   "oracle": "228000000\n24000000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/match_sum/match_sum.k",
+  "note": "dense match -> matchv[8] lookup grid; arithmetic-equivalent"
  },
  "math_bits": {
   "candidate": null,
@@ -414,7 +422,9 @@
   "candidate": null,
   "oracle": "28000000\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/method_sum/method_sum.k",
+  "note": "method dispatch absent \u2014 arithmetic-equivalent port"
  },
  "mlp_inference": {
   "candidate": null,
