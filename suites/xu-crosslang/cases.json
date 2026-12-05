@@ -297,10 +297,11 @@
  },
  "hmac_pbkdf2": {
   "candidate": null,
-  "oracle": "280\nf88ff7eadf3c76f6a2d3098ac8740bffb1fc75bf364f984233c86d1659bed2ec",
+  "oracle": "280\nf88ff7eadf3c76f6a2d3098ac8740bffb1fc75bf364f984233c86d1659bed2ec\n",
   "oracle_src": "golden/",
-  "status": "candidate",
-  "note": "attempted-red, culprit NAMED: pm[14]=0x36 (kbuf[14]=0) while pm[15]=0x06 correct \u2014 kbuf[14] is FIRST field of keyfill final stored{kbuf[14],kbuf[15]} block; second field landed, first did not. Silent partial-store suspect \u2014 NEW defect class candidate (computed-RHS first field dropped?). All else proven: sha256 exact, msgfillJ/msgfill exact, ipad[0..13]+[15] exact. Scratch /tmp/kx_sha/. Oracle: 280 + f88ff7ea..."
+  "status": "wired",
+  "note": "real HMAC-SHA256+PBKDF2(1000): sha256 core lifted from sha256_chain (abc+2blk FIPS-verified); generalized sha{mlen}/blockat/zfill; 80x1000 PBKDF2 + 200 JWT hmacs; 79ms. Bug was author off-by-one (jwt-hmac-key- is 13 chars not 14) \u2014 stored-block partial-write theory refuted by minimal repro.",
+  "koru": "koru/hmac_pbkdf2/hmac_pbkdf2.k"
  },
  "http_concurrent": {
   "candidate": null,
