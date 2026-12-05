@@ -147,7 +147,9 @@
   "candidate": null,
   "oracle": "1354950752",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/chacha20_stream/chacha20_stream.k",
+  "note": "full chacha20 block fn: 30k blocks x 10 double-rounds; xor32 via xtab, rotl via pow2+divTrunc (gaps #36 workaround)"
  },
  "chan_ping": {
   "candidate": null,
