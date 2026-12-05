@@ -104,8 +104,9 @@
   "candidate": null,
   "oracle": "657632476",
   "oracle_src": "golden/",
-  "status": "gap",
-  "note": "attempted-red: AVL port /tmp/kx_sha/avl_tree.k \u2014 5 wrapper-tor produce bugs fixed (ins/ifi1/ifi3/ifi3b chains), ST[4]-vs-ST[9] root/walk collision fixed. Python sim oracle-verified (657632476). Tree STRUCTURALLY IDENTICAL to sim (all sampled nodes + count 66160 match) but final ins returns 0 vs sim root=6 \u2014 last-insert unwind return-value divergence, searches give ck=42521440 vs 657632476. Debug print attempt inconclusive (replace may not have applied). NEXT: instrument insloop nr per-i>=79990 or bisect which unwind frame leaks 0."
+  "status": "wired",
+  "note": "AVL arrays + recursive ins w/ LL/LR/RR/RL rotations, 80k inserts + 300k searches \u2014 bugs: 5 wrapper-produce leaks (ins/ifi1/ifi3/ifi3b), then ST[4]->ST[9] blanket replace hit insloop root cells (read+store+init) \u2014 ins started at node0 -> RIGHT OOB trap; reverted insloop to ST[4], search walk stays ST[9]. oracle-exact 74ms",
+  "koru": "koru/avl_tree/avl_tree.k"
  },
  "awfy_json_parser": {
   "expected": "koru/awfy_json_parser/expected.txt",
