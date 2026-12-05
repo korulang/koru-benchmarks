@@ -299,7 +299,8 @@
   "candidate": null,
   "oracle": "280\nf88ff7eadf3c76f6a2d3098ac8740bffb1fc75bf364f984233c86d1659bed2ec",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "candidate",
+  "note": "attempted-red: sha256 core PROVEN exact (abc+2-block vectors); inner HMAC hash wrong \u2014 buffer dump shows msg bytes shifted (pm[64]=y not e); suspect msgfillJ/msgfill indexing. Scratch: /tmp/kx_sha/hmac_pbkdf2.k + probes. Oracle: 280 + f88ff7ea..."
  },
  "http_concurrent": {
   "candidate": null,
