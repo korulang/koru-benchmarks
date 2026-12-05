@@ -51,9 +51,11 @@
  },
  "aes256_decrypt": {
   "candidate": null,
-  "oracle": null,
+  "oracle": "4b1a2e40a8a6ad8761b3a6fca8719ee5\n",
   "oracle_src": null,
-  "status": "gap"
+  "status": "wired",
+  "koru": "koru/aes256_decrypt/aes256_decrypt.k",
+  "note": "AES-256 decrypt; per-round tors (dkr1..13) avoid KORU174 compile-mem blowup"
  },
  "aes256_encrypt": {
   "candidate": null,
