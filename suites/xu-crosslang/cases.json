@@ -616,9 +616,11 @@
  },
  "plb2_bedcov": {
   "candidate": null,
-  "oracle": "20405663\n25513653603",
+  "oracle": "20405663/25513653603",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 full LCG gen + sparse-table build + stack-sim query traversal x200k; P2 pow2 table dodges runtime shifts",
+  "benchable": true
  },
  "plb2_nqueen": {
   "candidate": null,
