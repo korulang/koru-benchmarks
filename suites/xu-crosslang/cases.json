@@ -93,7 +93,7 @@
   "status": "wired",
   "koru": "koru/array_ops/array_ops.k",
   "note": "real 2M grid fill + scan; a[j]&7 = @rem(j,8)",
-  "perf_audit": "DECOMPOSED: emit is clean \u2014 self-recursion lowers to while(true) loop, no per-iter tor call. 2.7x = per-element state-model tax: __store_write_st_event.handler CALL + __koru_at bounds-checked grid read per element (2M iters). Same t9s expressiveness class \u2014 store writes are events by design. Only emit-side target: event-handler inlining (architectural, not quick fix)."
+  "perf_audit": "DECOMPOSED: emit is clean \u2014 self-recursion lowers to while(true) loop, no per-iter tor call. 2.7x = per-element state-model tax: __store_write_st_event.handler CALL + __koru_at bounds-checked grid read per element (2M iters). Same t9s expressiveness class \u2014 store writes are events by design. Only emit-side target: event-handler inlining (architectural, not quick fix). INLINING PROBE (measured, refutes hypothesis): 3-variant isolation \u2014 orig(store-write) 17.0ms, param-threaded-no-store 20.0ms, pure-arithmetic 13.9ms, C 11.2ms. Store-write event chain costs ~ZERO (zig already inlines the small pub fn handlers; removal did not help). Pure Koru loop floor ~1.25x vs C = generic loop/codegen overhead + @rem, NOT dispatch. Board 2.7x was host noise + fill-pass grid writes. VERDICT: store-write inlining buys ~nothing \u2014 architectural question answered NO on measurement."
  },
  "astar_maze": {
   "expected": "koru/astar_maze/expected.txt",
@@ -348,7 +348,7 @@
   "oracle": "42194116",
   "oracle_src": "golden/",
   "status": "wired",
-  "perf_audit": "DECOMPOSED: same class \u2014 201 store_write/grid handler-call sites across heap sift/isqrt/get_codes; self-loops emit as while(true). 3x = state-model tax on heap ops, not a distinct defect."
+  "perf_audit": "DECOMPOSED: same class \u2014 201 store_write/grid handler-call sites across heap sift/isqrt/get_codes; self-loops emit as while(true). 3x = state-model tax on heap ops, not a distinct defect. (inheriting array_ops verdict: store-write events measured ~free post-zig-inline; huffman 3x likely same generic-overhead class, not dispatch tax)"
  },
  "iface_sum": {
   "candidate": null,
