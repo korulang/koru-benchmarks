@@ -777,9 +777,11 @@
  },
  "slab_allocator": {
   "candidate": null,
-  "oracle": "300032\n352385751",
+  "oracle": "300032/352385751",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 256-page slab arena, 6 size classes, freelist pages, 600k ops w/ 4096-stride sweeps; bugs: page_allocs counter never incremented (final ck term), newpage cls cell, mid-arm produce ordering",
+  "benchable": true
  },
  "sort_lcg": {
   "candidate": null,
