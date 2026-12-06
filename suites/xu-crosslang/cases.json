@@ -922,9 +922,11 @@
  },
  "wal_log_recovery": {
   "candidate": null,
-  "oracle": "119984\n241048890",
+  "oracle": "119984/241048890",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 CRC32 WAL 40x3000 records, kv hash w/ tombstones, corruption injection + replay-validate; bugs: crc table idx/value cell conflation (CRCT OOB), seg_rep reset inside recursive replay (always ~1/seg), kvget produce discarded twice (kvg+kvgc -> all v=0/wrong fold)",
+  "benchable": true
  },
  "websocket_frame": {
   "candidate": null,
