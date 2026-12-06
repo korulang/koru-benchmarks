@@ -908,9 +908,11 @@
  },
  "websocket_frame": {
   "candidate": null,
-  "oracle": "16882560\n995067448",
+  "oracle": "16882560/995067448",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 full LCG param gen + 180 rounds wire encode->parse round-trip; u32 wire for native ^",
+  "benchable": true
  },
  "word_frequency": {
   "candidate": "osprey-compute-kernels/koru/wordfreq (same kernel)",
