@@ -542,9 +542,11 @@
  },
  "order_book_match": {
   "candidate": null,
-  "oracle": "161133\n760872136",
+  "oracle": "161133/760872136",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 FIFO price-level order book, 2048 px x 262144 orders, 250k events cancel/place/match; bugs: rng seed never stored (ACC0=0 -> wrong stream entirely, still produced plausible 161205 trades \u2014 the scariest bug class: green-looking wrongness), match-loop chain ended at ret0 not evnext (loop died after 1 event), ev param scope in ifbmx/ifamx",
+  "benchable": true
  },
  "osprey_binarytrees": {
   "candidate": null,
