@@ -709,7 +709,9 @@
   "candidate": null,
   "oracle": "2079250",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 full complex FFT 1024 x 200 reps fwd+inv; @sin twiddle recurrence, @divTrunc for >>1",
+  "benchable": true
  },
  "scimark_lu": {
   "candidate": null,
