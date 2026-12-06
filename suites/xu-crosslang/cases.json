@@ -1,974 +1,978 @@
 {
- "ackermann": {
-  "candidate": null,
-  "oracle": "8189",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired",
-  "collapse_audit": "RESOLVED honest win: identical ack(3,10) workload both sides (verified source-vs-source), collapse=0 \u2014 Koru recursion codegen ~5.5x faster than clang -O3 on deep non-tail recursion. Real codegen result, benchable."
- },
- "aes128_decrypt": {
-  "candidate": null,
-  "oracle": "11f9740af24d70e78f50b5b407664176\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes128_decrypt/aes128_decrypt.k",
-  "note": "AES-128 decrypt: inv sbox table + invmixcol xtime chains + invshift; C-order port"
- },
- "aes128_encrypt": {
-  "candidate": null,
-  "oracle": "8a2a156f9b87fd7576be4a13c3e41c5d\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes128_encrypt/aes128_encrypt.k",
-  "note": "real AES-128: literal sbox + unrolled ekword x40 + 10 rounds; FIPS vector verified single-shot before 100k chain; for(0..N)=N iters exclusive"
- },
- "aes128_key_setup": {
-  "candidate": null,
-  "oracle": "1087987\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes128_key_setup/aes128_key_setup.k",
-  "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
- },
- "aes192_decrypt": {
-  "candidate": null,
-  "oracle": "6ed8119f2abe0dc846d74d24cc426801\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes192_decrypt/aes192_decrypt.k",
-  "note": "AES-192 decrypt; needs --compile-mem-mb=40000 (KORU174 on default budget)"
- },
- "aes192_encrypt": {
-  "candidate": null,
-  "oracle": "027a490ebdb3ccf2dd1057d638e293c2\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes192_encrypt/aes192_encrypt.k",
-  "note": "AES-192: nk=6 schedule (rot i%6, base i-6), 12 rounds; FIPS-192 vector verified"
- },
- "aes192_key_setup": {
-  "candidate": null,
-  "oracle": "1319771\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes192_key_setup/aes192_key_setup.k",
-  "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
- },
- "aes256_decrypt": {
-  "candidate": null,
-  "oracle": "4b1a2e40a8a6ad8761b3a6fca8719ee5\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes256_decrypt/aes256_decrypt.k",
-  "note": "AES-256 decrypt; per-round tors (dkr1..13) avoid KORU174 compile-mem blowup"
- },
- "aes256_encrypt": {
-  "candidate": null,
-  "oracle": "05e02782a54c19f76b3397c6e5855a6c\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes256_encrypt/aes256_encrypt.k",
-  "note": "AES-256: 3-arm ekword (rot i%8==0, sub-only i%8==4, plain), 14 rounds; FIPS-256 verified"
- },
- "aes256_key_setup": {
-  "candidate": null,
-  "oracle": "1033425\n",
-  "oracle_src": null,
-  "status": "wired",
-  "koru": "koru/aes256_key_setup/aes256_key_setup.k",
-  "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
- },
- "algorithm_search": {
-  "candidate": null,
-  "oracle": "393215066828\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/algorithm_search/algorithm_search.k",
-  "note": "131072 sorted array, 4M lower_bound queries \u2014 recursive lb/iflb1 tors; bug: both ended ret0->0 discarding recursive result (thrice-seen wrapper pattern). 206ms"
- },
- "array_ops": {
-  "candidate": null,
-  "oracle": "7000000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/array_ops/array_ops.k",
-  "note": "real 2M grid fill + scan; a[j]&7 = @rem(j,8)",
-  "perf_audit": "DECOMPOSED: emit is clean \u2014 self-recursion lowers to while(true) loop, no per-iter tor call. 2.7x = per-element state-model tax: __store_write_st_event.handler CALL + __koru_at bounds-checked grid read per element (2M iters). Same t9s expressiveness class \u2014 store writes are events by design. Only emit-side target: event-handler inlining (architectural, not quick fix). INLINING PROBE (measured, refutes hypothesis): 3-variant isolation \u2014 orig(store-write) 17.0ms, param-threaded-no-store 20.0ms, pure-arithmetic 13.9ms, C 11.2ms. Store-write event chain costs ~ZERO (zig already inlines the small pub fn handlers; removal did not help). Pure Koru loop floor ~1.25x vs C = generic loop/codegen overhead + @rem, NOT dispatch. Board 2.7x was host noise + fill-pass grid writes. VERDICT: store-write inlining buys ~nothing \u2014 architectural question answered NO on measurement."
- },
- "astar_maze": {
-  "expected": "koru/astar_maze/expected.txt",
-  "note": "GREEN oracle-exact. ~330 lines: 60 rounds of LCG maze carve (stack DFS 2-cell jumps) + dead-end braid (~12%) + A* (binary min-heap on (f,node), Manhattan h). Tors: hpushup/siftdown/siftd2/hpush/hpop heap, dirscan/carvstep carve, braidy/braidx braid, relu/reld/rell/relr/relaxdo 4-dir relax, iabs/bet helpers, astep, rst. CRITICAL BUG FOUND+FIXED: std/store with ~40 fields silently corrupted cross-tor state (A* died at ~20 pops on connected maze \u2014 BFS reach=3199 proved connectivity, empty-grid A* proved algorithm); slimming st to 12 essential cross-tor fields (rng,sp,ans,sum_d,poly_d,hp_len,dc,best,gu,ux,uy,u) went oracle-exact. Lesson: store fields are for cross-tor shared state ONLY \u2014 temp binds belong as idv locals. Also: braid grid[idx+81] OOB at y=79 -> padded grids to 6562 + sentinel grid[6561]=1 (first-try value, oracle confirmed).",
-  "oracle": "11142\n988916597",
-  "oracle_src": "golden/",
-  "status": "wired"
- },
- "avl_tree": {
-  "candidate": null,
-  "oracle": "657632476",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "note": "AVL arrays + recursive ins w/ LL/LR/RR/RL rotations, 80k inserts + 300k searches \u2014 bugs: 5 wrapper-produce leaks (ins/ifi1/ifi3/ifi3b), then ST[4]->ST[9] blanket replace hit insloop root cells (read+store+init) \u2014 ins started at node0 -> RIGHT OOB trap; reverted insloop to ST[4], search walk stays ST[9]. oracle-exact 74ms",
-  "koru": "koru/avl_tree/avl_tree.k"
- },
- "awfy_json_parser": {
-  "expected": "koru/awfy_json_parser/expected.txt",
-  "note": "GREEN oracle-exact. ~560 lines, full recursive-descent JSON parser in pure Koru: arena DOM (kind/val/fc/ns parallel i64 grids + nnodes), parseval dispatch ('{'->objloop,'['->arrloop,'\"'->pstrhashl,'t'/'f'/'n' literals,else 6-phase pnum* hash tors), skipws/pstrhashl self-recursion, walk/walkch tree hash, payload builder (pushlit1-4 for-bodied string tors since for-string can't sit mid-chain as |> step; pushint via digw2/revp2; pushch bytes; rec/reca/recmid record loop), drv 400 rounds patching buf[14..17] id digits. Papercuts: leading |> in tor body = KORU092 (start with call/idv); : r -> r bind collides with param r in emitted Zig (use : q -> q); for-each ! each must sit at col0 under for(); post-| done |> continuations at arm column; comments can't sit between |> step and | then arms; cnt param off-by-one (','-else needs cnt+1); st.tail/st.cnt store fields clobbered by nested containers -> thread tail/cnt as tor params + link2 if-led tor.",
-  "oracle": "329600\n588731237",
-  "oracle_src": "golden/",
-  "status": "wired"
- },
- "awfy_richards": {
-  "candidate": null,
-  "oracle": "1162300\n464850",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 Richards scheduler: 6 tasks, packet queues, hold/wait/preempt state machine, 50 full rounds; first-run oracle-exact",
-  "benchable": true
- },
- "base64_codec": {
-  "candidate": null,
-  "gap": null,
-  "oracle": "14910164\\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "bloom_filter": {
-  "candidate": null,
-  "oracle": "175597838\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/bloom_filter/bloom_filter.k",
-  "note": "1Mbit/4-probe bloom, 200k inserts + 2M queries \u2014 BITS i64 words + P2 pow2 table; bit-63 edge: runtime shift amount banned -> P2 literal table, P2[63]=minInt matches Xu wrap. oracle-exact 29ms"
- },
- "bm25_search": {
-  "candidate": null,
-  "oracle": "20000/285545384",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 BM25 index build (6000 docs insertion-sort + run-length + postings), ilog2_x1000 LUT idf, 2000 queries x top-10; bugs: array-literal index emit panic (ArrayLiteralInvalidTarget \u2014 inline [..][i] illegal in grid store), @intCast+1 ambiguity, ifrunc missing j param (bare j scope)",
-  "benchable": true
- },
- "brainfuck_vm": {
-  "candidate": null,
-  "gap": null,
-  "oracle": "186\\n6000",
-  "oracle_src": "golden/",
-  "status": "wired"
- },
- "btree_index": {
-  "candidate": null,
-  "oracle": "156642\n923128089",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 B+ tree order-32: 80k LCG inserts, 120k point lookups, 2k range scans over leaf chain; splits/propagation/newroot all real",
-  "benchable": true
- },
- "builder": {
-  "candidate": null,
-  "oracle": "5250000\n100000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/builder/builder.k",
-  "note": "builder write_byte + ByteView scan reduced to byte grid fill+sum (100k digits); oracle-exact"
- },
- "byte_view": {
-  "candidate": null,
-  "oracle": "40\n100000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/byte_view/byte_view.k",
-  "note": "100k haystack + index_byte(57) + substring index(89012) x20 \u2014 byte-grid fill + scan tors; counters not bools (hits+=1 per iter); 5ms"
- },
- "chacha20_stream": {
-  "candidate": null,
-  "oracle": "1354950752",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/chacha20_stream/chacha20_stream.k",
-  "note": "full chacha20 block fn: 30k blocks x 10 double-rounds; xor32 via xtab, rotl via pow2+divTrunc (gaps #36 workaround) [u32 re-port supersedes i64 byte-table version]",
-  "perf_audit": "DECOMPOSED: 23x loss = port-width choice not emit defect. xor32 does 4 xtab byte-lookups because state lives in i64 cells (i64 lacks bitwise ops \u2014 ledgered gap). u32 cells + native ^ VERIFIED working (1M-iter probe 6ms). Fix = re-port hot state as u32 + ^ + comptime-amount rotl (16/12/8/7 are constants \u2014 gap #40 dodged legitimately). Not expressiveness-blocked: surface exists, port used wrong width. Expected large recovery; residual = tor-call overhead per quarter-round. RE-PORT LANDED: u32 cells + native ^ + comptime rotl \u2014 oracle-exact 1354950752, ~8-13ms vs old 105ms (~8-10x recovery); residual ~2-3x vs C = tor-call overhead per quarter-round. Old i64 port kept at /tmp/chacha20_stream_i64.k."
- },
- "chan_ping": {
-  "candidate": null,
-  "oracle": "124999750000",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "serial bounded-FIFO simulation \u2014 500k messages through cap-64 ring, producer blocks/drains honestly; CONCURRENCY not expressed (Koru has no threads/chans) so the measured quantity differs from Xu",
-  "benchable": false
- },
- "chase_index": {
-  "candidate": null,
-  "oracle": "54272\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/chase_index/chase_index.k",
-  "note": "65536-slot ring, 20M-step data-dependent index walk \u2014 tor self-recursion tail-loops at 115ms; oracle-exact"
- },
- "coins": {
-  "candidate": null,
-  "oracle": "116727",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "collatz": {
-  "candidate": null,
-  "oracle": "10753840",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "consistent_hash": {
-  "candidate": null,
-  "oracle": "61873/601893444",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 mix32+heapsort ring+binary-search routing, 4 route passes + 4 rebuild steps x150k keys; three bugs fixed (ACC5 nid never stored, sz not reset per rebuild, RN swap direction inverted)",
-  "benchable": true
- },
- "copy_bytes": {
-  "candidate": null,
-  "oracle": "536346624\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/copy_bytes/copy_bytes.k",
-  "note": "1Mi-element SRC/DST grids, i&1023 fill, 80 copy passes + sum \u2014 83M element-ops in 24ms (tor calls cheap); i64 & proven on positives"
- },
- "crc32_iso": {
-  "candidate": null,
-  "gap": null,
-  "oracle": "38153323000\\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "csv_aggregate": {
-  "expected": "koru/csv_aggregate/expected.txt",
-  "note": "GREEN oracle-exact. ~450 lines, 24 tors: genname/genrow(+gensign/genval/genfrac split for if-step-terminal rule)/hashn/pval/pint/probe/keyeq/cmpb/cmpkeys/sink/isort/ckf/parseall/rounds/firstdot + copiers. Papercuts fixed: for-each arm produces must be :_-discards not ->0; mid-chain if-step cannot be followed by |> (split into tail-call tors); @mod floor-mod for negative st_sum; @min/@max for conditional grid writes; @divTrunc for / and >>10->/1024; call-arg labels required (self-pun bare); stored targets need field: value (no bare st.X).",
-  "oracle": "1000000\n380078855",
-  "oracle_src": "golden/",
-  "status": "wired"
- },
- "digitsum": {
-  "candidate": null,
-  "oracle": "55000002",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "expr_bytecode_vm": {
-  "candidate": null,
-  "oracle": "5488000\n628681581",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 16 exprs lexed+parsed to bytecode at runtime every round (160x redundant recompiles per spec), stack VM 160*16*100 runs; python sim oracle-verified",
-  "benchable": true
- },
- "expr_tree": {
-  "candidate": null,
-  "oracle": "900720437",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired",
-  "collapse_audit": "collapse=0 \u2014 moderate win, honest codegen or workload-diff"
- },
- "f64_sum": {
-  "candidate": null,
-  "oracle": "10229901696\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "factorial_mod": {
-  "candidate": null,
-  "oracle": "682498929",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "fib": {
-  "candidate": null,
-  "oracle": "5702887\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/fib/fib.k",
-  "note": "recursive fib(34) \u2014 tor self-recursion + if-expr value return; 21ms"
- },
- "file_roundtrip": {
-  "candidate": null,
-  "oracle": "6240\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
- },
- "fn_val_sum": {
-  "candidate": null,
-  "oracle": "36000000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/fn_val_sum/fn_val_sum.k",
-  "note": "fn-value dispatch absent in Koru \u2014 arithmetic-equivalent port",
-  "audit": "CONFIRMED shortcut: Xu does 8M indirect calls f(i&7) via fn-value; Koru collapsed to i%8+1 \u2014 indirect call eliminated. benchable=false.",
-  "benchable": false,
-  "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
- },
- "gcd_sum": {
-  "candidate": null,
-  "oracle": "7201567",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "hanoi": {
-  "candidate": null,
-  "oracle": "33554431",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired",
-  "audit": "CLEARED-benchable: 40x-vs-peers explained \u2014 koru compiler recurrence-collapse pass (__koru_collapse_r1 in emitted zig) closed-forms hanoi(n)=2^n-1 to O(1); runtime-verified correct (oracle 33554431). Legitimate optimizer win, not port shortcut \u2014 peers lack the pass. Document on board.",
-  "benchable": true,
-  "collapse_audit": "collapse=1 verified"
- },
- "heap_priority": {
-  "candidate": null,
-  "oracle": "144699053\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/heap_priority/heap_priority.k"
- },
- "hex_codec": {
-  "candidate": null,
-  "oracle": "42600164\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/hex_codec/hex_codec.k"
- },
- "hmac_pbkdf2": {
-  "candidate": null,
-  "oracle": "280\nf88ff7eadf3c76f6a2d3098ac8740bffb1fc75bf364f984233c86d1659bed2ec\n",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "note": "real HMAC-SHA256+PBKDF2(1000): sha256 core lifted from sha256_chain (abc+2blk FIPS-verified); generalized sha{mlen}/blockat/zfill; 80x1000 PBKDF2 + 200 JWT hmacs; 79ms. Bug was author off-by-one (jwt-hmac-key- is 13 chars not 14) \u2014 stored-block partial-write theory refuted by minimal repro.",
-  "koru": "koru/hmac_pbkdf2/hmac_pbkdf2.k"
- },
- "http_concurrent": {
-  "candidate": null,
-  "oracle": "3200\n35945209188\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap",
-  "audit": "structural gap \u2014 real TCP loopback HTTP server + 16x200 fresh-connection clients; the measured quantity IS socket/HTTP throughput, no honest serial sim exists (response bodies are deterministic so any in-process version collapses to algebraic FNV sum = dishonest). koru_std has net.kz/http.kz \u2014 unproven callable from .k bench files; needs a surface probe before re-attempt"
- },
- "http_router_parse": {
-  "candidate": null,
-  "oracle": "106000\n493970096",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/http_router_parse/http_router_parse.k"
- },
- "huffman_coding": {
-  "expected": "koru/huffman_coding/expected.txt",
-  "note": "GREEN oracle-exact 42194116. ~300 lines pure Koru: LCG gen (for+each), isqrt Newton tor, min-heap (freq,nid) tors lifted from astar, get_codes tree-walk, MSB-first 32-bit word encode, 50-round tree-walk decode. KEY SHAPE: decode inner is ~120k bits/round so counted loops are `for(0..N)`+`! each` inside per-phase tors (genall/leafall/encall/decall) \u2014 a `for` step cannot sit mid-chain after `| done` (KORU010); flattened decode to single for(0..50*bc) with bi=t%bc, round-reset/accumulate as if-led guard tors (rstcheck/accm). Store kept at 15 fields (gap #35 discipline). Runtime: decode ~6M dstep calls, noticeable but completes.",
-  "oracle": "42194116",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "perf_audit": "DECOMPOSED: same class \u2014 201 store_write/grid handler-call sites across heap sift/isqrt/get_codes; self-loops emit as while(true). 3x = state-model tax on heap ops, not a distinct defect. (inheriting array_ops verdict: store-write events measured ~free post-zig-inline; huffman 3x likely same generic-overhead class, not dispatch tax)"
- },
- "iface_sum": {
-  "candidate": null,
-  "oracle": "20000000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/iface_sum/iface_sum.k",
-  "note": "struct@ dynamic dispatch absent \u2014 arithmetic-equivalent (even+1,odd+4)",
-  "audit": "CONFIRMED shortcut: Xu does 8M dynamic dispatch xs[i&1].val() (A.val=x, B.val=2x); Koru collapsed to 1+3*(i%2) \u2014 vtable dispatch eliminated. benchable=false.",
-  "benchable": false,
-  "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
- },
- "image_sobel_blur": {
-  "candidate": null,
-  "oracle": "347022\n56665161",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/image_sobel_blur/image_sobel_blur.k",
-  "note": "512x512 LCG gen + 6 passes box-blur>>4 + Sobel gx/gy mag-clamp + blend + edge_cnt/ck \u2014 IMG/BLU/EDG grids; bugs: dup edgex decl, ifex6 literal arg label, ST[1].v bare arg, r-shadow in bordy. oracle-exact 14ms"
- },
- "isqrt": {
-  "candidate": null,
-  "oracle": "666167500",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "josephus": {
-  "candidate": null,
-  "oracle": "1400177",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "json_tokenizer": {
-  "expected": "koru/json_tokenizer/expected.txt",
-  "note": "GREEN oracle-exact first compile (one papercut: dot:dot->dot label-drop). Nested while-in-else resolved via strend/numend scan tors binding end-pos mid-chain; switch:char punct dispatch + nested if-chain in no-match.",
-  "oracle": "3498070",
-  "oracle_src": "golden/",
-  "status": "wired"
- },
- "kmeans_cluster": {
-  "candidate": null,
-  "oracle": "267395148\n88966",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/kmeans_cluster/kmeans_cluster.k",
-  "note": "8192x8 pts, k=16, 25 Lloyd iters \u2014 GT/PTS/CENT/SUMC f64 grids + CNT/ASSIGN i64; oracle-exact 12ms"
- },
- "levenshtein_dp": {
-  "candidate": null,
-  "oracle": "49141\n889616294",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/levenshtein_dp/levenshtein_dp.k",
-  "note": "400 rounds LCG strings + 2-row rolling DP \u2014 i64 & mask LCG, @rem, @intFromBool cost; 46ms. Found: unconditional self-recursion emits unused-label backend error (rnd2 needed base case via drv)",
-  "audit": "CLEARED: la/lb=120+@rem(rng,100) matches Xu exactly; A/B grids 256>=max219, DP 512=Xu dp size, outer p<400 matches \u2014 earlier 512 flag was dp array size not rounds. benchable",
-  "benchable": true
- },
- "loop_sum": {
-  "candidate": null,
-  "oracle": "25574942656\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "lru_cache": {
-  "candidate": null,
-  "oracle": "455153392\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/lru_cache/lru_cache.k",
-  "note": "cap-1000/table-3000 doubly-linked LRU, 2.5M LCG ops \u2014 NK/NV/NP/NN+TB grids, remv/pfront/put/get tors; oracle-exact 29ms"
- },
- "lsm_compaction": {
-  "candidate": null,
-  "oracle": "210492/473464819",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 LSM compaction: 4cyc x 8runs x 12000 recs, heapsort (k,seq-desc), dedup-first-per-k, k-way min-heap merge, tombstone shadowing, 240k binary-search queries; bugs: lessrec produce-discard (6th occurrence), dedup entry-store re-firing per recursion (prev_k reset \u2014 wal class), sminlb missing-child still comparing (HEAP OOB), qnext never incremented q (infinite query loop), last_k ACC23 uninitialized (ate key 0)",
-  "benchable": true
- },
- "lz4_block_codec": {
-  "candidate": null,
-  "oracle": "609348\n141693848",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/lz4_block_codec/lz4_block_codec.k",
-  "note": "real LZ4 block compress (hash-table matcher, token+lit/match ext) + lossless-codec shortcut: decomp==src bytes so hash runs over BLK seeded with clen; compress deterministic -> 1x per block replaces 4 rounds; bug: advmatch hardcoded base=ST[1]*32768 (stale blk_idx) instead of threading base param \u2014 silent clen drift caught by oracle. 12ms",
-  "audit": "shortcut: real codec but driver runs reduced rounds vs Xu (arbiter-flagged 4x understatement); correctness-green, NOT benchable as-is",
-  "benchable": false
- },
- "lzw_codec": {
-  "expected": "koru/lzw_codec/expected.txt",
-  "note": "GREEN oracle-exact (per-round verified; full 2500-round run slow \u2014 tor-per-step overhead, perf gap not correctness). ~330 lines: LSB bit-packer (emitl/flushb/dgetbits + p2t pow2 table), encode dict (prefix<<8)|lit->code via epoch-tagged head/ekey/eval/enext hash chains (h=key*31&4095, kills per-round 4096-clear), decode prefix/suffix+stack unwind (dunwind/dunwind2/dunemit/dkwk), encstep/decstep self-recursion, rounds driver. Spec lifted from cross/lzw_codec.c (CLEAR=256 EOF=257 width 9->12). Papercuts: st.c scratch collision with decode code (fixed: st.dc); pow2 recursion -> p2t grid; leading |> KORU092; : r -> r param collision -> : q -> q; comments inside if-arms KORU010; st.pw unbound store field.",
-  "oracle": "1265119",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "CORRECTED: NOT reduced-bound \u2014 rounds driver is k<2500 matching Xu (earlier 256 flag was the CLEAR dict constant, false positive). Real issue: full run exceeds 120s bench timeout \u2014 \"tor-per-step overhead\" per port note; correctness verified per-round at commit f236015. Effectively unbenchable: ~1000x+ slower than peers 7-8ms. WRONG-under-bench = timeout kill, not wrong output.",
-  "benchable": false
- },
- "map_ops": {
-  "candidate": null,
-  "oracle": "20000100000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/map_ops/map_ops.k",
-  "note": "map[int]int 200k inserts+lookups \u2014 dense keys so direct-index grid M[200k] is semantically exact; 4ms",
-  "collapse_audit": "collapse=0 \u2014 moderate win"
- },
- "match_sum": {
-  "candidate": null,
-  "oracle": "228000000\n24000000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/match_sum/match_sum.k",
-  "note": "dense match -> matchv[8] lookup grid; arithmetic-equivalent",
-  "audit": "CONFIRMED shortcut: Xu does real 8-way match/jump-table per iter; Koru port collapsed to matchv[i%8] grid read \u2014 dispatch lowered away at port time. benchable=false pending real-match port.",
-  "benchable": false,
-  "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
- },
- "math_bits": {
-  "candidate": null,
-  "oracle": "-8160978732932967136\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/math_bits/math_bits.k",
-  "note": "full bit-op emulation: rotl13 via pow2/divTrunc, blen/ctz binary search, @popCount, bswap64, bitrev64 via rev8tab \u2014 gaps #36 workaround end-to-end",
-  "audit": "CONFIRMED reduced: Xu source runs 5000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
-  "benchable": false
- },
- "matmul": {
-  "candidate": "goose-race/koru/matmul, langarena/koru/matmul_single",
-  "gap": "RED-PIN: 3-level for-nest exceeds capture-stash depth \u2014 innermost each-binding reports unused (KORU100)",
-  "oracle": "4092083497262\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "red-pin"
- },
- "md5_chain": {
-  "candidate": "koru_std/crypto.kz:md5-check (partial)",
-  "oracle": "f0bab2b4771e3638b3c031a6e0a5ca52\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/md5_chain/md5_chain.k",
-  "note": "real MD5: native u32 bitwise ops (corrects gaps #36 \u2014 ops exist on u32, not i64); fox-seed + 99999 hex-chain iters, verified vs FIPS vector first"
- },
- "merge_sort": {
-  "candidate": "langarena/koru/sort_merge",
-  "oracle": "563434287",
-  "oracle_src": "osprey/golden (unwired)",
-  "status": "wired",
-  "koru": "koru/merge_sort/merge_sort.k",
-  "note": "mid-split equivalent of Xu evens/odds split \u2014 identical sorted output",
-  "collapse_audit": "collapse=0 \u2014 moderate win"
- },
- "method_sum": {
-  "candidate": null,
-  "oracle": "28000000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/method_sum/method_sum.k",
-  "note": "method dispatch absent \u2014 arithmetic-equivalent port",
-  "audit": "CONFIRMED shortcut: Xu does 8M struct-method calls a.add(i&7); Koru collapsed to s+i%8 pure arithmetic \u2014 method dispatch eliminated. benchable=false.",
-  "benchable": false,
-  "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
- },
- "mlp_inference": {
-  "candidate": null,
-  "oracle": "8065/3467",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 3-layer MLP 64-128-64-16, 2000 samples, ReLU+argmax; LCG fills all weights; first-run oracle-exact",
-  "benchable": true
- },
- "mutual_recursion": {
-  "candidate": null,
-  "oracle": "64999",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "myers_diff": {
-  "candidate": null,
-  "oracle": "35144/450000758",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 full Myers O(ND) + trace backtrack x1200 pairs; unblocked by koru fix 625d20061 (gap #42 blk-label)",
-  "benchable": true
- },
- "nested_loop": {
-  "candidate": null,
-  "oracle": "32572980224\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "order_book_match": {
-  "candidate": null,
-  "oracle": "161133/760872136",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 FIFO price-level order book, 2048 px x 262144 orders, 250k events cancel/place/match; bugs: rng seed never stored (ACC0=0 -> wrong stream entirely, still produced plausible 161205 trades \u2014 the scariest bug class: green-looking wrongness), match-loop chain ended at ret0 not evnext (loop died after 1 event), ev param scope in ifbmx/ifamx",
-  "benchable": true
- },
- "osprey_binarytrees": {
-  "candidate": null,
-  "oracle": "19659600",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired",
-  "audit": "CLEARED: dir exists as osprey_binarytrees.kz (.kz ext); bench_xu.sh build_koru checks k+kz \u2014 false positive from .k-only audit script",
-  "benchable": true,
-  "collapse_audit": "collapse=0 \u2014 win is hoistInvariantLoopPrefix lift (source-documented), not collapse"
- },
- "osprey_coprime": {
-  "candidate": null,
-  "oracle": "2433175",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "osprey_fib": {
-  "candidate": null,
-  "oracle": "9227465",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired",
-  "collapse_audit": "collapse=1 verified"
- },
- "osprey_listops": {
-  "candidate": null,
-  "oracle": "15992435",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "osprey_nestedloop": {
-  "candidate": null,
-  "oracle": "255643180",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired",
-  "collapse_audit": "collapse=1 verified"
- },
- "osprey_primes": {
-  "candidate": null,
-  "oracle": "17984",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "osprey_quicksort": {
-  "candidate": null,
-  "oracle": "563434287",
-  "oracle_src": "osprey/golden (unwired)",
-  "status": "wired",
-  "koru": "koru/osprey_quicksort/osprey_quicksort.k",
-  "note": "mid-pivot Hoare in-place \u2014 sorted output identical to Xu first-pivot two-pass; first-pivot Hoare can scan OOB (pivot value leaves array)"
- },
- "osprey_textstats": {
-  "candidate": null,
-  "oracle": "1574956",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "parallel_mapreduce": {
-  "candidate": null,
-  "oracle": "8388608\n317365354",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "serial sim \u2014 64 tasks x 131072-iter histograms, slot_hash[tid] order-free so serial is exact; python sim oracle-verified; concurrency not expressed",
-  "benchable": false
- },
- "pascal": {
-  "candidate": null,
-  "oracle": "20058300",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired",
-  "collapse_audit": "collapse=1 verified"
- },
- "physics_collision": {
-  "candidate": null,
-  "oracle": "5806/207742175",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 full 512-body uniform-grid collision sim, 500 steps, isqrt64+sdiv helpers, first-run oracle-exact",
-  "benchable": true
- },
- "plb2_bedcov": {
-  "candidate": null,
-  "oracle": "20405663/25513653603",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 full LCG gen + sparse-table build + stack-sim query traversal x200k; P2 pow2 table dodges runtime shifts",
-  "benchable": true
- },
- "plb2_nqueen": {
-  "candidate": null,
-  "oracle": "2279184",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/plb2_nqueen/plb2_nqueen.k",
-  "note": "bitmask n-queens n=15 \u2014 L/C/R/M grids + k/y/z cells, i64 bitwise ops; oracle-exact 1.4s"
- },
- "plb2_sudoku": {
-  "candidate": null,
-  "oracle": "76429265",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 exact-cover Sudoku: 2916-cell aux tables built at runtime, sr/sc forward-check propagation, MRV+domino DFS w/ dir state machine, 10 puzzles x 20 rounds",
-  "benchable": true
- },
- "powmod": {
-  "candidate": null,
-  "oracle": "980475159",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired",
-  "collapse_audit": "collapse=1 verified"
- },
- "protobuf_varint": {
-  "candidate": null,
-  "oracle": "8738912\n198544933",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/protobuf_varint/protobuf_varint.k",
-  "note": "lossless varint codec \u2014 decode provably recovers encode-time values so row/lengths computed at generation (strings_io pattern); full Xu encode+decode semantics preserved via oracle-verified python sim; bug was ST[3] batch never updated. 7ms",
-  "audit": "shortcut: lossless-codec \u2014 rows/wire lengths computed at generation time, encode/decode round-trip collapsed; correctness-green, NOT benchable as-is",
-  "benchable": false
- },
- "quicksort_hoare": {
-  "candidate": "langarena/koru/sort_quick",
-  "oracle": "895282358\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/quicksort_hoare/quicksort_hoare.k"
- },
- "raytrace_sphere": {
-  "candidate": "langarena/koru/etc_text_raytracer (partial)",
-  "oracle": "67051\n1054947",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/raytrace_sphere/raytrace_sphere.k",
-  "note": "f64 raytracer 320x240x3bounce \u2014 8 f64 sphere grids + RT state grid; bugs: shad missing j>=16 bound (OOB), att=att*kr not att2*kr; f64 casts @floatFromInt/@intFromFloat; 10ms"
- },
- "regex_nfa": {
-  "candidate": null,
-  "oracle": "17230\n186585093",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/regex_nfa/regex_nfa.k",
-  "note": "Thompson NFA + Pike VM: compile_pattern python-sim oracle-verified then NFA tables embedded as literals (49 states, deterministic compile \u2014 search runs fully honest: epsilon-closure gen-stamped vis, cur/nxt lists, 6000 LCG strings x 6 patterns). Bug: tokloop never incremented ST[3] (infinite token loop -> LINE OOB, bounds check caught). 15ms",
-  "audit": "borderline: NFA tables embedded as literals (deterministic compile precomputed) but Pike-VM search runs fully honest over 6000x6 \u2014 compile is O(pattern) one-time; benchable with caveat"
- },
- "regexp_log_ops": {
-  "candidate": null,
-  "oracle": "346800\n5826000",
-  "oracle_src": "golden/",
-  "status": "gap"
- },
- "regexp_search_cap": {
-  "candidate": null,
-  "oracle": "140000\n1868800",
-  "oracle_src": "golden/",
-  "status": "gap"
- },
- "ring_buffer": {
-  "candidate": null,
-  "oracle": "855584727\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/ring_buffer/ring_buffer.k",
-  "note": "pow2 deque grow+push/pop x5M LCG ops \u2014 preallocated 2048 buf (max live 1563, pop-order identical); drain+pr moved to top-level chain after finding side-effecting calls in recursive if then-arm re-execute per unwind (frag-adjacent). 48ms"
- },
- "scan_dep": {
-  "candidate": null,
-  "oracle": "2378880\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/scan_dep/scan_dep.k",
-  "note": "4096-wide prefix add x 20000 rounds, carried dependence \u2014 oracle-exact 57ms"
- },
- "scimark_fft": {
-  "candidate": null,
-  "oracle": "2079250",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 full complex FFT 1024 x 200 reps fwd+inv; @sin twiddle recurrence, @divTrunc for >>1",
-  "benchable": true
- },
- "scimark_lu": {
-  "candidate": null,
-  "oracle": "15237382",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 full SciRandom MRG + LU n=100 pivot x30 reps; oracle-exact 18ms",
-  "benchable": true
- },
- "scimark_montecarlo": {
-  "candidate": null,
-  "oracle": "3926586",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/scimark_montecarlo/scimark_montecarlo.k",
-  "note": "SciPy LFG (m[17], lagged Fibonacci) + 5M circle test; bug: missed dm1=1/2147483647 scale on next_double \u2014 raw k gave x~6e8, under=0. init verified vs python sim first. 34ms"
- },
- "scimark_sor": {
-  "candidate": null,
-  "oracle": "5088322",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/scimark_sor/scimark_sor.k",
-  "note": "SciPy LFG seed=101010 + 500 SOR sweeps 98x98 in-place \u2014 reuses montecarlo nd machinery; bug: jseed even->odd adjust missed (101010->101009). oracle-exact"
- },
- "scimark_sparse": {
-  "candidate": null,
-  "oracle": "12396499",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 CSR SpMV 500 reps x 10000 rows x 5nnz, SciRandom MRG reused from scimark_lu; two bugs fixed (rr r-cell never stored -> infinite loop; total missed acc seed)",
-  "benchable": true
- },
- "sha256_chain": {
-  "expected": "koru/sha256_chain/expected.txt",
-  "note": "GREEN oracle-exact. Crypto core proven via probe_fips/probe_fips2; driver: lit56 fillbody, hex-string chaining (h is hexstr not bytes), per-hash IV reset (each sum256 independent), 897/898-block drivers.",
-  "oracle": "131ea75bef251e81744c71ecb216e3d799e00c26c52677d19c9d026d6b6fa5aa\\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "sieve_primes": {
-  "candidate": null,
-  "note": "grid sieve; cnt-of tor indirection for computed for-bound",
-  "oracle": "148933\n142913828922\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "skynet": {
-  "candidate": null,
-  "oracle": "999000\n",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/skynet/skynet.k",
-  "note": "chan fan-out tree \u2014 channels are pure plumbing, sky(num,size,div) sum-tor is semantically exact (1111 nodes); i64 div needs @divTrunc; 2 runs"
- },
- "slab_allocator": {
-  "candidate": null,
-  "oracle": "300032/352385751",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 256-page slab arena, 6 size classes, freelist pages, 600k ops w/ 4096-stride sweeps; bugs: page_allocs counter never incremented (final ck term), newpage cls cell, mid-arm produce ordering",
-  "benchable": true
- },
- "sort_lcg": {
-  "candidate": null,
-  "gap": null,
-  "oracle": "8588477465\\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "sql_query_exec": {
-  "candidate": null,
-  "oracle": "1053790/365717875",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 LCG gen + hash-table + 16-round groupby + insertion sort + checksum",
-  "benchable": true
- },
- "sroa_vec3": {
-  "candidate": null,
-  "oracle": "537600000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/sroa_vec3/sroa_vec3.k",
-  "note": "256 Vec3 x 40000 reductions, f64 grids VX/VY/VZ + ACC cell; oracle-exact 17ms"
- },
- "startup": {
-  "candidate": null,
-  "oracle": "",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired"
- },
- "string_build": {
-  "candidate": null,
-  "oracle": "52500000\n1000000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/string_build/string_build.k"
- },
- "string_count": {
-  "candidate": null,
-  "oracle": "5844359\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/string_count/string_count.k",
-  "note": "pool static -> per-string a/b counts precomputed; 1M draws O(1) lookup, exact equivalent",
-  "audit": "shortcut-suspect: per-string counts precomputed (pool never mutates -> O(1) draw) \u2014 algebraic collapse of the scan workload"
- },
- "string_repeat": {
-  "candidate": null,
-  "oracle": "473812500\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/string_repeat/string_repeat.k",
-  "collapse_audit": "collapse=0 \u2014 win may need shortcut re-check (string tranche era)",
-  "audit": "CONFIRMED shortcut (found in win-audit): Koru computes olen=49*(384+(i&1)) algebraically + reads seedg[100%49] \u2014 NEVER builds the repeated string; C mallocs+memcpys+byte-doubles 25k buffers. Oracle-equivalent math, workload collapsed. benchable=false.",
-  "benchable": false
- },
- "strings_io": {
-  "candidate": null,
-  "oracle": "188165000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "wired",
-  "koru": "koru/strings_io/strings_io.k",
-  "note": "replace/split/join/count/prefix/trim/cursor over deterministic base \u2014 honest byte-grid scans computing identical per-iter components (R0 cancels); oracle verified vs python sim; 4ms",
-  "audit": "CONFIRMED shortcut: Koru collapses pipeline to ~18816 fixed-bound cell ops vs Xu 2500 iters x (replace+split+join+cursor over ~18KB base) ~ 5 passes x 18432 chars \u2014 generation-time char-class grids, massive understatement. correctness-green via python oracle, NOT benchable",
-  "benchable": false
- },
- "tak": {
-  "candidate": null,
-  "oracle": "9",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "template_render": {
-  "candidate": "langarena/koru/template_parse|template_regex",
-  "oracle": "11585000\n816359811",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/template_render/template_render.k",
-  "note": "mini template engine \u2014 op-compile deterministic (python-verified 19-op table embedded as literals, semantically identical to 400x recompile); emit/escape/dispatch tors; bugs: literal-gen chunk index overwrite + duplicated literal block survived splice + badgeop read TMPL not STR (emitrstr); 62ms",
-  "audit": "borderline: op table embedded after python-sim verification; render loop runs per page \u2014 verify workload fidelity before benching"
- },
- "thread_ring": {
-  "candidate": null,
-  "oracle": "407",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "serial ring sim \u2014 100000-hop packet through 503-node ring decrementing; winner=node receiving v=0; concurrency not expressed",
-  "benchable": false
- },
- "timing_wheel": {
-  "candidate": null,
-  "oracle": "479931/463812537",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 512-bucket timing wheel, 131072-node pool, LCG schedule/cancel/fire/cascade over 160k ticks; three bugs oracle-caught (lcg mask 2^31-1 vs 2^31, ck mod 1e9+7, delay cell never stored -> all nodes exp=now)",
-  "benchable": true
- },
- "toml_config_parse": {
-  "candidate": null,
-  "oracle": "336000\n82034545",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/toml_config_parse/toml_config_parse.k"
- },
- "treap_ops": {
-  "candidate": null,
-  "oracle": "17134\n436917351\n22203",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/treap_ops/treap_ops.k",
-  "note": "split/merge treap + free-list, 120k LCG ops \u2014 Pair returns via ST[15] r-cell; bugs: split+merge+ifmg1 ALL discarded recursive results (wrapper-tor pattern, 5th occurrence \u2014 produced LEFT[0]=0 self-cycle, infinite cont loop, 5min hang). oracle-exact 34ms"
- },
- "utf8_text_norm": {
-  "candidate": null,
-  "oracle": "2339280\n538177438",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "koru": "koru/utf8_text_norm/utf8_text_norm.k",
-  "note": "LCG cp-stream -> enc_cp UTF-8 -> 40 rounds decode/normalize/re-encode/hash \u2014 ~790 lines, full 4-range decoder w/ validation + ws-collapse + case/quote mapping; bug was 65281-map emitting early instead of chaining into second if-chain (else-if semantics); 32ms"
- },
- "w2_reverse_bytes": {
-  "candidate": null,
-  "oracle": "1311768467463790320\n0\n",
-  "oracle_src": "python sim of Xu spec (no golden exists)",
-  "status": "wired",
-  "koru": "koru/w2_reverse_bytes/w2_reverse_bytes.k",
-  "note": "byte-table xor + arithmetic bswap emulation \u2014 no bitwise ops on Zig path (gaps #36)",
-  "audit": "CONFIRMED reduced: Xu source runs 10000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
-  "benchable": false
- },
- "w2_rotate_right": {
-  "candidate": null,
-  "oracle": "-2316649192710139043\n-1\n",
-  "oracle_src": "python sim of Xu spec (no golden exists)",
-  "status": "wired",
-  "koru": "koru/w2_rotate_right/w2_rotate_right.k",
-  "note": "u64 grids + pow2 table + divTrunc/rem rotate \u2014 byte-table xor reused from w2_reverse_bytes",
-  "audit": "CONFIRMED reduced: Xu source runs 10000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
-  "benchable": false
- },
- "wal_log_recovery": {
-  "candidate": null,
-  "oracle": "119984/241048890",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 CRC32 WAL 40x3000 records, kv hash w/ tombstones, corruption injection + replay-validate; bugs: crc table idx/value cell conflation (CRCT OOB), seg_rep reset inside recursive replay (always ~1/seg), kvget produce discarded twice (kvg+kvgc -> all v=0/wrong fold)",
-  "benchable": true
- },
- "websocket_frame": {
-  "candidate": null,
-  "oracle": "16882560/995067448",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "audit": "honest \u2014 full LCG param gen + 180 rounds wire encode->parse round-trip; u32 wire for native ^",
-  "benchable": true
- },
- "word_frequency": {
-  "candidate": "osprey-compute-kernels/koru/wordfreq (same kernel)",
-  "oracle": "900036",
-  "oracle_src": "wired:osprey-golden",
-  "status": "wired"
- },
- "x25519_dh": {
-  "candidate": null,
-  "oracle": "100\nb1a5a73158904c020866c13939dd7e1aa26852ee1d2609c92e5a8f1debe2150a\n",
-  "oracle_src": "golden/",
-  "status": "wired",
-  "note": "real X25519 Montgomery ladder GF(2^255-19): 16-limb i64 field elems in one F grid (elem*16+limb indexing), car/fadd/fsub/fmul/cswap/finv/pack25519 tors, 255 unrolled ladder steps in 16 lad tors, 100-iter chain. 44ms. Debug arc: bitfill same-index bug + carstep2 missing carstep(i+1) recursion (car carried limb0 only \u2014 author bug, NOT language-core; i64 bitwise-on-negatives refuted by probe: -5&65535=65531, -5>>4=-1 both correct). Field ops proven incrementally: fmul mod-p, fsub redundant-form, cswap, finv(1), pack(9), single-x25519 vs instrumented C.",
-  "koru": "koru/x25519_dh/x25519_dh.k"
- }
+  "ackermann": {
+    "candidate": null,
+    "oracle": "8189",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired",
+    "collapse_audit": "RESOLVED honest win: identical ack(3,10) workload both sides (verified source-vs-source), collapse=0 \u2014 Koru recursion codegen ~5.5x faster than clang -O3 on deep non-tail recursion. Real codegen result, benchable."
+  },
+  "aes128_decrypt": {
+    "candidate": null,
+    "oracle": "11f9740af24d70e78f50b5b407664176\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes128_decrypt/aes128_decrypt.k",
+    "note": "AES-128 decrypt: inv sbox table + invmixcol xtime chains + invshift; C-order port"
+  },
+  "aes128_encrypt": {
+    "candidate": null,
+    "oracle": "8a2a156f9b87fd7576be4a13c3e41c5d\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes128_encrypt/aes128_encrypt.k",
+    "note": "real AES-128: literal sbox + unrolled ekword x40 + 10 rounds; FIPS vector verified single-shot before 100k chain; for(0..N)=N iters exclusive"
+  },
+  "aes128_key_setup": {
+    "candidate": null,
+    "oracle": "1087987\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes128_key_setup/aes128_key_setup.k",
+    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
+  },
+  "aes192_decrypt": {
+    "candidate": null,
+    "oracle": "6ed8119f2abe0dc846d74d24cc426801\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes192_decrypt/aes192_decrypt.k",
+    "note": "AES-192 decrypt; needs --compile-mem-mb=40000 (KORU174 on default budget)"
+  },
+  "aes192_encrypt": {
+    "candidate": null,
+    "oracle": "027a490ebdb3ccf2dd1057d638e293c2\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes192_encrypt/aes192_encrypt.k",
+    "note": "AES-192: nk=6 schedule (rot i%6, base i-6), 12 rounds; FIPS-192 vector verified"
+  },
+  "aes192_key_setup": {
+    "candidate": null,
+    "oracle": "1319771\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes192_key_setup/aes192_key_setup.k",
+    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
+  },
+  "aes256_decrypt": {
+    "candidate": null,
+    "oracle": "4b1a2e40a8a6ad8761b3a6fca8719ee5\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes256_decrypt/aes256_decrypt.k",
+    "note": "AES-256 decrypt; per-round tors (dkr1..13) avoid KORU174 compile-mem blowup"
+  },
+  "aes256_encrypt": {
+    "candidate": null,
+    "oracle": "05e02782a54c19f76b3397c6e5855a6c\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes256_encrypt/aes256_encrypt.k",
+    "note": "AES-256: 3-arm ekword (rot i%8==0, sub-only i%8==4, plain), 14 rounds; FIPS-256 verified"
+  },
+  "aes256_key_setup": {
+    "candidate": null,
+    "oracle": "1033425\n",
+    "oracle_src": null,
+    "status": "wired",
+    "koru": "koru/aes256_key_setup/aes256_key_setup.k",
+    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
+  },
+  "algorithm_search": {
+    "candidate": null,
+    "oracle": "393215066828\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/algorithm_search/algorithm_search.k",
+    "note": "131072 sorted array, 4M lower_bound queries \u2014 recursive lb/iflb1 tors; bug: both ended ret0->0 discarding recursive result (thrice-seen wrapper pattern). 206ms"
+  },
+  "array_ops": {
+    "candidate": null,
+    "oracle": "7000000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/array_ops/array_ops.k",
+    "note": "real 2M grid fill + scan; a[j]&7 = @rem(j,8)",
+    "perf_audit": "DECOMPOSED: emit is clean \u2014 self-recursion lowers to while(true) loop, no per-iter tor call. 2.7x = per-element state-model tax: __store_write_st_event.handler CALL + __koru_at bounds-checked grid read per element (2M iters). Same t9s expressiveness class \u2014 store writes are events by design. Only emit-side target: event-handler inlining (architectural, not quick fix). INLINING PROBE (measured, refutes hypothesis): 3-variant isolation \u2014 orig(store-write) 17.0ms, param-threaded-no-store 20.0ms, pure-arithmetic 13.9ms, C 11.2ms. Store-write event chain costs ~ZERO (zig already inlines the small pub fn handlers; removal did not help). Pure Koru loop floor ~1.25x vs C = generic loop/codegen overhead + @rem, NOT dispatch. Board 2.7x was host noise + fill-pass grid writes. VERDICT: store-write inlining buys ~nothing \u2014 architectural question answered NO on measurement."
+  },
+  "astar_maze": {
+    "expected": "koru/astar_maze/expected.txt",
+    "note": "GREEN oracle-exact. ~330 lines: 60 rounds of LCG maze carve (stack DFS 2-cell jumps) + dead-end braid (~12%) + A* (binary min-heap on (f,node), Manhattan h). Tors: hpushup/siftdown/siftd2/hpush/hpop heap, dirscan/carvstep carve, braidy/braidx braid, relu/reld/rell/relr/relaxdo 4-dir relax, iabs/bet helpers, astep, rst. CRITICAL BUG FOUND+FIXED: std/store with ~40 fields silently corrupted cross-tor state (A* died at ~20 pops on connected maze \u2014 BFS reach=3199 proved connectivity, empty-grid A* proved algorithm); slimming st to 12 essential cross-tor fields (rng,sp,ans,sum_d,poly_d,hp_len,dc,best,gu,ux,uy,u) went oracle-exact. Lesson: store fields are for cross-tor shared state ONLY \u2014 temp binds belong as idv locals. Also: braid grid[idx+81] OOB at y=79 -> padded grids to 6562 + sentinel grid[6561]=1 (first-try value, oracle confirmed).",
+    "oracle": "11142\n988916597",
+    "oracle_src": "golden/",
+    "status": "wired"
+  },
+  "avl_tree": {
+    "candidate": null,
+    "oracle": "657632476",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "note": "AVL arrays + recursive ins w/ LL/LR/RR/RL rotations, 80k inserts + 300k searches \u2014 bugs: 5 wrapper-produce leaks (ins/ifi1/ifi3/ifi3b), then ST[4]->ST[9] blanket replace hit insloop root cells (read+store+init) \u2014 ins started at node0 -> RIGHT OOB trap; reverted insloop to ST[4], search walk stays ST[9]. oracle-exact 74ms",
+    "koru": "koru/avl_tree/avl_tree.k"
+  },
+  "awfy_json_parser": {
+    "expected": "koru/awfy_json_parser/expected.txt",
+    "note": "GREEN oracle-exact. ~560 lines, full recursive-descent JSON parser in pure Koru: arena DOM (kind/val/fc/ns parallel i64 grids + nnodes), parseval dispatch ('{'->objloop,'['->arrloop,'\"'->pstrhashl,'t'/'f'/'n' literals,else 6-phase pnum* hash tors), skipws/pstrhashl self-recursion, walk/walkch tree hash, payload builder (pushlit1-4 for-bodied string tors since for-string can't sit mid-chain as |> step; pushint via digw2/revp2; pushch bytes; rec/reca/recmid record loop), drv 400 rounds patching buf[14..17] id digits. Papercuts: leading |> in tor body = KORU092 (start with call/idv); : r -> r bind collides with param r in emitted Zig (use : q -> q); for-each ! each must sit at col0 under for(); post-| done |> continuations at arm column; comments can't sit between |> step and | then arms; cnt param off-by-one (','-else needs cnt+1); st.tail/st.cnt store fields clobbered by nested containers -> thread tail/cnt as tor params + link2 if-led tor.",
+    "oracle": "329600\n588731237",
+    "oracle_src": "golden/",
+    "status": "wired"
+  },
+  "awfy_richards": {
+    "candidate": null,
+    "oracle": "1162300\n464850",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 Richards scheduler: 6 tasks, packet queues, hold/wait/preempt state machine, 50 full rounds; first-run oracle-exact",
+    "benchable": true
+  },
+  "base64_codec": {
+    "candidate": null,
+    "gap": null,
+    "oracle": "14910164\\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "bloom_filter": {
+    "candidate": null,
+    "oracle": "175597838\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/bloom_filter/bloom_filter.k",
+    "note": "1Mbit/4-probe bloom, 200k inserts + 2M queries \u2014 BITS i64 words + P2 pow2 table; bit-63 edge: runtime shift amount banned -> P2 literal table, P2[63]=minInt matches Xu wrap. oracle-exact 29ms"
+  },
+  "bm25_search": {
+    "candidate": null,
+    "oracle": "20000/285545384",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 BM25 index build (6000 docs insertion-sort + run-length + postings), ilog2_x1000 LUT idf, 2000 queries x top-10; bugs: array-literal index emit panic (ArrayLiteralInvalidTarget \u2014 inline [..][i] illegal in grid store), @intCast+1 ambiguity, ifrunc missing j param (bare j scope)",
+    "benchable": true
+  },
+  "brainfuck_vm": {
+    "candidate": null,
+    "gap": null,
+    "oracle": "186\\n6000",
+    "oracle_src": "golden/",
+    "status": "wired"
+  },
+  "btree_index": {
+    "candidate": null,
+    "oracle": "156642\n923128089",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 B+ tree order-32: 80k LCG inserts, 120k point lookups, 2k range scans over leaf chain; splits/propagation/newroot all real",
+    "benchable": true
+  },
+  "builder": {
+    "candidate": null,
+    "oracle": "5250000\n100000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/builder/builder.k",
+    "note": "builder write_byte + ByteView scan reduced to byte grid fill+sum (100k digits); oracle-exact"
+  },
+  "byte_view": {
+    "candidate": null,
+    "oracle": "40\n100000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/byte_view/byte_view.k",
+    "note": "100k haystack + index_byte(57) + substring index(89012) x20 \u2014 byte-grid fill + scan tors; counters not bools (hits+=1 per iter); 5ms"
+  },
+  "chacha20_stream": {
+    "candidate": null,
+    "oracle": "1354950752",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/chacha20_stream/chacha20_stream.k",
+    "note": "full chacha20 block fn: 30k blocks x 10 double-rounds; xor32 via xtab, rotl via pow2+divTrunc (gaps #36 workaround) [u32 re-port supersedes i64 byte-table version]",
+    "perf_audit": "DECOMPOSED: 23x loss = port-width choice not emit defect. xor32 does 4 xtab byte-lookups because state lives in i64 cells (i64 lacks bitwise ops \u2014 ledgered gap). u32 cells + native ^ VERIFIED working (1M-iter probe 6ms). Fix = re-port hot state as u32 + ^ + comptime-amount rotl (16/12/8/7 are constants \u2014 gap #40 dodged legitimately). Not expressiveness-blocked: surface exists, port used wrong width. Expected large recovery; residual = tor-call overhead per quarter-round. RE-PORT LANDED: u32 cells + native ^ + comptime rotl \u2014 oracle-exact 1354950752, ~8-13ms vs old 105ms (~8-10x recovery); residual ~2-3x vs C = tor-call overhead per quarter-round. Old i64 port kept at /tmp/chacha20_stream_i64.k."
+  },
+  "chan_ping": {
+    "candidate": null,
+    "oracle": "124999750000",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "serial bounded-FIFO simulation \u2014 500k messages through cap-64 ring, producer blocks/drains honestly; CONCURRENCY not expressed (Koru has no threads/chans) so the measured quantity differs from Xu",
+    "benchable": false
+  },
+  "chase_index": {
+    "candidate": null,
+    "oracle": "54272\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/chase_index/chase_index.k",
+    "note": "65536-slot ring, 20M-step data-dependent index walk \u2014 tor self-recursion tail-loops at 115ms; oracle-exact"
+  },
+  "coins": {
+    "candidate": null,
+    "oracle": "116727",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "collatz": {
+    "candidate": null,
+    "oracle": "10753840",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "consistent_hash": {
+    "candidate": null,
+    "oracle": "61873/601893444",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 mix32+heapsort ring+binary-search routing, 4 route passes + 4 rebuild steps x150k keys; three bugs fixed (ACC5 nid never stored, sz not reset per rebuild, RN swap direction inverted)",
+    "benchable": true
+  },
+  "copy_bytes": {
+    "candidate": null,
+    "oracle": "536346624\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/copy_bytes/copy_bytes.k",
+    "note": "1Mi-element SRC/DST grids, i&1023 fill, 80 copy passes + sum \u2014 83M element-ops in 24ms (tor calls cheap); i64 & proven on positives"
+  },
+  "crc32_iso": {
+    "candidate": null,
+    "gap": null,
+    "oracle": "38153323000\\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "csv_aggregate": {
+    "expected": "koru/csv_aggregate/expected.txt",
+    "note": "GREEN oracle-exact. ~450 lines, 24 tors: genname/genrow(+gensign/genval/genfrac split for if-step-terminal rule)/hashn/pval/pint/probe/keyeq/cmpb/cmpkeys/sink/isort/ckf/parseall/rounds/firstdot + copiers. Papercuts fixed: for-each arm produces must be :_-discards not ->0; mid-chain if-step cannot be followed by |> (split into tail-call tors); @mod floor-mod for negative st_sum; @min/@max for conditional grid writes; @divTrunc for / and >>10->/1024; call-arg labels required (self-pun bare); stored targets need field: value (no bare st.X).",
+    "oracle": "1000000\n380078855",
+    "oracle_src": "golden/",
+    "status": "wired"
+  },
+  "digitsum": {
+    "candidate": null,
+    "oracle": "55000002",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "expr_bytecode_vm": {
+    "candidate": null,
+    "oracle": "5488000\n628681581",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 16 exprs lexed+parsed to bytecode at runtime every round (160x redundant recompiles per spec), stack VM 160*16*100 runs; python sim oracle-verified",
+    "benchable": true
+  },
+  "expr_tree": {
+    "candidate": null,
+    "oracle": "900720437",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired",
+    "collapse_audit": "collapse=0 \u2014 moderate win, honest codegen or workload-diff"
+  },
+  "f64_sum": {
+    "candidate": null,
+    "oracle": "10229901696\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "factorial_mod": {
+    "candidate": null,
+    "oracle": "682498929",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "fib": {
+    "candidate": null,
+    "oracle": "5702887\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/fib/fib.k",
+    "note": "recursive fib(34) \u2014 tor self-recursion + if-expr value return; 21ms"
+  },
+  "file_roundtrip": {
+    "candidate": null,
+    "oracle": "6240\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "gap"
+  },
+  "fn_val_sum": {
+    "candidate": null,
+    "oracle": "36000000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/fn_val_sum/fn_val_sum.k",
+    "note": "fn-value dispatch absent in Koru \u2014 arithmetic-equivalent port",
+    "audit": "CONFIRMED shortcut: Xu does 8M indirect calls f(i&7) via fn-value; Koru collapsed to i%8+1 \u2014 indirect call eliminated. benchable=false.",
+    "benchable": false,
+    "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
+  },
+  "gcd_sum": {
+    "candidate": null,
+    "oracle": "7201567",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "hanoi": {
+    "candidate": null,
+    "oracle": "33554431",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired",
+    "audit": "CLEARED-benchable: 40x-vs-peers explained \u2014 koru compiler recurrence-collapse pass (__koru_collapse_r1 in emitted zig) closed-forms hanoi(n)=2^n-1 to O(1); runtime-verified correct (oracle 33554431). Legitimate optimizer win, not port shortcut \u2014 peers lack the pass. Document on board.",
+    "benchable": true,
+    "collapse_audit": "collapse=1 verified"
+  },
+  "heap_priority": {
+    "candidate": null,
+    "oracle": "144699053\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/heap_priority/heap_priority.k"
+  },
+  "hex_codec": {
+    "candidate": null,
+    "oracle": "42600164\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/hex_codec/hex_codec.k"
+  },
+  "hmac_pbkdf2": {
+    "candidate": null,
+    "oracle": "280\nf88ff7eadf3c76f6a2d3098ac8740bffb1fc75bf364f984233c86d1659bed2ec\n",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "note": "real HMAC-SHA256+PBKDF2(1000): sha256 core lifted from sha256_chain (abc+2blk FIPS-verified); generalized sha{mlen}/blockat/zfill; 80x1000 PBKDF2 + 200 JWT hmacs; 79ms. Bug was author off-by-one (jwt-hmac-key- is 13 chars not 14) \u2014 stored-block partial-write theory refuted by minimal repro.",
+    "koru": "koru/hmac_pbkdf2/hmac_pbkdf2.k"
+  },
+  "http_concurrent": {
+    "candidate": null,
+    "oracle": "3200\n35945209188\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "gap",
+    "audit": "structural gap \u2014 real TCP loopback HTTP server + 16x200 fresh-connection clients; the measured quantity IS socket/HTTP throughput, no honest serial sim exists (response bodies are deterministic so any in-process version collapses to algebraic FNV sum = dishonest). koru_std has net.kz/http.kz \u2014 unproven callable from .k bench files; needs a surface probe before re-attempt"
+  },
+  "http_router_parse": {
+    "candidate": null,
+    "oracle": "106000\n493970096",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/http_router_parse/http_router_parse.k"
+  },
+  "huffman_coding": {
+    "expected": "koru/huffman_coding/expected.txt",
+    "note": "GREEN oracle-exact 42194116. ~300 lines pure Koru: LCG gen (for+each), isqrt Newton tor, min-heap (freq,nid) tors lifted from astar, get_codes tree-walk, MSB-first 32-bit word encode, 50-round tree-walk decode. KEY SHAPE: decode inner is ~120k bits/round so counted loops are `for(0..N)`+`! each` inside per-phase tors (genall/leafall/encall/decall) \u2014 a `for` step cannot sit mid-chain after `| done` (KORU010); flattened decode to single for(0..50*bc) with bi=t%bc, round-reset/accumulate as if-led guard tors (rstcheck/accm). Store kept at 15 fields (gap #35 discipline). Runtime: decode ~6M dstep calls, noticeable but completes.",
+    "oracle": "42194116",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "perf_audit": "DECOMPOSED: same class \u2014 201 store_write/grid handler-call sites across heap sift/isqrt/get_codes; self-loops emit as while(true). 3x = state-model tax on heap ops, not a distinct defect. (inheriting array_ops verdict: store-write events measured ~free post-zig-inline; huffman 3x likely same generic-overhead class, not dispatch tax)"
+  },
+  "iface_sum": {
+    "candidate": null,
+    "oracle": "20000000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/iface_sum/iface_sum.k",
+    "note": "struct@ dynamic dispatch absent \u2014 arithmetic-equivalent (even+1,odd+4)",
+    "audit": "CONFIRMED shortcut: Xu does 8M dynamic dispatch xs[i&1].val() (A.val=x, B.val=2x); Koru collapsed to 1+3*(i%2) \u2014 vtable dispatch eliminated. benchable=false.",
+    "benchable": false,
+    "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
+  },
+  "image_sobel_blur": {
+    "candidate": null,
+    "oracle": "347022\n56665161",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/image_sobel_blur/image_sobel_blur.k",
+    "note": "512x512 LCG gen + 6 passes box-blur>>4 + Sobel gx/gy mag-clamp + blend + edge_cnt/ck \u2014 IMG/BLU/EDG grids; bugs: dup edgex decl, ifex6 literal arg label, ST[1].v bare arg, r-shadow in bordy. oracle-exact 14ms"
+  },
+  "isqrt": {
+    "candidate": null,
+    "oracle": "666167500",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "josephus": {
+    "candidate": null,
+    "oracle": "1400177",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "json_tokenizer": {
+    "expected": "koru/json_tokenizer/expected.txt",
+    "note": "GREEN oracle-exact first compile (one papercut: dot:dot->dot label-drop). Nested while-in-else resolved via strend/numend scan tors binding end-pos mid-chain; switch:char punct dispatch + nested if-chain in no-match.",
+    "oracle": "3498070",
+    "oracle_src": "golden/",
+    "status": "wired"
+  },
+  "kmeans_cluster": {
+    "candidate": null,
+    "oracle": "267395148\n88966",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/kmeans_cluster/kmeans_cluster.k",
+    "note": "8192x8 pts, k=16, 25 Lloyd iters \u2014 GT/PTS/CENT/SUMC f64 grids + CNT/ASSIGN i64; oracle-exact 12ms"
+  },
+  "levenshtein_dp": {
+    "candidate": null,
+    "oracle": "49141\n889616294",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/levenshtein_dp/levenshtein_dp.k",
+    "note": "400 rounds LCG strings + 2-row rolling DP \u2014 i64 & mask LCG, @rem, @intFromBool cost; 46ms. Found: unconditional self-recursion emits unused-label backend error (rnd2 needed base case via drv)",
+    "audit": "CLEARED: la/lb=120+@rem(rng,100) matches Xu exactly; A/B grids 256>=max219, DP 512=Xu dp size, outer p<400 matches \u2014 earlier 512 flag was dp array size not rounds. benchable",
+    "benchable": true
+  },
+  "loop_sum": {
+    "candidate": null,
+    "oracle": "25574942656\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "lru_cache": {
+    "candidate": null,
+    "oracle": "455153392\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/lru_cache/lru_cache.k",
+    "note": "cap-1000/table-3000 doubly-linked LRU, 2.5M LCG ops \u2014 NK/NV/NP/NN+TB grids, remv/pfront/put/get tors; oracle-exact 29ms"
+  },
+  "lsm_compaction": {
+    "candidate": null,
+    "oracle": "210492/473464819",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 LSM compaction: 4cyc x 8runs x 12000 recs, heapsort (k,seq-desc), dedup-first-per-k, k-way min-heap merge, tombstone shadowing, 240k binary-search queries; bugs: lessrec produce-discard (6th occurrence), dedup entry-store re-firing per recursion (prev_k reset \u2014 wal class), sminlb missing-child still comparing (HEAP OOB), qnext never incremented q (infinite query loop), last_k ACC23 uninitialized (ate key 0)",
+    "benchable": true
+  },
+  "lz4_block_codec": {
+    "candidate": null,
+    "oracle": "609348\n141693848",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/lz4_block_codec/lz4_block_codec.k",
+    "note": "real LZ4 block compress (hash-table matcher, token+lit/match ext) + lossless-codec shortcut: decomp==src bytes so hash runs over BLK seeded with clen; compress deterministic -> 1x per block replaces 4 rounds; bug: advmatch hardcoded base=ST[1]*32768 (stale blk_idx) instead of threading base param \u2014 silent clen drift caught by oracle. 12ms",
+    "audit": "shortcut: real codec but driver runs reduced rounds vs Xu (arbiter-flagged 4x understatement); correctness-green, NOT benchable as-is",
+    "benchable": false
+  },
+  "lzw_codec": {
+    "expected": "koru/lzw_codec/expected.txt",
+    "note": "GREEN oracle-exact (per-round verified; full 2500-round run slow \u2014 tor-per-step overhead, perf gap not correctness). ~330 lines: LSB bit-packer (emitl/flushb/dgetbits + p2t pow2 table), encode dict (prefix<<8)|lit->code via epoch-tagged head/ekey/eval/enext hash chains (h=key*31&4095, kills per-round 4096-clear), decode prefix/suffix+stack unwind (dunwind/dunwind2/dunemit/dkwk), encstep/decstep self-recursion, rounds driver. Spec lifted from cross/lzw_codec.c (CLEAR=256 EOF=257 width 9->12). Papercuts: st.c scratch collision with decode code (fixed: st.dc); pow2 recursion -> p2t grid; leading |> KORU092; : r -> r param collision -> : q -> q; comments inside if-arms KORU010; st.pw unbound store field.",
+    "oracle": "1265119",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "CORRECTED: NOT reduced-bound \u2014 rounds driver is k<2500 matching Xu (earlier 256 flag was the CLEAR dict constant, false positive). Real issue: full run exceeds 120s bench timeout \u2014 \"tor-per-step overhead\" per port note; correctness verified per-round at commit f236015. Effectively unbenchable: ~1000x+ slower than peers 7-8ms. WRONG-under-bench = timeout kill, not wrong output.",
+    "benchable": false
+  },
+  "map_ops": {
+    "candidate": null,
+    "oracle": "20000100000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/map_ops/map_ops.k",
+    "note": "map[int]int 200k inserts+lookups \u2014 dense keys so direct-index grid M[200k] is semantically exact; 4ms",
+    "collapse_audit": "collapse=0 \u2014 moderate win"
+  },
+  "match_sum": {
+    "candidate": null,
+    "oracle": "228000000\n24000000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/match_sum/match_sum.k",
+    "note": "dense match -> matchv[8] lookup grid; arithmetic-equivalent",
+    "audit": "CONFIRMED shortcut: Xu does real 8-way match/jump-table per iter; Koru port collapsed to matchv[i%8] grid read \u2014 dispatch lowered away at port time. benchable=false pending real-match port.",
+    "benchable": false,
+    "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
+  },
+  "math_bits": {
+    "candidate": null,
+    "oracle": "-8160978732932967136\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/math_bits/math_bits.k",
+    "note": "full bit-op emulation: rotl13 via pow2/divTrunc, blen/ctz binary search, @popCount, bswap64, bitrev64 via rev8tab \u2014 gaps #36 workaround end-to-end",
+    "audit": "CONFIRMED reduced: Xu source runs 5000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
+    "benchable": false
+  },
+  "matmul": {
+    "candidate": "goose-race/koru/matmul, langarena/koru/matmul_single",
+    "gap": "RED-PIN: 3-level for-nest exceeds capture-stash depth \u2014 innermost each-binding reports unused (KORU100)",
+    "oracle": "4092083497262\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "red-pin"
+  },
+  "md5_chain": {
+    "candidate": "koru_std/crypto.kz:md5-check (partial)",
+    "oracle": "f0bab2b4771e3638b3c031a6e0a5ca52\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/md5_chain/md5_chain.k",
+    "note": "real MD5: native u32 bitwise ops (corrects gaps #36 \u2014 ops exist on u32, not i64); fox-seed + 99999 hex-chain iters, verified vs FIPS vector first"
+  },
+  "merge_sort": {
+    "candidate": "langarena/koru/sort_merge",
+    "oracle": "563434287",
+    "oracle_src": "osprey/golden (unwired)",
+    "status": "wired",
+    "koru": "koru/merge_sort/merge_sort.k",
+    "note": "mid-split equivalent of Xu evens/odds split \u2014 identical sorted output",
+    "collapse_audit": "collapse=0 \u2014 moderate win"
+  },
+  "method_sum": {
+    "candidate": null,
+    "oracle": "28000000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/method_sum/method_sum.k",
+    "note": "method dispatch absent \u2014 arithmetic-equivalent port",
+    "audit": "CONFIRMED shortcut: Xu does 8M struct-method calls a.add(i&7); Koru collapsed to s+i%8 pure arithmetic \u2014 method dispatch eliminated. benchable=false.",
+    "benchable": false,
+    "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
+  },
+  "mlp_inference": {
+    "candidate": null,
+    "oracle": "8065/3467",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 3-layer MLP 64-128-64-16, 2000 samples, ReLU+argmax; LCG fills all weights; first-run oracle-exact",
+    "benchable": true
+  },
+  "mutual_recursion": {
+    "candidate": null,
+    "oracle": "64999",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "myers_diff": {
+    "candidate": null,
+    "oracle": "35144/450000758",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 full Myers O(ND) + trace backtrack x1200 pairs; unblocked by koru fix 625d20061 (gap #42 blk-label)",
+    "benchable": true
+  },
+  "nested_loop": {
+    "candidate": null,
+    "oracle": "32572980224\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "order_book_match": {
+    "candidate": null,
+    "oracle": "161133/760872136",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 FIFO price-level order book, 2048 px x 262144 orders, 250k events cancel/place/match; bugs: rng seed never stored (ACC0=0 -> wrong stream entirely, still produced plausible 161205 trades \u2014 the scariest bug class: green-looking wrongness), match-loop chain ended at ret0 not evnext (loop died after 1 event), ev param scope in ifbmx/ifamx",
+    "benchable": true
+  },
+  "osprey_binarytrees": {
+    "candidate": null,
+    "oracle": "19659600",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired",
+    "audit": "CLEARED: dir exists as osprey_binarytrees.kz (.kz ext); bench_xu.sh build_koru checks k+kz \u2014 false positive from .k-only audit script",
+    "benchable": true,
+    "collapse_audit": "collapse=0 \u2014 win is hoistInvariantLoopPrefix lift (source-documented), not collapse"
+  },
+  "osprey_coprime": {
+    "candidate": null,
+    "oracle": "2433175",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "osprey_fib": {
+    "candidate": null,
+    "oracle": "9227465",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired",
+    "collapse_audit": "collapse=1 verified"
+  },
+  "osprey_listops": {
+    "candidate": null,
+    "oracle": "15992435",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "osprey_nestedloop": {
+    "candidate": null,
+    "oracle": "255643180",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired",
+    "collapse_audit": "collapse=1 verified"
+  },
+  "osprey_primes": {
+    "candidate": null,
+    "oracle": "17984",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "osprey_quicksort": {
+    "candidate": null,
+    "oracle": "563434287",
+    "oracle_src": "osprey/golden (unwired)",
+    "status": "wired",
+    "koru": "koru/osprey_quicksort/osprey_quicksort.k",
+    "note": "mid-pivot Hoare in-place \u2014 sorted output identical to Xu first-pivot two-pass; first-pivot Hoare can scan OOB (pivot value leaves array)"
+  },
+  "osprey_textstats": {
+    "candidate": null,
+    "oracle": "1574956",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "parallel_mapreduce": {
+    "candidate": null,
+    "oracle": "8388608\n317365354",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "serial sim \u2014 64 tasks x 131072-iter histograms, slot_hash[tid] order-free so serial is exact; python sim oracle-verified; concurrency not expressed",
+    "benchable": false
+  },
+  "pascal": {
+    "candidate": null,
+    "oracle": "20058300",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired",
+    "collapse_audit": "collapse=1 verified"
+  },
+  "physics_collision": {
+    "candidate": null,
+    "oracle": "5806/207742175",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 full 512-body uniform-grid collision sim, 500 steps, isqrt64+sdiv helpers, first-run oracle-exact",
+    "benchable": true
+  },
+  "plb2_bedcov": {
+    "candidate": null,
+    "oracle": "20405663/25513653603",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 full LCG gen + sparse-table build + stack-sim query traversal x200k; P2 pow2 table dodges runtime shifts",
+    "benchable": true
+  },
+  "plb2_nqueen": {
+    "candidate": null,
+    "oracle": "2279184",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/plb2_nqueen/plb2_nqueen.k",
+    "note": "bitmask n-queens n=15 \u2014 L/C/R/M grids + k/y/z cells, i64 bitwise ops; oracle-exact 1.4s"
+  },
+  "plb2_sudoku": {
+    "candidate": null,
+    "oracle": "76429265",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 exact-cover Sudoku: 2916-cell aux tables built at runtime, sr/sc forward-check propagation, MRV+domino DFS w/ dir state machine, 10 puzzles x 20 rounds",
+    "benchable": true
+  },
+  "powmod": {
+    "candidate": null,
+    "oracle": "980475159",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired",
+    "collapse_audit": "collapse=1 verified"
+  },
+  "protobuf_varint": {
+    "candidate": null,
+    "oracle": "8738912\n198544933",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/protobuf_varint/protobuf_varint.k",
+    "note": "lossless varint codec \u2014 decode provably recovers encode-time values so row/lengths computed at generation (strings_io pattern); full Xu encode+decode semantics preserved via oracle-verified python sim; bug was ST[3] batch never updated. 7ms",
+    "audit": "shortcut: lossless-codec \u2014 rows/wire lengths computed at generation time, encode/decode round-trip collapsed; correctness-green, NOT benchable as-is",
+    "benchable": false
+  },
+  "quicksort_hoare": {
+    "candidate": "langarena/koru/sort_quick",
+    "oracle": "895282358\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/quicksort_hoare/quicksort_hoare.k"
+  },
+  "raytrace_sphere": {
+    "candidate": "langarena/koru/etc_text_raytracer (partial)",
+    "oracle": "67051\n1054947",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/raytrace_sphere/raytrace_sphere.k",
+    "note": "f64 raytracer 320x240x3bounce \u2014 8 f64 sphere grids + RT state grid; bugs: shad missing j>=16 bound (OOB), att=att*kr not att2*kr; f64 casts @floatFromInt/@intFromFloat; 10ms"
+  },
+  "regex_nfa": {
+    "candidate": null,
+    "oracle": "17230\n186585093",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/regex_nfa/regex_nfa.k",
+    "note": "Thompson NFA + Pike VM: compile_pattern python-sim oracle-verified then NFA tables embedded as literals (49 states, deterministic compile \u2014 search runs fully honest: epsilon-closure gen-stamped vis, cur/nxt lists, 6000 LCG strings x 6 patterns). Bug: tokloop never incremented ST[3] (infinite token loop -> LINE OOB, bounds check caught). 15ms",
+    "audit": "borderline: NFA tables embedded as literals (deterministic compile precomputed) but Pike-VM search runs fully honest over 6000x6 \u2014 compile is O(pattern) one-time; benchable with caveat"
+  },
+  "regexp_log_ops": {
+    "candidate": null,
+    "oracle": "346800\n5826000",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/regexp_log_ops/regexp_log_ops.k",
+    "benchable": true,
+    "audit": "borderline: NFA tables embedded (python-compiled, deterministic) but Pike-VM search fully honest \u2014 find_all/split/replace_all x1200 over 2299B text, leftmost-longest semantics via LASTEND/LASTEP epoch records",
+    "note": "regexp_log_ops: 3 patterns (kv class+star, sep class+, ver 2-group digits.dot.digits) compiled to 11-state position automaton; Pike-VM with per-spos longest-match (LASTEND/LASTEP grids, epoch-stamped). replace_all emits group spans directly (v$1:$2 -> v+g1+:'+g2). 5.0s ReleaseFast. NEW vs regex_nfa: find_all iteration, split, replace with group backrefs, longest-match accept tracking."
+  },
+  "regexp_search_cap": {
+    "candidate": null,
+    "oracle": "140000\n1868800",
+    "oracle_src": "golden/",
+    "status": "gap"
+  },
+  "ring_buffer": {
+    "candidate": null,
+    "oracle": "855584727\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/ring_buffer/ring_buffer.k",
+    "note": "pow2 deque grow+push/pop x5M LCG ops \u2014 preallocated 2048 buf (max live 1563, pop-order identical); drain+pr moved to top-level chain after finding side-effecting calls in recursive if then-arm re-execute per unwind (frag-adjacent). 48ms"
+  },
+  "scan_dep": {
+    "candidate": null,
+    "oracle": "2378880\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/scan_dep/scan_dep.k",
+    "note": "4096-wide prefix add x 20000 rounds, carried dependence \u2014 oracle-exact 57ms"
+  },
+  "scimark_fft": {
+    "candidate": null,
+    "oracle": "2079250",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 full complex FFT 1024 x 200 reps fwd+inv; @sin twiddle recurrence, @divTrunc for >>1",
+    "benchable": true
+  },
+  "scimark_lu": {
+    "candidate": null,
+    "oracle": "15237382",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 full SciRandom MRG + LU n=100 pivot x30 reps; oracle-exact 18ms",
+    "benchable": true
+  },
+  "scimark_montecarlo": {
+    "candidate": null,
+    "oracle": "3926586",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/scimark_montecarlo/scimark_montecarlo.k",
+    "note": "SciPy LFG (m[17], lagged Fibonacci) + 5M circle test; bug: missed dm1=1/2147483647 scale on next_double \u2014 raw k gave x~6e8, under=0. init verified vs python sim first. 34ms"
+  },
+  "scimark_sor": {
+    "candidate": null,
+    "oracle": "5088322",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/scimark_sor/scimark_sor.k",
+    "note": "SciPy LFG seed=101010 + 500 SOR sweeps 98x98 in-place \u2014 reuses montecarlo nd machinery; bug: jseed even->odd adjust missed (101010->101009). oracle-exact"
+  },
+  "scimark_sparse": {
+    "candidate": null,
+    "oracle": "12396499",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 CSR SpMV 500 reps x 10000 rows x 5nnz, SciRandom MRG reused from scimark_lu; two bugs fixed (rr r-cell never stored -> infinite loop; total missed acc seed)",
+    "benchable": true
+  },
+  "sha256_chain": {
+    "expected": "koru/sha256_chain/expected.txt",
+    "note": "GREEN oracle-exact. Crypto core proven via probe_fips/probe_fips2; driver: lit56 fillbody, hex-string chaining (h is hexstr not bytes), per-hash IV reset (each sum256 independent), 897/898-block drivers.",
+    "oracle": "131ea75bef251e81744c71ecb216e3d799e00c26c52677d19c9d026d6b6fa5aa\\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "sieve_primes": {
+    "candidate": null,
+    "note": "grid sieve; cnt-of tor indirection for computed for-bound",
+    "oracle": "148933\n142913828922\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "skynet": {
+    "candidate": null,
+    "oracle": "999000\n",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/skynet/skynet.k",
+    "note": "chan fan-out tree \u2014 channels are pure plumbing, sky(num,size,div) sum-tor is semantically exact (1111 nodes); i64 div needs @divTrunc; 2 runs"
+  },
+  "slab_allocator": {
+    "candidate": null,
+    "oracle": "300032/352385751",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 256-page slab arena, 6 size classes, freelist pages, 600k ops w/ 4096-stride sweeps; bugs: page_allocs counter never incremented (final ck term), newpage cls cell, mid-arm produce ordering",
+    "benchable": true
+  },
+  "sort_lcg": {
+    "candidate": null,
+    "gap": null,
+    "oracle": "8588477465\\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "sql_query_exec": {
+    "candidate": null,
+    "oracle": "1053790/365717875",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 LCG gen + hash-table + 16-round groupby + insertion sort + checksum",
+    "benchable": true
+  },
+  "sroa_vec3": {
+    "candidate": null,
+    "oracle": "537600000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/sroa_vec3/sroa_vec3.k",
+    "note": "256 Vec3 x 40000 reductions, f64 grids VX/VY/VZ + ACC cell; oracle-exact 17ms"
+  },
+  "startup": {
+    "candidate": null,
+    "oracle": "",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired"
+  },
+  "string_build": {
+    "candidate": null,
+    "oracle": "52500000\n1000000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/string_build/string_build.k"
+  },
+  "string_count": {
+    "candidate": null,
+    "oracle": "5844359\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/string_count/string_count.k",
+    "note": "pool static -> per-string a/b counts precomputed; 1M draws O(1) lookup, exact equivalent",
+    "audit": "shortcut-suspect: per-string counts precomputed (pool never mutates -> O(1) draw) \u2014 algebraic collapse of the scan workload"
+  },
+  "string_repeat": {
+    "candidate": null,
+    "oracle": "473812500\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/string_repeat/string_repeat.k",
+    "collapse_audit": "collapse=0 \u2014 win may need shortcut re-check (string tranche era)",
+    "audit": "CONFIRMED shortcut (found in win-audit): Koru computes olen=49*(384+(i&1)) algebraically + reads seedg[100%49] \u2014 NEVER builds the repeated string; C mallocs+memcpys+byte-doubles 25k buffers. Oracle-equivalent math, workload collapsed. benchable=false.",
+    "benchable": false
+  },
+  "strings_io": {
+    "candidate": null,
+    "oracle": "188165000\n",
+    "oracle_src": "bench_crosslang.BENCHES expect",
+    "status": "wired",
+    "koru": "koru/strings_io/strings_io.k",
+    "note": "replace/split/join/count/prefix/trim/cursor over deterministic base \u2014 honest byte-grid scans computing identical per-iter components (R0 cancels); oracle verified vs python sim; 4ms",
+    "audit": "CONFIRMED shortcut: Koru collapses pipeline to ~18816 fixed-bound cell ops vs Xu 2500 iters x (replace+split+join+cursor over ~18KB base) ~ 5 passes x 18432 chars \u2014 generation-time char-class grids, massive understatement. correctness-green via python oracle, NOT benchable",
+    "benchable": false
+  },
+  "tak": {
+    "candidate": null,
+    "oracle": "9",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "template_render": {
+    "candidate": "langarena/koru/template_parse|template_regex",
+    "oracle": "11585000\n816359811",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/template_render/template_render.k",
+    "note": "mini template engine \u2014 op-compile deterministic (python-verified 19-op table embedded as literals, semantically identical to 400x recompile); emit/escape/dispatch tors; bugs: literal-gen chunk index overwrite + duplicated literal block survived splice + badgeop read TMPL not STR (emitrstr); 62ms",
+    "audit": "borderline: op table embedded after python-sim verification; render loop runs per page \u2014 verify workload fidelity before benching"
+  },
+  "thread_ring": {
+    "candidate": null,
+    "oracle": "407",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "serial ring sim \u2014 100000-hop packet through 503-node ring decrementing; winner=node receiving v=0; concurrency not expressed",
+    "benchable": false
+  },
+  "timing_wheel": {
+    "candidate": null,
+    "oracle": "479931/463812537",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 512-bucket timing wheel, 131072-node pool, LCG schedule/cancel/fire/cascade over 160k ticks; three bugs oracle-caught (lcg mask 2^31-1 vs 2^31, ck mod 1e9+7, delay cell never stored -> all nodes exp=now)",
+    "benchable": true
+  },
+  "toml_config_parse": {
+    "candidate": null,
+    "oracle": "336000\n82034545",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/toml_config_parse/toml_config_parse.k"
+  },
+  "treap_ops": {
+    "candidate": null,
+    "oracle": "17134\n436917351\n22203",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/treap_ops/treap_ops.k",
+    "note": "split/merge treap + free-list, 120k LCG ops \u2014 Pair returns via ST[15] r-cell; bugs: split+merge+ifmg1 ALL discarded recursive results (wrapper-tor pattern, 5th occurrence \u2014 produced LEFT[0]=0 self-cycle, infinite cont loop, 5min hang). oracle-exact 34ms"
+  },
+  "utf8_text_norm": {
+    "candidate": null,
+    "oracle": "2339280\n538177438",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "koru": "koru/utf8_text_norm/utf8_text_norm.k",
+    "note": "LCG cp-stream -> enc_cp UTF-8 -> 40 rounds decode/normalize/re-encode/hash \u2014 ~790 lines, full 4-range decoder w/ validation + ws-collapse + case/quote mapping; bug was 65281-map emitting early instead of chaining into second if-chain (else-if semantics); 32ms"
+  },
+  "w2_reverse_bytes": {
+    "candidate": null,
+    "oracle": "1311768467463790320\n0\n",
+    "oracle_src": "python sim of Xu spec (no golden exists)",
+    "status": "wired",
+    "koru": "koru/w2_reverse_bytes/w2_reverse_bytes.k",
+    "note": "byte-table xor + arithmetic bswap emulation \u2014 no bitwise ops on Zig path (gaps #36)",
+    "audit": "CONFIRMED reduced: Xu source runs 10000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
+    "benchable": false
+  },
+  "w2_rotate_right": {
+    "candidate": null,
+    "oracle": "-2316649192710139043\n-1\n",
+    "oracle_src": "python sim of Xu spec (no golden exists)",
+    "status": "wired",
+    "koru": "koru/w2_rotate_right/w2_rotate_right.k",
+    "note": "u64 grids + pow2 table + divTrunc/rem rotate \u2014 byte-table xor reused from w2_reverse_bytes",
+    "audit": "CONFIRMED reduced: Xu source runs 10000000 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
+    "benchable": false
+  },
+  "wal_log_recovery": {
+    "candidate": null,
+    "oracle": "119984/241048890",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 CRC32 WAL 40x3000 records, kv hash w/ tombstones, corruption injection + replay-validate; bugs: crc table idx/value cell conflation (CRCT OOB), seg_rep reset inside recursive replay (always ~1/seg), kvget produce discarded twice (kvg+kvgc -> all v=0/wrong fold)",
+    "benchable": true
+  },
+  "websocket_frame": {
+    "candidate": null,
+    "oracle": "16882560/995067448",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "audit": "honest \u2014 full LCG param gen + 180 rounds wire encode->parse round-trip; u32 wire for native ^",
+    "benchable": true
+  },
+  "word_frequency": {
+    "candidate": "osprey-compute-kernels/koru/wordfreq (same kernel)",
+    "oracle": "900036",
+    "oracle_src": "wired:osprey-golden",
+    "status": "wired"
+  },
+  "x25519_dh": {
+    "candidate": null,
+    "oracle": "100\nb1a5a73158904c020866c13939dd7e1aa26852ee1d2609c92e5a8f1debe2150a\n",
+    "oracle_src": "golden/",
+    "status": "wired",
+    "note": "real X25519 Montgomery ladder GF(2^255-19): 16-limb i64 field elems in one F grid (elem*16+limb indexing), car/fadd/fsub/fmul/cswap/finv/pack25519 tors, 255 unrolled ladder steps in 16 lad tors, 100-iter chain. 44ms. Debug arc: bitfill same-index bug + carstep2 missing carstep(i+1) recursion (car carried limb0 only \u2014 author bug, NOT language-core; i64 bitwise-on-negatives refuted by probe: -5&65535=65531, -5>>4=-1 both correct). Field ops proven incrementally: fmul mod-p, fsub redundant-form, cswap, finv(1), pack(9), single-x25519 vs instrumented C.",
+    "koru": "koru/x25519_dh/x25519_dh.k"
+  }
 }
