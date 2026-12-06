@@ -526,7 +526,8 @@
   "candidate": null,
   "oracle": "35144\n450000758",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "gap",
+  "note": "MID-PORT /tmp/kx_sha/myers_diff.k (~60%): grids V241/TR29200/A200/B300/OPT600/OVL600/ACC16/G16; lcg+fillab+mut(3-kind fixed: failed guards fall to substitute per Xu else)+delshift/insshift DONE. REMAINING: myers forward (mdy/mk snake \u2014 spec: v[off+k] carryover per d, k=-d..d step2, snake a[x]==b[y], trace[d*241+120+k]=x, found_d), backtrack (bd=found_d..1 prev_k via trace compare, op_type 0/1/2 fill, final match drain), cksum (sh=fd*131+type*67+val mod, ck*31+sh), pair driver hookup exists, main init missing. ORACLE 35144/450000758. PITFALL fixed: kind0/1 guard-fail must substitute not skip."
  },
  "nested_loop": {
   "candidate": null,
