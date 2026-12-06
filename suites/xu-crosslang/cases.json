@@ -648,7 +648,9 @@
   "candidate": null,
   "oracle": "76429265",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 exact-cover Sudoku: 2916-cell aux tables built at runtime, sr/sc forward-check propagation, MRV+domino DFS w/ dir state machine, 10 puzzles x 20 rounds",
+  "benchable": true
  },
  "powmod": {
   "candidate": null,
