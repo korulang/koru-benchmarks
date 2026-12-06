@@ -254,7 +254,9 @@
   "candidate": null,
   "oracle": "5488000\n628681581",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 16 exprs lexed+parsed to bytecode at runtime every round (160x redundant recompiles per spec), stack VM 160*16*100 runs; python sim oracle-verified",
+  "benchable": true
  },
  "expr_tree": {
   "candidate": null,
