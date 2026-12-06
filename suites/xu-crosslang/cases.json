@@ -715,10 +715,11 @@
     "note": "regexp_log_ops: 3 patterns (kv class+star, sep class+, ver 2-group digits.dot.digits) compiled to 11-state position automaton; Pike-VM with per-spos longest-match (LASTEND/LASTEP grids, epoch-stamped). replace_all emits group spans directly (v$1:$2 -> v+g1+:'+g2). 5.0s ReleaseFast. NEW vs regex_nfa: find_all iteration, split, replace with group backrefs, longest-match accept tracking."
   },
   "regexp_search_cap": {
-    "candidate": null,
+    "candidate": "koru/regexp_search_cap",
     "oracle": "140000\n1868800",
     "oracle_src": "golden/",
-    "status": "gap"
+    "status": "wired",
+    "notes": "Pike-VM NFA (77 states, 7 patterns) + runtime text_b builder (133KB embed exceeds KORU174); oracle-exact; ~72s ReleaseFast \u2014 honest workload, slow"
   },
   "ring_buffer": {
     "candidate": null,
