@@ -210,9 +210,11 @@
  },
  "consistent_hash": {
   "candidate": null,
-  "oracle": "61873\n601893444",
+  "oracle": "61873/601893444",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 mix32+heapsort ring+binary-search routing, 4 route passes + 4 rebuild steps x150k keys; three bugs fixed (ACC5 nid never stored, sz not reset per rebuild, RN swap direction inverted)",
+  "benchable": true
  },
  "copy_bytes": {
   "candidate": null,
