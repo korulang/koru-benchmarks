@@ -612,9 +612,11 @@
  },
  "physics_collision": {
   "candidate": null,
-  "oracle": "5806\n207742175",
+  "oracle": "5806/207742175",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 full 512-body uniform-grid collision sim, 500 steps, isqrt64+sdiv helpers, first-run oracle-exact",
+  "benchable": true
  },
  "plb2_bedcov": {
   "candidate": null,
