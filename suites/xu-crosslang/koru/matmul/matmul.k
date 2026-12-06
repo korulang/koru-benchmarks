@@ -17,27 +17,24 @@ std/grid:new(xa, size: 62500) { v: 0[i64] }
 std/grid:new(xb, size: 62500) { v: 0[i64] }
 std/grid:new(xc, size: 62500) { v: 0[i64] }
 
-capture { ci: 0[i64] }
+capture { ci: 0[i64], jv: 0[i64] }
 ! as f |> for(0..250)
     ! each i |> captured { ci: @as(i64, @intCast(i)) }
         |> for(0..250)
-            ! each j
-            |> std/grid:stored { xa[(@as(usize, @intCast(f.ci)) * 250 + @as(usize, @intCast(j)))].v: @mod(f.ci * 31 + @as(i64, @intCast(j)) * 7, 1024) }: _
-            |> std/grid:stored { xb[(@as(usize, @intCast(f.ci)) * 250 + @as(usize, @intCast(j)))].v: @mod(f.ci * 17 + @as(i64, @intCast(j)) * 13, 1024) }: _
+            ! each j |> captured { jv: @as(i64, @intCast(j)) }
+                |> std/grid:stored { xa[(@as(usize, @intCast(f.ci)) * 250 + @as(usize, @intCast(f.jv)))].v: @mod(f.ci * 31 + f.jv * 7, 1024) }: _
+                |> std/grid:stored { xb[(@as(usize, @intCast(f.ci)) * 250 + @as(usize, @intCast(f.jv)))].v: @mod(f.ci * 17 + f.jv * 13, 1024) }: _
 
-capture { ci: 0[i64], ck: 0[i64] }
-! as m |> for(0..250)
-    ! each i |> captured { ci: @as(i64, @intCast(i)) }
-        |> for(0..250)
-            ! each k |> captured { ck: @as(i64, @intCast(k)) }
-                |> for(0..250)
-                    ! each j
-                    |> std/grid:stored {
-                        xc[(@as(usize, @intCast(m.ci)) * 250 + @as(usize, @intCast(j)))].v:
-                            xc[(@as(usize, @intCast(m.ci)) * 250 + @as(usize, @intCast(j)))].v
-                            + xa[(@as(usize, @intCast(m.ci)) * 250 + @as(usize, @intCast(m.ck)))].v
-                            * xb[(@as(usize, @intCast(m.ck)) * 250 + @as(usize, @intCast(j)))].v
-                    }: _
+capture { t: 0[i64], i: 0[i64], k: 0[i64], j: 0[i64], rem: 0[i64] }
+! as f |> for(0..15625000)
+    ! each tt |> captured { t: @as(i64, @intCast(tt)), i: @divTrunc(@as(i64, @intCast(tt)), 62500), rem: @rem(@as(i64, @intCast(tt)), 62500), k: @divTrunc(@rem(@as(i64, @intCast(tt)), 62500), 250), j: @rem(@as(i64, @intCast(tt)), 250) }
+            |> std/grid:stored {
+                xc[(@as(usize, @intCast(f.i)) * 250 + @as(usize, @intCast(f.j)))].v:
+                    xc[(@as(usize, @intCast(f.i)) * 250 + @as(usize, @intCast(f.j)))].v
+                    + xa[(@as(usize, @intCast(f.i)) * 250 + @as(usize, @intCast(f.k)))].v
+                    * xb[(@as(usize, @intCast(f.k)) * 250 + @as(usize, @intCast(f.j)))].v
+            }: _
+
 
 capture { s: 0[i64] }
 ! as a |> for(0..62500)

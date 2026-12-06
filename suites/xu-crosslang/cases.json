@@ -492,11 +492,12 @@
     "benchable": false
   },
   "matmul": {
-    "candidate": "goose-race/koru/matmul, langarena/koru/matmul_single",
-    "gap": "RED-PIN: 3-level for-nest exceeds capture-stash depth \u2014 innermost each-binding reports unused (KORU100)",
+    "candidate": "koru/matmul",
     "oracle": "4092083497262\n",
     "oracle_src": "bench_crosslang.BENCHES expect",
-    "status": "red-pin"
+    "status": "wired",
+    "benchable": true,
+    "notes": "flat i-k-j single loop (t/62500,k/j decompose) \u2014 same accumulation order as 3-nest, dodges KORU100 each-binding depth; capture-stash jv for fill nests; oracle-exact 4092083497262"
   },
   "md5_chain": {
     "candidate": "koru_std/crypto.kz:md5-check (partial)",
