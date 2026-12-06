@@ -745,7 +745,9 @@
   "candidate": null,
   "oracle": "12396499",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 CSR SpMV 500 reps x 10000 rows x 5nnz, SciRandom MRG reused from scimark_lu; two bugs fixed (rr r-cell never stored -> infinite loop; total missed acc seed)",
+  "benchable": true
  },
  "sha256_chain": {
   "expected": "koru/sha256_chain/expected.txt",
