@@ -121,7 +121,9 @@
   "candidate": null,
   "oracle": "1162300\n464850",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 Richards scheduler: 6 tasks, packet queues, hold/wait/preempt state machine, 50 full rounds; first-run oracle-exact",
+  "benchable": true
  },
  "base64_codec": {
   "candidate": null,
