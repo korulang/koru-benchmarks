@@ -157,7 +157,9 @@
   "candidate": null,
   "oracle": "156642\n923128089",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 B+ tree order-32: 80k LCG inserts, 120k point lookups, 2k range scans over leaf chain; splits/propagation/newroot all real",
+  "benchable": true
  },
  "builder": {
   "candidate": null,
