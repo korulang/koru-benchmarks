@@ -140,9 +140,11 @@
  },
  "bm25_search": {
   "candidate": null,
-  "oracle": "20000\n285545384",
+  "oracle": "20000/285545384",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 BM25 index build (6000 docs insertion-sort + run-length + postings), ilog2_x1000 LUT idf, 2000 queries x top-10; bugs: array-literal index emit panic (ArrayLiteralInvalidTarget \u2014 inline [..][i] illegal in grid store), @intCast+1 ambiguity, ifrunc missing j param (bare j scope)",
+  "benchable": true
  },
  "brainfuck_vm": {
   "candidate": null,
