@@ -527,7 +527,7 @@
   "oracle": "35144\n450000758",
   "oracle_src": "golden/",
   "status": "gap",
-  "note": "MID-PORT /tmp/kx_sha/myers_diff.k (~60%): grids V241/TR29200/A200/B300/OPT600/OVL600/ACC16/G16; lcg+fillab+mut(3-kind fixed: failed guards fall to substitute per Xu else)+delshift/insshift DONE. REMAINING: myers forward (mdy/mk snake \u2014 spec: v[off+k] carryover per d, k=-d..d step2, snake a[x]==b[y], trace[d*241+120+k]=x, found_d), backtrack (bd=found_d..1 prev_k via trace compare, op_type 0/1/2 fill, final match drain), cksum (sh=fd*131+type*67+val mod, ck*31+sh), pair driver hookup exists, main init missing. ORACLE 35144/450000758. PITFALL fixed: kind0/1 guard-fail must substitute not skip."
+  "note": "MID-PORT v2 /tmp/kx_sha/myers_diff.k (~80%): ALL forward pass DONE (fillab/mut3kind/delshift/insshift/myers mdy/mk/ifmx/snake/goal). REMAINING: backtrack tor (G[12]=bd,G[0]=x=n,G[1]=y=m,G[13]=oc; per bd: k=x-y, prev_k via TR[(bd-1)*241+120+k\u00b11] compare, prev_x=TR[...prev_k], prev_y=prev_x-prev_k, while x>prev_x&&y>prev_y op0=a[x-1], then x==prev_x?op1=b[y-1]:op2=a[x-1]; drain while x>0&&y>0 op0), cksum (G[10]=fd; sh=fd; j<oc: sh=(sh*131+OPT[j]*67+OVL[j])%1e9+7; ck=(ck*31+sh)%mod; ACC[6]+=fd), main init (ACC[0]=20260501; pair(0); print ACC total_edits? \u2014 total_edits accumulates where? I stored fd in ACC[6] per pair but never summed \u2014 need ACC[?] for total_edits+ck; ck in ACC cell). ORACLE 35144/450000758."
  },
  "nested_loop": {
   "candidate": null,
