@@ -512,9 +512,11 @@
  },
  "mlp_inference": {
   "candidate": null,
-  "oracle": "8065\n3467",
+  "oracle": "8065/3467",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 3-layer MLP 64-128-64-16, 2000 samples, ReLU+argmax; LCG fills all weights; first-run oracle-exact",
+  "benchable": true
  },
  "mutual_recursion": {
   "candidate": null,
