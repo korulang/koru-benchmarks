@@ -178,7 +178,8 @@
   "oracle_src": "golden/",
   "status": "wired",
   "koru": "koru/chacha20_stream/chacha20_stream.k",
-  "note": "full chacha20 block fn: 30k blocks x 10 double-rounds; xor32 via xtab, rotl via pow2+divTrunc (gaps #36 workaround)"
+  "note": "full chacha20 block fn: 30k blocks x 10 double-rounds; xor32 via xtab, rotl via pow2+divTrunc (gaps #36 workaround)",
+  "perf_audit": "DECOMPOSED: 23x loss = port-width choice not emit defect. xor32 does 4 xtab byte-lookups because state lives in i64 cells (i64 lacks bitwise ops \u2014 ledgered gap). u32 cells + native ^ VERIFIED working (1M-iter probe 6ms). Fix = re-port hot state as u32 + ^ + comptime-amount rotl (16/12/8/7 are constants \u2014 gap #40 dodged legitimately). Not expressiveness-blocked: surface exists, port used wrong width. Expected large recovery; residual = tor-call overhead per quarter-round."
  },
  "chan_ping": {
   "candidate": null,
