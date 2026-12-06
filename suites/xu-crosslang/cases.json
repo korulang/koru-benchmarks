@@ -190,9 +190,11 @@
  },
  "chan_ping": {
   "candidate": null,
-  "oracle": "124999750000\n",
-  "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "oracle": "124999750000",
+  "oracle_src": "golden/",
+  "status": "wired",
+  "audit": "serial bounded-FIFO simulation \u2014 500k messages through cap-64 ring, producer blocks/drains honestly; CONCURRENCY not expressed (Koru has no threads/chans) so the measured quantity differs from Xu",
+  "benchable": false
  },
  "chase_index": {
   "candidate": null,
