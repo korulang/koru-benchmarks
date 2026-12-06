@@ -430,7 +430,7 @@
   "oracle": "1265119",
   "oracle_src": "golden/",
   "status": "wired",
-  "audit": "CONFIRMED reduced: Xu source runs 2500 iters, Koru port uses smaller bound \u2014 correctness-green but workload-understated, NOT benchable as-is",
+  "audit": "CORRECTED: NOT reduced-bound \u2014 rounds driver is k<2500 matching Xu (earlier 256 flag was the CLEAR dict constant, false positive). Real issue: full run exceeds 120s bench timeout \u2014 \"tor-per-step overhead\" per port note; correctness verified per-round at commit f236015. Effectively unbenchable: ~1000x+ slower than peers 7-8ms. WRONG-under-bench = timeout kill, not wrong output.",
   "benchable": false
  },
  "map_ops": {
