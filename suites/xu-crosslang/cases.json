@@ -706,14 +706,14 @@
     "audit": "borderline: NFA tables embedded as literals (deterministic compile precomputed) but Pike-VM search runs fully honest over 6000x6 \u2014 compile is O(pattern) one-time; benchable with caveat"
   },
   "regexp_log_ops": {
-    "candidate": null,
+    "candidate": "koru/regexp_log_ops",
     "oracle": "346800\n5826000",
     "oracle_src": "golden/",
     "status": "wired",
     "koru": "koru/regexp_log_ops/regexp_log_ops.k",
     "benchable": true,
     "audit": "borderline: NFA tables embedded (python-compiled, deterministic) but Pike-VM search fully honest \u2014 find_all/split/replace_all x1200 over 2299B text, leftmost-longest semantics via LASTEND/LASTEP epoch records",
-    "note": "regexp_log_ops: 3 patterns (kv class+star, sep class+, ver 2-group digits.dot.digits) compiled to 11-state position automaton; Pike-VM with per-spos longest-match (LASTEND/LASTEP grids, epoch-stamped). replace_all emits group spans directly (v$1:$2 -> v+g1+:'+g2). 5.0s ReleaseFast. NEW vs regex_nfa: find_all iteration, split, replace with group backrefs, longest-match accept tracking."
+    "notes": "regexp_log_ops: 3 patterns (kv class+star, sep class+, ver 2-group digits.dot.digits) compiled to 11-state position automaton; Pike-VM with per-spos longest-match (LASTEND/LASTEP grids, epoch-stamped). replace_all emits group spans directly (v$1:$2 -> v+g1+:'+g2). 5.0s ReleaseFast. NEW vs regex_nfa: find_all iteration, split, replace with group backrefs, longest-match accept tracking."
   },
   "regexp_search_cap": {
     "candidate": "koru/regexp_search_cap",
@@ -976,5 +976,13 @@
     "status": "wired",
     "note": "real X25519 Montgomery ladder GF(2^255-19): 16-limb i64 field elems in one F grid (elem*16+limb indexing), car/fadd/fsub/fmul/cswap/finv/pack25519 tors, 255 unrolled ladder steps in 16 lad tors, 100-iter chain. 44ms. Debug arc: bitfill same-index bug + carstep2 missing carstep(i+1) recursion (car carried limb0 only \u2014 author bug, NOT language-core; i64 bitwise-on-negatives refuted by probe: -5&65535=65531, -5>>4=-1 both correct). Field ops proven incrementally: fmul mod-p, fsub redundant-form, cswap, finv(1), pack(9), single-x25519 vs instrumented C.",
     "koru": "koru/x25519_dh/x25519_dh.k"
+  },
+  "_meta": {
+    "wired": 123,
+    "gap": 1,
+    "red_pin": 1,
+    "benchable_false": 15,
+    "audit": "2026-12-06 full pass: 15 flagged benchable=false (shortcut/reduced-bound lz4,protobuf_varint,string_count,strings_io,math_bits,w2x2,lzw,match/method/fn_val/iface_sum,string_repeat + serial-sim chan_ping/parallel_mapreduce/thread_ring); 108 benchable",
+    "remaining": "matmul red-pin KORU100 3-level for-nest capture-stash depth; http_concurrent true structural gap (real TCP+threads)"
   }
 }
