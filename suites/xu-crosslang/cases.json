@@ -524,10 +524,11 @@
  },
  "myers_diff": {
   "candidate": null,
-  "oracle": "35144\n450000758",
+  "oracle": "35144/450000758",
   "oracle_src": "golden/",
-  "status": "gap",
-  "note": "BLOCKED on koru toolchain-gaps #42 (==/!= generic lowering emits hardcoded blk: label; nested in if-expr produce blk: wrapper -> Zig redefinition of label blk, backend fail). Port ~95% complete at /tmp/kx_sha/myers_diff.k \u2014 all phases written (fill/mut3kind/delshift/insshift/myers-forward/backtrack/cksum/main), frontend passes 22 passes, fails backend zig. Unblock = fix emit label uniqueness in src/codegen_utils.zig ~2972/2986/3538/3647, then oracle-gate 35144/450000758. NOT a port defect."
+  "status": "wired",
+  "audit": "honest \u2014 full Myers O(ND) + trace backtrack x1200 pairs; unblocked by koru fix 625d20061 (gap #42 blk-label)",
+  "benchable": true
  },
  "nested_loop": {
   "candidate": null,
