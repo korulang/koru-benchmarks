@@ -3,7 +3,7 @@
 Machine: Darwin arm64 · hyperfine -N warmup 3 min-runs 10 · whole-program wall ms
 
 benchable=false cases EXCLUDED from win/loss tally (shortcut audit): lz4, protobuf_varint,
-string_count, strings_io, math_bits, w2_reverse_bytes, w2_rotate_right, lzw_codec(also WRONG).
+string_count, strings_io, math_bits, w2_reverse_bytes, w2_rotate_right, lzw_codec(timeout-slow), string_repeat(shortcut).
 
 | bench | koru | clang | rust | verdict |
 |---|---|---|---|---|

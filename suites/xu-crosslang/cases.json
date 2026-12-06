@@ -4,7 +4,7 @@
   "oracle": "8189",
   "oracle_src": "wired:osprey-golden",
   "status": "wired",
-  "collapse_audit": "collapse=0 \u2014 5.5x win unexplained by collapse; recursion-codegen or workload-diff suspect, audit open"
+  "collapse_audit": "RESOLVED honest win: identical ack(3,10) workload both sides (verified source-vs-source), collapse=0 \u2014 Koru recursion codegen ~5.5x faster than clang -O3 on deep non-tail recursion. Real codegen result, benchable."
  },
  "aes128_decrypt": {
   "candidate": null,
@@ -799,7 +799,9 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/string_repeat/string_repeat.k",
-  "collapse_audit": "collapse=0 \u2014 win may need shortcut re-check (string tranche era)"
+  "collapse_audit": "collapse=0 \u2014 win may need shortcut re-check (string tranche era)",
+  "audit": "CONFIRMED shortcut (found in win-audit): Koru computes olen=49*(384+(i&1)) algebraically + reads seedg[100%49] \u2014 NEVER builds the repeated string; C mallocs+memcpys+byte-doubles 25k buffers. Oracle-equivalent math, workload collapsed. benchable=false.",
+  "benchable": false
  },
  "strings_io": {
   "candidate": null,
