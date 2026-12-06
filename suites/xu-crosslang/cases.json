@@ -3,7 +3,8 @@
   "candidate": null,
   "oracle": "8189",
   "oracle_src": "wired:osprey-golden",
-  "status": "wired"
+  "status": "wired",
+  "collapse_audit": "collapse=0 \u2014 5.5x win unexplained by collapse; recursion-codegen or workload-diff suspect, audit open"
  },
  "aes128_decrypt": {
   "candidate": null,
@@ -249,7 +250,8 @@
   "candidate": null,
   "oracle": "900720437",
   "oracle_src": "wired:osprey-golden",
-  "status": "wired"
+  "status": "wired",
+  "collapse_audit": "collapse=0 \u2014 moderate win, honest codegen or workload-diff"
  },
  "f64_sum": {
   "candidate": null,
@@ -297,7 +299,8 @@
   "oracle_src": "wired:osprey-golden",
   "status": "wired",
   "audit": "CLEARED-benchable: 40x-vs-peers explained \u2014 koru compiler recurrence-collapse pass (__koru_collapse_r1 in emitted zig) closed-forms hanoi(n)=2^n-1 to O(1); runtime-verified correct (oracle 33554431). Legitimate optimizer win, not port shortcut \u2014 peers lack the pass. Document on board.",
-  "benchable": true
+  "benchable": true,
+  "collapse_audit": "collapse=1 verified"
  },
  "heap_priority": {
   "candidate": null,
@@ -439,7 +442,8 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/map_ops/map_ops.k",
-  "note": "map[int]int 200k inserts+lookups \u2014 dense keys so direct-index grid M[200k] is semantically exact; 4ms"
+  "note": "map[int]int 200k inserts+lookups \u2014 dense keys so direct-index grid M[200k] is semantically exact; 4ms",
+  "collapse_audit": "collapse=0 \u2014 moderate win"
  },
  "match_sum": {
   "candidate": null,
@@ -480,7 +484,8 @@
   "oracle_src": "osprey/golden (unwired)",
   "status": "wired",
   "koru": "koru/merge_sort/merge_sort.k",
-  "note": "mid-split equivalent of Xu evens/odds split \u2014 identical sorted output"
+  "note": "mid-split equivalent of Xu evens/odds split \u2014 identical sorted output",
+  "collapse_audit": "collapse=0 \u2014 moderate win"
  },
  "method_sum": {
   "candidate": null,
@@ -526,7 +531,8 @@
   "oracle_src": "wired:osprey-golden",
   "status": "wired",
   "audit": "CLEARED: dir exists as osprey_binarytrees.kz (.kz ext); bench_xu.sh build_koru checks k+kz \u2014 false positive from .k-only audit script",
-  "benchable": true
+  "benchable": true,
+  "collapse_audit": "collapse=0 \u2014 win is hoistInvariantLoopPrefix lift (source-documented), not collapse"
  },
  "osprey_coprime": {
   "candidate": null,
@@ -538,7 +544,8 @@
   "candidate": null,
   "oracle": "9227465",
   "oracle_src": "wired:osprey-golden",
-  "status": "wired"
+  "status": "wired",
+  "collapse_audit": "collapse=1 verified"
  },
  "osprey_listops": {
   "candidate": null,
@@ -550,7 +557,8 @@
   "candidate": null,
   "oracle": "255643180",
   "oracle_src": "wired:osprey-golden",
-  "status": "wired"
+  "status": "wired",
+  "collapse_audit": "collapse=1 verified"
  },
  "osprey_primes": {
   "candidate": null,
@@ -582,7 +590,8 @@
   "candidate": null,
   "oracle": "20058300",
   "oracle_src": "wired:osprey-golden",
-  "status": "wired"
+  "status": "wired",
+  "collapse_audit": "collapse=1 verified"
  },
  "physics_collision": {
   "candidate": null,
@@ -614,7 +623,8 @@
   "candidate": null,
   "oracle": "980475159",
   "oracle_src": "wired:osprey-golden",
-  "status": "wired"
+  "status": "wired",
+  "collapse_audit": "collapse=1 verified"
  },
  "protobuf_varint": {
   "candidate": null,
@@ -788,7 +798,8 @@
   "oracle": "473812500\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
-  "koru": "koru/string_repeat/string_repeat.k"
+  "koru": "koru/string_repeat/string_repeat.k",
+  "collapse_audit": "collapse=0 \u2014 win may need shortcut re-check (string tranche era)"
  },
  "strings_io": {
   "candidate": null,
