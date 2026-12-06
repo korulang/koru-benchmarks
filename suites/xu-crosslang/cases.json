@@ -869,9 +869,11 @@
  },
  "timing_wheel": {
   "candidate": null,
-  "oracle": "479931\n463812537",
+  "oracle": "479931/463812537",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 512-bucket timing wheel, 131072-node pool, LCG schedule/cancel/fire/cascade over 160k ticks; three bugs oracle-caught (lcg mask 2^31-1 vs 2^31, ck mod 1e9+7, delay cell never stored -> all nodes exp=now)",
+  "benchable": true
  },
  "toml_config_parse": {
   "candidate": null,
