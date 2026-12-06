@@ -285,7 +285,10 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/fn_val_sum/fn_val_sum.k",
-  "note": "fn-value dispatch absent in Koru \u2014 arithmetic-equivalent port"
+  "note": "fn-value dispatch absent in Koru \u2014 arithmetic-equivalent port",
+  "audit": "CONFIRMED shortcut: Xu does 8M indirect calls f(i&7) via fn-value; Koru collapsed to i%8+1 \u2014 indirect call eliminated. benchable=false.",
+  "benchable": false,
+  "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
  },
  "gcd_sum": {
   "candidate": null,
@@ -350,7 +353,10 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/iface_sum/iface_sum.k",
-  "note": "struct@ dynamic dispatch absent \u2014 arithmetic-equivalent (even+1,odd+4)"
+  "note": "struct@ dynamic dispatch absent \u2014 arithmetic-equivalent (even+1,odd+4)",
+  "audit": "CONFIRMED shortcut: Xu does 8M dynamic dispatch xs[i&1].val() (A.val=x, B.val=2x); Koru collapsed to 1+3*(i%2) \u2014 vtable dispatch eliminated. benchable=false.",
+  "benchable": false,
+  "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
  },
  "image_sobel_blur": {
   "candidate": null,
@@ -451,7 +457,10 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/match_sum/match_sum.k",
-  "note": "dense match -> matchv[8] lookup grid; arithmetic-equivalent"
+  "note": "dense match -> matchv[8] lookup grid; arithmetic-equivalent",
+  "audit": "CONFIRMED shortcut: Xu does real 8-way match/jump-table per iter; Koru port collapsed to matchv[i%8] grid read \u2014 dispatch lowered away at port time. benchable=false pending real-match port.",
+  "benchable": false,
+  "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
  },
  "math_bits": {
   "candidate": null,
@@ -493,7 +502,10 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/method_sum/method_sum.k",
-  "note": "method dispatch absent \u2014 arithmetic-equivalent port"
+  "note": "method dispatch absent \u2014 arithmetic-equivalent port",
+  "audit": "CONFIRMED shortcut: Xu does 8M struct-method calls a.add(i&7); Koru collapsed to s+i%8 pure arithmetic \u2014 method dispatch eliminated. benchable=false.",
+  "benchable": false,
+  "dispatch_audit": "loss-cluster verdict: NOT a lowering failure \u2014 dispatch was collapsed at PORT time (expressiveness: Koru lacks fn-value/method/interface dispatch surface, so ports computed closed forms). Measured 2-15x losses reflect per-iteration overhead (tor-call+store+@rem+bounds-checked grid ~4-10ns vs C ~1ns), same class as t9s grid-cell verdict: state-model/expressiveness cost, not emit defect."
  },
  "mlp_inference": {
   "candidate": null,
