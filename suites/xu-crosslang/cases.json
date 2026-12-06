@@ -619,7 +619,9 @@
   "candidate": null,
   "oracle": "8388608\n317365354",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "serial sim \u2014 64 tasks x 131072-iter histograms, slot_hash[tid] order-free so serial is exact; python sim oracle-verified; concurrency not expressed",
+  "benchable": false
  },
  "pascal": {
   "candidate": null,
