@@ -778,9 +778,11 @@
  },
  "sql_query_exec": {
   "candidate": null,
-  "oracle": "1053790\n365717875",
+  "oracle": "1053790/365717875",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "honest \u2014 LCG gen + hash-table + 16-round groupby + insertion sort + checksum",
+  "benchable": true
  },
  "sroa_vec3": {
   "candidate": null,
