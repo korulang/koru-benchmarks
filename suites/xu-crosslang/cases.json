@@ -178,8 +178,8 @@
   "oracle_src": "golden/",
   "status": "wired",
   "koru": "koru/chacha20_stream/chacha20_stream.k",
-  "note": "full chacha20 block fn: 30k blocks x 10 double-rounds; xor32 via xtab, rotl via pow2+divTrunc (gaps #36 workaround)",
-  "perf_audit": "DECOMPOSED: 23x loss = port-width choice not emit defect. xor32 does 4 xtab byte-lookups because state lives in i64 cells (i64 lacks bitwise ops \u2014 ledgered gap). u32 cells + native ^ VERIFIED working (1M-iter probe 6ms). Fix = re-port hot state as u32 + ^ + comptime-amount rotl (16/12/8/7 are constants \u2014 gap #40 dodged legitimately). Not expressiveness-blocked: surface exists, port used wrong width. Expected large recovery; residual = tor-call overhead per quarter-round."
+  "note": "full chacha20 block fn: 30k blocks x 10 double-rounds; xor32 via xtab, rotl via pow2+divTrunc (gaps #36 workaround) [u32 re-port supersedes i64 byte-table version]",
+  "perf_audit": "DECOMPOSED: 23x loss = port-width choice not emit defect. xor32 does 4 xtab byte-lookups because state lives in i64 cells (i64 lacks bitwise ops \u2014 ledgered gap). u32 cells + native ^ VERIFIED working (1M-iter probe 6ms). Fix = re-port hot state as u32 + ^ + comptime-amount rotl (16/12/8/7 are constants \u2014 gap #40 dodged legitimately). Not expressiveness-blocked: surface exists, port used wrong width. Expected large recovery; residual = tor-call overhead per quarter-round. RE-PORT LANDED: u32 cells + native ^ + comptime rotl \u2014 oracle-exact 1354950752, ~8-13ms vs old 105ms (~8-10x recovery); residual ~2-3x vs C = tor-call overhead per quarter-round. Old i64 port kept at /tmp/chacha20_stream_i64.k."
  },
  "chan_ping": {
   "candidate": null,
