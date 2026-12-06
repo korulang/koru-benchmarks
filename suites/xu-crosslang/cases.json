@@ -527,7 +527,7 @@
   "oracle": "35144\n450000758",
   "oracle_src": "golden/",
   "status": "gap",
-  "note": "MID-PORT v2 /tmp/kx_sha/myers_diff.k (~80%): ALL forward pass DONE (fillab/mut3kind/delshift/insshift/myers mdy/mk/ifmx/snake/goal). REMAINING: backtrack tor (G[12]=bd,G[0]=x=n,G[1]=y=m,G[13]=oc; per bd: k=x-y, prev_k via TR[(bd-1)*241+120+k\u00b11] compare, prev_x=TR[...prev_k], prev_y=prev_x-prev_k, while x>prev_x&&y>prev_y op0=a[x-1], then x==prev_x?op1=b[y-1]:op2=a[x-1]; drain while x>0&&y>0 op0), cksum (G[10]=fd; sh=fd; j<oc: sh=(sh*131+OPT[j]*67+OVL[j])%1e9+7; ck=(ck*31+sh)%mod; ACC[6]+=fd), main init (ACC[0]=20260501; pair(0); print ACC total_edits? \u2014 total_edits accumulates where? I stored fd in ACC[6] per pair but never summed \u2014 need ACC[?] for total_edits+ck; ck in ACC cell). ORACLE 35144/450000758."
+  "note": "BLOCKED on koru toolchain-gaps #42 (==/!= generic lowering emits hardcoded blk: label; nested in if-expr produce blk: wrapper -> Zig redefinition of label blk, backend fail). Port ~95% complete at /tmp/kx_sha/myers_diff.k \u2014 all phases written (fill/mut3kind/delshift/insshift/myers-forward/backtrack/cksum/main), frontend passes 22 passes, fails backend zig. Unblock = fix emit label uniqueness in src/codegen_utils.zig ~2972/2986/3538/3647, then oracle-gate 35144/450000758. NOT a port defect."
  },
  "nested_loop": {
   "candidate": null,
