@@ -345,7 +345,8 @@
   "candidate": null,
   "oracle": "3200\n35945209188\n",
   "oracle_src": "bench_crosslang.BENCHES expect",
-  "status": "gap"
+  "status": "gap",
+  "audit": "structural gap \u2014 real TCP loopback HTTP server + 16x200 fresh-connection clients; the measured quantity IS socket/HTTP throughput, no honest serial sim exists (response bodies are deterministic so any in-process version collapses to algebraic FNV sum = dishonest). koru_std has net.kz/http.kz \u2014 unproven callable from .k bench files; needs a surface probe before re-attempt"
  },
  "http_router_parse": {
   "candidate": null,
