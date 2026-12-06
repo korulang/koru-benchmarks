@@ -92,7 +92,8 @@
   "oracle_src": "bench_crosslang.BENCHES expect",
   "status": "wired",
   "koru": "koru/array_ops/array_ops.k",
-  "note": "real 2M grid fill + scan; a[j]&7 = @rem(j,8)"
+  "note": "real 2M grid fill + scan; a[j]&7 = @rem(j,8)",
+  "perf_audit": "DECOMPOSED: emit is clean \u2014 self-recursion lowers to while(true) loop, no per-iter tor call. 2.7x = per-element state-model tax: __store_write_st_event.handler CALL + __koru_at bounds-checked grid read per element (2M iters). Same t9s expressiveness class \u2014 store writes are events by design. Only emit-side target: event-handler inlining (architectural, not quick fix)."
  },
  "astar_maze": {
   "expected": "koru/astar_maze/expected.txt",
@@ -346,7 +347,8 @@
   "note": "GREEN oracle-exact 42194116. ~300 lines pure Koru: LCG gen (for+each), isqrt Newton tor, min-heap (freq,nid) tors lifted from astar, get_codes tree-walk, MSB-first 32-bit word encode, 50-round tree-walk decode. KEY SHAPE: decode inner is ~120k bits/round so counted loops are `for(0..N)`+`! each` inside per-phase tors (genall/leafall/encall/decall) \u2014 a `for` step cannot sit mid-chain after `| done` (KORU010); flattened decode to single for(0..50*bc) with bi=t%bc, round-reset/accumulate as if-led guard tors (rstcheck/accm). Store kept at 15 fields (gap #35 discipline). Runtime: decode ~6M dstep calls, noticeable but completes.",
   "oracle": "42194116",
   "oracle_src": "golden/",
-  "status": "wired"
+  "status": "wired",
+  "perf_audit": "DECOMPOSED: same class \u2014 201 store_write/grid handler-call sites across heap sift/isqrt/get_codes; self-loops emit as while(true). 3x = state-model tax on heap ops, not a distinct defect."
  },
  "iface_sum": {
   "candidate": null,
