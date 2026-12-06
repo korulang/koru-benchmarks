@@ -885,7 +885,9 @@
   "candidate": null,
   "oracle": "407",
   "oracle_src": "golden/",
-  "status": "gap"
+  "status": "wired",
+  "audit": "serial ring sim \u2014 100000-hop packet through 503-node ring decrementing; winner=node receiving v=0; concurrency not expressed",
+  "benchable": false
  },
  "timing_wheel": {
   "candidate": null,
