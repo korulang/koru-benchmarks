@@ -1,0 +1,2081 @@
+{
+  "suite": "osprey-compute-kernels",
+  "board_class": "local-workstation",
+  "generated_at": "2026-12-23T14:19:51Z",
+  "machine": {
+    "os": "Darwin",
+    "arch": "arm64",
+    "cpu": "Apple M2 Pro",
+    "load_avg": "4.79 6.18 6.71",
+    "ncpu": 12,
+    "id": "a1e7dbb92526"
+  },
+  "koru": {
+    "commit": "e2ab4114c",
+    "dirty": true
+  },
+  "protocol": {
+    "tool": "hyperfine -N",
+    "warmup": 3,
+    "min_runs": 10,
+    "build_mode_policy": "every timed binary carries build_mode (the mode the harness passed at compile time) + build_evidence. zig/koru binaries are proven by binary inspection \u2014 safety-check panic strings must be absent for ReleaseFast/Small, present for Debug/ReleaseSafe; a binary that cannot prove its mode is status=unverified, excluded from all numbers, and logged UNVERIFIED-MODE. other toolchains carry single-hop compile-command provenance (the harness invoked the compiler directly this run; no hidden default layer).",
+    "flags": {
+      "koru": "koruc build (ReleaseFast)",
+      "koru-aos": "koruc build (ReleaseFast) \u2014 array-of-structs layout variant",
+      "koru-soa": "koruc build (ReleaseFast) \u2014 struct-of-arrays layout variant",
+      "koru-fold": "koruc build (ReleaseFast) \u2014 flat fold/identity port",
+      "koru-par": "koruc build (ReleaseFast) \u2014 [parallel]-annotated port (fold split / fork-join)",
+      "c": "cc -O2",
+      "cgcc3": "gcc -O3 (real GCC only \u2014 ABSENT when gcc is clang)",
+      "cclang": "clang -O3",
+      "rust": "rustc -C opt-level=3 -C overflow-checks=off",
+      "haskell": "ghc -O2",
+      "ocaml": "ocamlopt -O3 -unsafe",
+      "osprey": "osprey --compile (release)",
+      "cmap": "cc -O2 (hand-rolled string map \u2014 like-for-like wordfreq comparator)",
+      "carena": "cc -O2 (allocate-once arena \u2014 like-for-like binarytrees comparator)",
+      "c3": "c3c compile -O5",
+      "odin": "odin build -o:speed",
+      "mojo": "mojo build (default -O3)",
+      "bend": "bend build \u2192 native via clang (BendRT)",
+      "bend-par": "bend build \u2192 native via clang \u2014 parallel-fork variant",
+      "bend-idiomatic": "bend build \u2192 native via clang \u2014 idiomatic rewritten variant",
+      "cexpert": "cc -O3 \u2014 non-vendored expert comparator"
+    }
+  },
+  "toolchains": {
+    "c": "Apple clang version 21.0.0 (clang-2100.0.123.102)",
+    "cgcc3": "ABSENT",
+    "cclang": "Apple clang version 21.0.0 (clang-2100.0.123.102)",
+    "rust": "rustc 1.96.0-nightly (b41f22de2 2026-03-08)",
+    "haskell": "ghc 9.12.4.20261102",
+    "ocaml": "ABSENT",
+    "osprey": "osprey 0.11.0",
+    "cmap": "Apple clang version 21.0.0 (clang-2100.0.123.102)",
+    "carena": "Apple clang version 21.0.0 (clang-2100.0.123.102)",
+    "c3": "C3 Compiler Version:       0.8.3",
+    "odin": "/Users/larsde/src/odin/odin version dev-2026-08:3e159a4",
+    "mojo": "Mojo 1.2.0.dev2026091605 (9a2c5cbe)",
+    "bend": "bend 2.0.5",
+    "bend-idiomatic": "bend 2.0.5",
+    "cexpert": "cc",
+    "bend-par": "bend 2.0.5"
+  },
+  "discipline": "MEASURED on the shared developer workstation named above, under live load (see machine.load_avg \u2014 the 1/5/15-min load average at run time) \u2014 NOT a quiesced benchmark rig. Read every number as a same-machine, same-protocol ballpark, not a precise cross-language ranking: run-to-run jitter on a loaded box routinely exceeds the gaps between the compiled languages. Wrong-answer binaries are excluded from timing. Absent toolchains are reported absent, never estimated. No cross-language claim leaves this board unless re-verified under the target's exact rules.",
+  "langs": [
+    "koru",
+    "koru-aos",
+    "koru-soa",
+    "koru-fold",
+    "koru-par",
+    "c",
+    "cgcc3",
+    "cclang",
+    "cmap",
+    "carena",
+    "cexpert",
+    "rust",
+    "haskell",
+    "ocaml",
+    "osprey",
+    "c3",
+    "odin",
+    "mojo",
+    "bend",
+    "bend-par",
+    "bend-idiomatic"
+  ],
+  "kernels": {
+    "ackermann": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 132.16,
+        "stddev_ms": 2.64
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "binarytrees": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "like-for-like-memory-protocol",
+        "comparator_note": "allocate-once backing store with bump allocation and per-iteration reset"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 554.35,
+        "stddev_ms": 7.57
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "coins": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 87.06,
+        "stddev_ms": 2.38
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "collatz": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 16.01,
+        "stddev_ms": 2.47
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "coprime": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 78.97,
+        "stddev_ms": 2.54
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "digitsum": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 8.49,
+        "stddev_ms": 1.51
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "exprtree": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-lifecycle-artifact",
+        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-lifecycle-artifact",
+        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-lifecycle-artifact",
+        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 8.18,
+        "stddev_ms": 0.67
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "factorial": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 42.07,
+        "stddev_ms": 1.89
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "fib": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 29.11,
+        "stddev_ms": 1.17
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "gcdsum": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 88.24,
+        "stddev_ms": 2.53
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "hanoi": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 69.85,
+        "stddev_ms": 2.8
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "isqrt": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 13.33,
+        "stddev_ms": 1.18
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "josephus": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 36.44,
+        "stddev_ms": 0.98
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "listops": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "data-structure-protocol-artifact",
+        "comparator_note": "fixed contiguous array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "data-structure-protocol-artifact",
+        "comparator_note": "fixed contiguous array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "data-structure-protocol-artifact",
+        "comparator_note": "fixed contiguous array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "data-structure-protocol-artifact",
+        "comparator_note": "contiguous Vec instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "data-structure-protocol-artifact",
+        "comparator_note": "contiguous Array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 1.69,
+        "stddev_ms": 0.48
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "mutual": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 16.59,
+        "stddev_ms": 0.82
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "nestedloop": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 54.64,
+        "stddev_ms": 1.26
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "pascal": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 35.98,
+        "stddev_ms": 2.67
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "powmod": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 30.37,
+        "stddev_ms": 1.9
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "primes": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 8.87,
+        "stddev_ms": 0.64
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "tak": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 44.2,
+        "stddev_ms": 1.98
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "textstats": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 2.64,
+        "stddev_ms": 0.44
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    },
+    "wordfreq": {
+      "koru": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-aos": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-soa": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-fold": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "koru-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C"
+      },
+      "cgcc3": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C"
+      },
+      "cclang": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C"
+      },
+      "cmap": {
+        "status": "not-run",
+        "build_evidence": "not-built",
+        "comparator_class": "like-for-like-memory-protocol",
+        "comparator_note": "hand-rolled chained string-keyed map"
+      },
+      "carena": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "cexpert": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "rust": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 4.92,
+        "stddev_ms": 0.52
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      }
+    }
+  },
+  "source_run": "results/runs/20261223T141951Z_Trillian_arm64_e2ab4114c.json"
+}
