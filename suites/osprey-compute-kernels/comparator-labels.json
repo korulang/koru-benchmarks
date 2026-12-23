@@ -48,6 +48,12 @@
       "langs": ["ocaml"],
       "class": "data-structure-protocol-artifact",
       "note": "contiguous Array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
+    },
+    {
+      "kernels": ["binarytrees"],
+      "langs": ["koru"],
+      "class": "workload-elision-artifact",
+      "note": "hoistInvariantLoopPrefix lifts the loop-invariant make(13)|>check|>free-tree subtree out of the 1200-iteration capture-fold — one tree built, checked and freed, result added 1200x (verified in output_emitted.zig). Semantics-preserving and oracle-correct, but the cell measures LICM, not per-node allocation throughput; do not compare it to the malloc/free C columns or carena as an allocation benchmark"
     }
   ]
 }
