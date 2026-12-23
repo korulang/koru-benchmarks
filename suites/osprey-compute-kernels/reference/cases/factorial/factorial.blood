@@ -1,0 +1,16 @@
+namespace factorial
+
+const MOD: i64 = 1000000007
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        let acc: i64 = 1
+        let i: i64 = 1
+        while i <= 10000000 {
+            acc = (acc * i) % MOD
+            i += 1
+        }
+        std.sys.Stdio.write_out("${acc}\n")?
+        0
+    }
+}

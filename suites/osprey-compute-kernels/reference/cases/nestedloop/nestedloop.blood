@@ -1,0 +1,40 @@
+namespace nestedloop
+
+const P: i64 = 1000000007
+
+fn loop_k(i: i64, j: i64, k: i64, acc: i64) -> i64 {
+    let a = acc
+    let kk = k
+    while kk != 0 {
+        a = (a + i * j * kk) % P
+        kk -= 1
+    }
+    a
+}
+
+fn loop_j(i: i64, j: i64, n: i64, acc: i64) -> i64 {
+    let a = acc
+    let jj = j
+    while jj != 0 {
+        a = loop_k(i, jj, n, a)
+        jj -= 1
+    }
+    a
+}
+
+fn loop_i(i: i64, n: i64, acc: i64) -> i64 {
+    let a = acc
+    let ii = i
+    while ii != 0 {
+        a = loop_j(ii, n, n, a)
+        ii -= 1
+    }
+    a
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.write_out("${loop_i(250, 250, 0)}\n")?
+        0
+    }
+}

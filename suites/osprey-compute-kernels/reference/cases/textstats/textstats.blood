@@ -1,0 +1,68 @@
+namespace textstats
+
+// Faithful port of textstats.c: MINSTD hash stream indexes an 8-word vocab,
+// strlen + strchr('o') + first-byte checksum per draw. Same seed protocol.
+const MINSTD: i64 = 16807
+const MODULUS: i64 = 2147483647
+
+fn r1(x: i64) -> i64 { (x * MINSTD) % MODULUS }
+fn hash_at(s: i64, i: i64) -> i64 { r1(r1(s + i)) }
+
+fn parse_seed_line(data: [u8]) -> i64 {
+    let n = data.len
+    let i: u64 = 0
+    while i < n && (data[i] == 32 || data[i] == 9 || data[i] == 10 || data[i] == 13) { i += 1 }
+    let neg = false
+    if i < n && data[i] == 45 { neg = true; i += 1 }
+    let m: i64 = 0
+    let any = false
+    while i < n && data[i] >= 48 && data[i] <= 57 {
+        m = m * 10 + (data[i] - 48).to_i64()
+        any = true
+        i += 1
+    }
+    if !any { return 0 }
+    if neg { -m } else { m }
+}
+
+fn read_seed() -> i64 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let buf = std.bytes.Bytes.with_capacity(256)
+    let n = std.sys.Stdio.read_in(mut buf)?
+    let m = parse_seed_line(buf.view_of())
+    if m == 0 { 1 } else { m }
+}
+
+fn has_o(w: str) -> bool {
+    let i: u64 = 0
+    while i < w.len {
+        if w.byte(i) == 111 { return true }
+        i += 1
+    }
+    false
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        let vocab = std.buf.filled<str>(8, "")
+        vocab[0] = "the"
+        vocab[1] = "quick"
+        vocab[2] = "brown"
+        vocab[3] = "fox"
+        vocab[4] = "jumps"
+        vocab[5] = "over"
+        vocab[6] = "lazy"
+        vocab[7] = "dog"
+        let seed = read_seed()?
+        let acc: i64 = 0
+        let i: i64 = 0
+        while i < 200000 {
+            let w = vocab[(hash_at(seed, i) % 8).to_u64()]
+            acc += w.len.to_i64()
+            if has_o(w) { acc += 7 }
+            if w.byte(0) == 116 { acc += 3 }
+            i += 1
+        }
+        std.sys.Stdio.write_out("${acc}\n")?
+        0
+    }
+}

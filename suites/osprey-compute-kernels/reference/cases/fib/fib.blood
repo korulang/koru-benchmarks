@@ -1,0 +1,15 @@
+namespace fib
+
+fn add(a: i64, b: i64) -> i64 { a + b }
+fn sub(a: i64, b: i64) -> i64 { a - b }
+
+fn fib(n: i64) -> i64 {
+    if n == 0 { 0 } else if n == 1 { 1 } else { add(fib(sub(n, 1)), fib(sub(n, 2))) }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.write_out("${fib(35)}\n")?
+        0
+    }
+}

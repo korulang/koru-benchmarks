@@ -1,0 +1,77 @@
+namespace exprtree
+
+// Faithful port of exprtree.c: MINSTD hash stream, one heap node per
+// expression node, modular eval. eval consumes the tree (C leaks it;
+// blood's ownership frees on drop — strictly more work, same alloc count).
+// Seed protocol matches the reference: stdin "0"/unparseable -> 1,
+// nonzero seeds are taken literally (the urandom reseed branch is out of scope for a portable port; the oracle path feeds "0" -> seed 1, unchanged).
+const MINSTD: i64 = 16807
+const MODULUS: i64 = 2147483647
+const BIG_MOD: i64 = 1000000007
+
+fn r1(x: i64) -> i64 { (x * MINSTD) % MODULUS }
+fn hash_at(s: i64, i: i64) -> i64 { r1(r1(s + i)) }
+
+fn parse_seed_line(data: [u8]) -> i64 {
+    let n = data.len
+    let i: u64 = 0
+    while i < n && (data[i] == 32 || data[i] == 9 || data[i] == 10 || data[i] == 13) { i += 1 }
+    let neg = false
+    if i < n && data[i] == 45 { neg = true; i += 1 }
+    let m: i64 = 0
+    let any = false
+    while i < n && data[i] >= 48 && data[i] <= 57 {
+        m = m * 10 + (data[i] - 48).to_i64()
+        any = true
+        i += 1
+    }
+    if !any { return 0 }
+    if neg { -m } else { m }
+}
+
+fn read_seed() -> i64 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let buf = std.bytes.Bytes.with_capacity(256)
+    let n = std.sys.Stdio.read_in(mut buf)?
+    let m = parse_seed_line(buf.view_of())
+    if m == 0 { 1 } else { m }
+}
+
+pub enum Expr {
+    Lit { v: i64 },
+    Add { l: Expr, r: Expr },
+    Mul { l: Expr, r: Expr },
+}
+
+fn build(s: i64, idx: i64, depth: i64) -> Expr {
+    if depth == 0 {
+        Expr.Lit { v: hash_at(s, idx) % 1000 }
+    } else {
+        if hash_at(s, idx) % 2 == 0 {
+            Expr.Add { l: build(s, idx * 2 + 1, depth - 1), r: build(s, idx * 2 + 2, depth - 1) }
+        } else {
+            Expr.Mul { l: build(s, idx * 2 + 1, depth - 1), r: build(s, idx * 2 + 2, depth - 1) }
+        }
+    }
+}
+
+fn eval(e: Expr) -> i64 {
+    match e {
+        Expr.Lit { v } => v,
+        Expr.Add { l, r } => (eval(l) + eval(r)) % BIG_MOD,
+        Expr.Mul { l, r } => (eval(l) * eval(r)) % BIG_MOD,
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        let seed = read_seed()?
+        let acc: i64 = 0
+        let t: i64 = 0
+        while t < 10 {
+            acc = (acc + eval(build(seed + t * 7, 1, 14))) % BIG_MOD
+            t += 1
+        }
+        std.sys.Stdio.write_out("${acc}\n")?
+        0
+    }
+}

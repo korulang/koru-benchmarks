@@ -1,0 +1,37 @@
+namespace binarytrees
+
+// Faithful port of binarytrees.c: one heap cell per node including depth-0
+// leaves (Node{Empty,Empty}), matching C's malloc'd node with NULL children.
+// check consumes the tree, so traversal doubles as freetree.
+pub enum Tree {
+    Empty,
+    Node { left: Tree, right: Tree },
+}
+
+fn make(d: i64) -> Tree {
+    if d == 0 {
+        Tree.Node { left: Tree.Empty, right: Tree.Empty }
+    } else {
+        Tree.Node { left: make(d - 1), right: make(d - 1) }
+    }
+}
+
+fn check(t: Tree) -> i64 {
+    match t {
+        Tree.Empty => 0,
+        Tree.Node { left, right } => 1 + check(left) + check(right),
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        let acc: i64 = 0
+        let i: i64 = 0
+        while i < 1200 {
+            acc += check(make(13))
+            i += 1
+        }
+        std.sys.Stdio.write_out("${acc}\n")?
+        0
+    }
+}

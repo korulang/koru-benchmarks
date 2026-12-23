@@ -1,0 +1,53 @@
+namespace wordfreq
+
+// Faithful port of wordfreq.c: MINSTD hash stream, counts[8] aggregation,
+// position-weighted checksum. Same seed protocol as the reference minus the urandom reseed branch (see header note in sibling ports).
+const MINSTD: i64 = 16807
+const MODULUS: i64 = 2147483647
+
+fn r1(x: i64) -> i64 { (x * MINSTD) % MODULUS }
+fn hash_at(s: i64, i: i64) -> i64 { r1(r1(s + i)) }
+
+fn parse_seed_line(data: [u8]) -> i64 {
+    let n = data.len
+    let i: u64 = 0
+    while i < n && (data[i] == 32 || data[i] == 9 || data[i] == 10 || data[i] == 13) { i += 1 }
+    let neg = false
+    if i < n && data[i] == 45 { neg = true; i += 1 }
+    let m: i64 = 0
+    let any = false
+    while i < n && data[i] >= 48 && data[i] <= 57 {
+        m = m * 10 + (data[i] - 48).to_i64()
+        any = true
+        i += 1
+    }
+    if !any { return 0 }
+    if neg { -m } else { m }
+}
+
+fn read_seed() -> i64 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let buf = std.bytes.Bytes.with_capacity(256)
+    let n = std.sys.Stdio.read_in(mut buf)?
+    let m = parse_seed_line(buf.view_of())
+    if m == 0 { 1 } else { m }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        let seed = read_seed()?
+        let counts = std.buf.filled<i64>(8, 0)
+        let i: i64 = 0
+        while i < 200000 {
+            counts[(hash_at(seed, i) % 8).to_u64()] += 1
+            i += 1
+        }
+        let result: i64 = 0
+        let k: i64 = 0
+        while k < 8 {
+            result += (k + 1) * counts[k.to_u64()]
+            k += 1
+        }
+        std.sys.Stdio.write_out("${result}\n")?
+        0
+    }
+}

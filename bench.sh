@@ -73,13 +73,14 @@ bend_version() {
 }
 
 echo "Machine: $(uname -sm) · koruc: $KORUC"
-printf 'Toolchains: koru=present  c=%s  cgcc3=%s  cclang=%s  cmap=%s  carena=%s  rust=%s  haskell=%s  ocaml=%s  osprey=%s  c3=%s  odin=%s  mojo=%s  bend=%s\n\n' \
+printf 'Toolchains: koru=present  c=%s  cgcc3=%s  cclang=%s  cmap=%s  carena=%s  rust=%s  haskell=%s  ocaml=%s  osprey=%s  c3=%s  odin=%s  blood=%s  mojo=%s  bend=%s\n\n' \
   "$(have cc && echo present || echo ABSENT)" "$(gcc_ok && echo present || echo ABSENT)" \
   "$(clang_ok && echo present || echo ABSENT)" "$(have cc && echo present || echo ABSENT)" "$(have cc && echo present || echo ABSENT)" \
   "$(have rustc && echo present || echo ABSENT)" "$(have ghc && echo present || echo ABSENT)" \
   "$(have ocamlopt && echo present || echo ABSENT)" "$([ -n "$OSPREY" ] && [ -x "$OSPREY" ] && echo present || echo ABSENT)" \
   "$(command -v c3c >/dev/null 2>&1 || [ -x "$HOME/src/c3/c3c" ] && echo present || echo ABSENT)" \
   "$(command -v odin >/dev/null 2>&1 || [ -x "$HOME/src/odin/odin" ] && echo present || echo ABSENT)" \
+  "$(command -v blood >/dev/null 2>&1 || [ -x "$HOME/.blood/bin/blood" ] && echo present || echo ABSENT)" \
   "$(mojo_ok && echo present || echo ABSENT)" "$(bend_ok && echo present || echo ABSENT)"
 
 # build_lang <lang> <name> <out>  -> 0 on success (binary at <out>), 1 otherwise
@@ -147,17 +148,24 @@ build_lang() {
       bend_ok && [ -f "$SUITE/bend-idiomatic/$name/$name.bend" ] || return 1
       local bw="$TMP/bi_$name"; rm -rf "$bw"; mkdir -p "$bw"; cp "$SUITE/bend-idiomatic/$name/$name.bend" "$bw/"
       ( cd "$bw" && BEND_NO_TELEMETRY=1 "$BEND" "$name.bend" -o "$name" >/dev/null 2>&1 ) && [ -x "$bw/$name" ] && mv -f "$bw/$name" "$out" ;;
+    blood)
+      local BLOOD_BIN="$(command -v blood 2>/dev/null || echo "$HOME/.blood/bin/blood")"
+      [ -x "$BLOOD_BIN" ] && [ -f "$cdir/$name.blood" ] || return 1
+      local bw="$TMP/blood_$name"; rm -rf "$bw"; mkdir -p "$bw"
+      cp "$cdir/$name.blood" "$bw/main.blood"
+      printf 'Package { name: "%s", src: ".", entry: "%s.main" }\n' "$name" "$name" > "$bw/package.blood"
+      ( cd "$bw" && "$BLOOD_BIN" build --release "$name.main" -o "$out" >/dev/null 2>&1 ) ;;
     cexpert) have cc && [ -f "$cdir/$name.expert.c" ] && cc -O3 -o "$out" "$cdir/$name.expert.c" 2>/dev/null ;;
     *) return 1 ;;
   esac
 }
 
-LANGS=(koru koru-aos koru-soa koru-fold koru-par c cgcc3 cclang cmap carena cexpert rust haskell ocaml osprey c3 odin mojo bend bend-par bend-idiomatic)
+LANGS=(koru koru-aos koru-soa koru-fold koru-par c cgcc3 cclang cmap carena cexpert rust haskell ocaml osprey c3 odin blood mojo bend bend-par bend-idiomatic)
 # Compiled-contender field — only these are built and timed; blowout
 # languages are never invoked. Everything else in LANGS still gets a column
 # but reports NOT-RUN, distinguishable from ABSENT (an in-field toolchain
 # that is missing). KORU_BENCH_FIELD="a b c" overrides the field.
-FIELD=( ${KORU_BENCH_FIELD:-koru koru-aos koru-soa koru-fold koru-par c cmap carena cexpert cgcc3 cclang rust osprey odin bend bend-idiomatic} )
+FIELD=( ${KORU_BENCH_FIELD:-koru koru-aos koru-soa koru-fold koru-par c cmap carena cexpert cgcc3 cclang rust osprey odin blood bend bend-idiomatic} )
 in_field() { local f; for f in "${FIELD[@]}"; do [ "$f" = "$1" ] && return 0; done; return 1; }
 
 # ── Build-mode provenance ──────────────────────────────────────────────────
@@ -185,7 +193,7 @@ declare -A BM_MODE=(
   [koru-fold]="ReleaseFast" [koru-par]="ReleaseFast"
   [c]="O2" [cgcc3]="O3" [cclang]="O3" [cmap]="O2" [carena]="O2"
   [rust]="opt-level=3" [haskell]="O2" [ocaml]="O3-unsafe"
-  [osprey]="release" [c3]="O5" [odin]="o:speed" [mojo]="O3-default"
+  [osprey]="release" [c3]="O5" [odin]="o:speed" [blood]="release" [mojo]="O3-default"
   [bend]="native-via-clang" [bend-par]="native-via-clang" [bend-idiomatic]="native-via-clang" [cexpert]="O3"
 )
 declare -A BM_CMD=(
@@ -196,7 +204,7 @@ declare -A BM_CMD=(
   [cmap]="cc -O2" [carena]="cc -O2"
   [rust]="rustc -C opt-level=3 -C overflow-checks=off"
   [haskell]="ghc -O2" [ocaml]="ocamlopt -O3 -unsafe" [osprey]="osprey --compile"
-  [c3]="c3c compile -O5" [odin]="odin build -o:speed" [mojo]="mojo build"
+  [c3]="c3c compile -O5" [odin]="odin build -o:speed" [blood]="blood build --release" [mojo]="mojo build"
   [bend]="bend build (native via clang/BendRT)" [bend-par]="bend build (native via clang/BendRT)"
   [bend-idiomatic]="bend build (native via clang/BendRT)" [cexpert]="cc -O3"
 )
@@ -294,9 +302,9 @@ for casedir in "$SUITE"/reference/cases/*/; do
       printf '%s\t%s\tabsent\t\t\tn/a\tbuild-failed-or-absent\n' "$name" "$lang" >> "$ROWS"
     fi
   done
-  printf '%-12s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s
+  printf '%-12s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s
 ' "$name" \
-    "${ms[koru]:-—}" "${ms[koru-fold]:-—}" "${ms[koru-par]:-—}" "${ms[c]:-—}" "${ms[cgcc3]:-—}" "${ms[cclang]:-—}" "${ms[cmap]:-—}" "${ms[carena]:-—}" "${ms[cexpert]:-—}" "${ms[rust]:-—}" "${ms[haskell]:-—}" "${ms[ocaml]:-—}" "${ms[osprey]:-—}" "${ms[c3]:-—}" "${ms[odin]:-—}" "${ms[mojo]:-—}" "${ms[bend]:-—}" "${ms[bend-par]:-—}" "${ms[bend-idiomatic]:-—}"
+    "${ms[koru]:-—}" "${ms[koru-aos]:-—}" "${ms[koru-soa]:-—}" "${ms[koru-fold]:-—}" "${ms[koru-par]:-—}" "${ms[c]:-—}" "${ms[cgcc3]:-—}" "${ms[cclang]:-—}" "${ms[cmap]:-—}" "${ms[carena]:-—}" "${ms[cexpert]:-—}" "${ms[rust]:-—}" "${ms[haskell]:-—}" "${ms[ocaml]:-—}" "${ms[osprey]:-—}" "${ms[c3]:-—}" "${ms[odin]:-—}" "${ms[blood]:-—}" "${ms[mojo]:-—}" "${ms[bend]:-—}" "${ms[bend-par]:-—}" "${ms[bend-idiomatic]:-—}"
   unset ms
 done
 
@@ -342,6 +350,7 @@ if [ -z "$FILTER" ]; then
   OSPREY_VERSION="$([ -n "$OSPREY" ] && [ -x "$OSPREY" ] && ("$OSPREY" --version 2>/dev/null | head -1 || echo "osprey (version unknown)") || echo ABSENT)" \
   C3C_VERSION="$( (command -v c3c >/dev/null 2>&1 && c3c --version || "$HOME/src/c3/c3c" --version) 2>/dev/null | head -1 || echo ABSENT)" \
   ODIN_VERSION="$( (command -v odin >/dev/null 2>&1 && odin version || "$HOME/src/odin/odin" version) 2>/dev/null | head -1 || echo ABSENT)" \
+  BLOOD_VERSION="$( (command -v blood >/dev/null 2>&1 && blood --version || "$HOME/.blood/bin/blood" --version) 2>/dev/null | head -1 || echo ABSENT)" \
   MOJO_VERSION="$(mojo_ok && ("$PIXI" run --manifest-path "$MOJO_MANIFEST" mojo --version 2>/dev/null | head -1 || echo "mojo (version unknown)") || echo ABSENT)" \
   BEND_VERSION="$(bend_version)" \
   LABELS_FILE="$SUITE/comparator-labels.json" \
@@ -425,6 +434,7 @@ out = {
             "carena": "cc -O2 (allocate-once arena — like-for-like binarytrees comparator)",
             "c3": "c3c compile -O5",
             "odin": "odin build -o:speed",
+            "blood": "blood build --release",
             "mojo": "mojo build (default -O3)",
             "bend": "bend build → native via clang (BendRT)",
             "bend-par": "bend build → native via clang — parallel-fork variant",
@@ -444,6 +454,7 @@ out = {
         "carena": os.environ["CC_VERSION"],
         "c3": os.environ["C3C_VERSION"],
         "odin": os.environ["ODIN_VERSION"],
+        "blood": os.environ["BLOOD_VERSION"],
         "mojo": os.environ["MOJO_VERSION"],
         "bend": os.environ["BEND_VERSION"],
         "bend-idiomatic": os.environ["BEND_VERSION"],

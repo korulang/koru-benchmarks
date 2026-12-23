@@ -203,6 +203,28 @@ regresses to build failures after another Homebrew LLVM bump, rebuild
 with `LLVM_CONFIG=/opt/homebrew/opt/llvm@20/bin/llvm-config
 ./build_odin.sh release-native` in `~/src/odin`.
 
+## The `blood` column
+
+Blood (anomalyco/blood, Kit Langton / Anomaly, `blood build --release`,
+LLVM -O3 backend, pre-alpha) joins as the board's second independent
+systems-language peer: all 22 kernels have faithful `.blood` ports in
+`reference/cases/<name>/`, oracle-green. Blood needs a package context
+per kernel — `bench.sh` stages each `<name>.blood` as `main.blood` with a
+generated `package.blood` (`entry: "<name>.main"`), matching the file's
+`namespace <name>`.
+
+Port notes: `let` locals are mutable until borrowed (`var` is rejected);
+indexing `buf<T>`/`[u8]` takes `u64`; function parameters are read
+borrows, so helpers that mutate an accumulator copy it into a local
+(`nestedloop`); enums allocate one heap cell per node, so `binarytrees`
+and `exprtree` map `Tree`/`Expr` enums 1:1 onto the C `malloc` shape —
+`check`/`eval` consume the tree, folding traversal and `free` into one
+pass. The four stdin-seeded kernels keep the reference seed protocol
+(`0`/unparseable → 1) but take nonzero seeds literally — the `/dev/urandom`
+reseed branch needs the `std.os.Libc` FFI capability, which is out of
+scope for a benchmark package; same documented divergence as the `.odin`
+ports, and unreachable under the harness's `0\n` stdin.
+
 ## Oracles
 
 ackermann 8189 · binarytrees 19659600 · coins 116727 · collatz 10753840 ·

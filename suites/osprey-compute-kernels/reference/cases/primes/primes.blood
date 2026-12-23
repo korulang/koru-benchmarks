@@ -1,0 +1,22 @@
+namespace primes
+
+fn has_factor(n: i64, d: i64) -> i64 {
+    if d * d > n { 0 } else if n % d == 0 { 1 } else { has_factor(n, d + 1) }
+}
+
+fn is_prime(n: i64) -> i64 {
+    if n < 2 { 0 } else { if has_factor(n, 2) == 0 { 1 } else { 0 } }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        let acc: i64 = 0
+        let n: i64 = 2
+        while n < 200000 {
+            if is_prime(n) == 1 { acc += 1 }
+            n += 1
+        }
+        std.sys.Stdio.write_out("${acc}\n")?
+        0
+    }
+}

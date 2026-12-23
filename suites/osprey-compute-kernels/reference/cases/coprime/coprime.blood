@@ -1,0 +1,22 @@
+namespace coprime
+
+fn gcd(a: i64, b: i64) -> i64 {
+    if b == 0 { a } else { gcd(b, a % b) }
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        let acc: i64 = 0
+        let i: i64 = 2000
+        while i > 0 {
+            let j: i64 = 2000
+            while j > 0 {
+                if gcd(i, j) == 1 { acc += 1 }
+                j -= 1
+            }
+            i -= 1
+        }
+        std.sys.Stdio.write_out("${acc}\n")?
+        0
+    }
+}

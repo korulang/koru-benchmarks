@@ -1,0 +1,19 @@
+namespace coins
+
+fn coin(k: i64) -> i64 {
+    if k == 1 { 1 } else if k == 2 { 5 } else if k == 3 { 10 } else if k == 4 { 25 } else { 50 }
+}
+
+fn ways(amount: i64, kind: i64) -> i64 {
+    if amount == 0 { return 1 }
+    if amount < 0 { return 0 }
+    if kind == 0 { return 0 }
+    ways(amount - coin(kind), kind) + ways(amount, kind - 1)
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        std.sys.Stdio.write_out("${ways(600, 5)}\n")?
+        0
+    }
+}
