@@ -157,7 +157,7 @@ LANGS=(koru koru-aos koru-soa koru-fold koru-par c cgcc3 cclang cmap carena cexp
 # languages are never invoked. Everything else in LANGS still gets a column
 # but reports NOT-RUN, distinguishable from ABSENT (an in-field toolchain
 # that is missing). KORU_BENCH_FIELD="a b c" overrides the field.
-FIELD=( ${KORU_BENCH_FIELD:-koru koru-aos koru-soa koru-fold koru-par c cmap carena cexpert cgcc3 cclang rust osprey bend bend-idiomatic} )
+FIELD=( ${KORU_BENCH_FIELD:-koru koru-aos koru-soa koru-fold koru-par c cmap carena cexpert cgcc3 cclang rust osprey odin bend bend-idiomatic} )
 in_field() { local f; for f in "${FIELD[@]}"; do [ "$f" = "$1" ] && return 0; done; return 1; }
 
 # ── Build-mode provenance ──────────────────────────────────────────────────
@@ -267,7 +267,9 @@ for casedir in "$SUITE"/reference/cases/*/; do
         if hyperfine -N --input "$STDIN0" --warmup "$WARMUP" --min-runs "$MINRUNS" \
              --export-json "$TMP/hf.json" "$bin" >/dev/null 2>&1; then
           mean_ms=""; std_ms=""
-          read -r mean_ms std_ms < <(python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["results"][0]; print("%.2f %.2f" % (r["mean"]*1000, r["stddev"]*1000))' "$TMP/hf.json" 2>/dev/null) || true
+          # hyperfine 1.x puts mean/stddev at results[0] top level; 2.x nests
+          # them under summary.time_wall_clock. Accept either schema.
+          read -r mean_ms std_ms < <(python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["results"][0]; s=r.get("summary",{}).get("time_wall_clock",r); print("%.2f %.2f" % (s["mean"]*1000, s["stddev"]*1000))' "$TMP/hf.json" 2>/dev/null) || true
           if [ -n "${mean_ms:-}" ]; then
             ms[$lang]="$(printf '%.1f' "$mean_ms")"
             printf '%s\t%s\tmeasured\t%s\t%s\t%s\t%s\n' "$name" "$lang" "$mean_ms" "$std_ms" "$bm" "$bev" >> "$ROWS"

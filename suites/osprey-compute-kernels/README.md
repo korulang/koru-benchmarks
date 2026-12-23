@@ -184,6 +184,25 @@ Note the board is driven by `reference/cases/` (all 22 kernels), so a
 kernel with no Koru port — `binarytrees`, `exprtree`, `listops` — still
 gets a row showing what the gap costs in the other languages.
 
+## The `odin` column
+
+Odin (odin-lang, `odin build -o:speed`) is the board's C-family native
+systems language: all 22 kernels have faithful `.odin` ports in
+`reference/cases/<name>/`, oracle-green. The four original ports
+(`fib`, `nestedloop`, `primes`, `wordfreq`) landed with the C3 column; the
+remaining 18 were ported 2026-12-23 directly from the `.c` references —
+same naive algorithm, same parameters, `new`/`free` where C mallocs,
+`/dev/urandom` reseed on nonzero stdin seed where the reference has it.
+
+Toolchain note: the sibling `~/src/odin` checkout's compiler binary is
+LLVM-version-locked (supports LLVM 17–22, links `libLLVM.dylib`
+dynamically). Homebrew's `llvm` formula moved to 23.x and broke the
+Aug-2026 binary with `Terminator found in the middle of a basic block`
+codegen failures; it was rebuilt 2026-12-23 against `llvm@20`. If `odin`
+regresses to build failures after another Homebrew LLVM bump, rebuild
+with `LLVM_CONFIG=/opt/homebrew/opt/llvm@20/bin/llvm-config
+./build_odin.sh release-native` in `~/src/odin`.
+
 ## Oracles
 
 ackermann 8189 · binarytrees 19659600 · coins 116727 · collatz 10753840 ·
