@@ -1,17 +1,17 @@
 {
   "suite": "osprey-compute-kernels",
   "board_class": "local-workstation",
-  "generated_at": "2026-12-23T15:31:21Z",
+  "generated_at": "2026-12-23T20:14:04Z",
   "machine": {
     "os": "Darwin",
     "arch": "arm64",
     "cpu": "Apple M2 Pro",
-    "load_avg": "229.39 206.34 158.45",
+    "load_avg": "133.55 119.69 103.25",
     "ncpu": 12,
     "id": "a1e7dbb92526"
   },
   "koru": {
-    "commit": "e2ab4114c",
+    "commit": "8c348ca11",
     "dirty": true
   },
   "protocol": {
@@ -36,6 +36,7 @@
       "carena": "cc -O2 (allocate-once arena \u2014 like-for-like binarytrees comparator)",
       "c3": "c3c compile -O5",
       "odin": "odin build -o:speed",
+      "blood": "blood build --release",
       "mojo": "mojo build (default -O3)",
       "bend": "bend build \u2192 native via clang (BendRT)",
       "bend-par": "bend build \u2192 native via clang \u2014 parallel-fork variant",
@@ -55,6 +56,7 @@
     "carena": "Apple clang version 21.0.0 (clang-2100.0.123.102)",
     "c3": "C3 Compiler Version:       0.8.3",
     "odin": "/Users/larsde/src/odin/odin version dev-2026-08:3e159a4",
+    "blood": "blood 0.0.19 (#54f5e63e, store vintage #c0ae8ad1)",
     "mojo": "Mojo 1.2.0.dev2026091605 (9a2c5cbe)",
     "bend": "bend 2.0.5",
     "bend-idiomatic": "bend 2.0.5",
@@ -80,6 +82,7 @@
     "osprey",
     "c3",
     "odin",
+    "blood",
     "mojo",
     "bend",
     "bend-par",
@@ -91,8 +94,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 22.85,
-        "stddev_ms": 0.98
+        "mean_ms": 36.77,
+        "stddev_ms": 8.02
       },
       "koru-aos": {
         "status": "absent",
@@ -114,8 +117,8 @@
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 131.55,
-        "stddev_ms": 1.14
+        "mean_ms": 175.58,
+        "stddev_ms": 63.7
       },
       "cgcc3": {
         "status": "absent",
@@ -125,8 +128,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 132.05,
-        "stddev_ms": 2.53
+        "mean_ms": 157.03,
+        "stddev_ms": 16.26
       },
       "cmap": {
         "status": "absent",
@@ -140,929 +143,14 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 134.35,
-        "stddev_ms": 10.23
+        "mean_ms": 147.1,
+        "stddev_ms": 10.32
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 137.18,
-        "stddev_ms": 5.25
-      },
-      "haskell": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "ocaml": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "osprey": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c3": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "odin": {
-        "status": "measured",
-        "build_mode": "o:speed",
-        "build_evidence": "compile-command",
-        "mean_ms": 131.38,
-        "stddev_ms": 1.36
-      },
-      "mojo": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 65.64,
-        "stddev_ms": 2.82
-      },
-      "bend-par": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend-idiomatic": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 65.62,
-        "stddev_ms": 1.86
-      }
-    },
-    "binarytrees": {
-      "koru": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 2.06,
-        "stddev_ms": 0.31
-      },
-      "koru-aos": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-soa": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-fold": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 3.17,
-        "stddev_ms": 0.9
-      },
-      "c": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 414.92,
-        "stddev_ms": 8.62,
-        "comparator_class": "memory-protocol-artifact",
-        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
-      },
-      "cgcc3": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent",
-        "comparator_class": "memory-protocol-artifact",
-        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
-      },
-      "cclang": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 390.85,
-        "stddev_ms": 14.73,
-        "comparator_class": "memory-protocol-artifact",
-        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
-      },
-      "cmap": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "carena": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 83.61,
-        "stddev_ms": 6.68,
-        "comparator_class": "like-for-like-memory-protocol",
-        "comparator_note": "allocate-once backing store with bump allocation and per-iteration reset"
-      },
-      "cexpert": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 82.68,
-        "stddev_ms": 2.18
-      },
-      "rust": {
-        "status": "measured",
-        "build_mode": "opt-level=3",
-        "build_evidence": "compile-command",
-        "mean_ms": 766.98,
-        "stddev_ms": 33.98
-      },
-      "haskell": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "ocaml": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "osprey": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c3": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "odin": {
-        "status": "measured",
-        "build_mode": "o:speed",
-        "build_evidence": "compile-command",
-        "mean_ms": 565.77,
-        "stddev_ms": 32.66
-      },
-      "mojo": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 145.47,
-        "stddev_ms": 3.28
-      },
-      "bend-par": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend-idiomatic": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 158.55,
-        "stddev_ms": 15.58
-      }
-    },
-    "coins": {
-      "koru": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 87.38,
-        "stddev_ms": 2.22
-      },
-      "koru-aos": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-soa": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-fold": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-par": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 103.71,
-        "stddev_ms": 9.05
-      },
-      "cgcc3": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 93.61,
-        "stddev_ms": 8.45
-      },
-      "cmap": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "carena": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cexpert": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 100.01,
-        "stddev_ms": 10.09
-      },
-      "rust": {
-        "status": "measured",
-        "build_mode": "opt-level=3",
-        "build_evidence": "compile-command",
-        "mean_ms": 113.39,
-        "stddev_ms": 7.89
-      },
-      "haskell": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "ocaml": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "osprey": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c3": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "odin": {
-        "status": "measured",
-        "build_mode": "o:speed",
-        "build_evidence": "compile-command",
-        "mean_ms": 91.84,
-        "stddev_ms": 5.24
-      },
-      "mojo": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 95.43,
-        "stddev_ms": 24.58
-      },
-      "bend-par": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend-idiomatic": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 57.98,
-        "stddev_ms": 8.39
-      }
-    },
-    "collatz": {
-      "koru": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 19.36,
-        "stddev_ms": 3.43
-      },
-      "koru-aos": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-soa": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-fold": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 7.08,
-        "stddev_ms": 2.68
-      },
-      "c": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 16.39,
-        "stddev_ms": 7.16
-      },
-      "cgcc3": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 15.34,
-        "stddev_ms": 3.61
-      },
-      "cmap": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "carena": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cexpert": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 15.02,
-        "stddev_ms": 3.12
-      },
-      "rust": {
-        "status": "measured",
-        "build_mode": "opt-level=3",
-        "build_evidence": "compile-command",
-        "mean_ms": 15.87,
-        "stddev_ms": 2.84
-      },
-      "haskell": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "ocaml": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "osprey": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c3": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "odin": {
-        "status": "measured",
-        "build_mode": "o:speed",
-        "build_evidence": "compile-command",
-        "mean_ms": 16.43,
-        "stddev_ms": 1.65
-      },
-      "mojo": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 63.64,
-        "stddev_ms": 4.3
-      },
-      "bend-par": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend-idiomatic": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 61.83,
-        "stddev_ms": 4.19
-      }
-    },
-    "coprime": {
-      "koru": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 75.69,
-        "stddev_ms": 2.33
-      },
-      "koru-aos": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-soa": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-fold": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 27.45,
-        "stddev_ms": 9.37
-      },
-      "c": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 169.73,
-        "stddev_ms": 88.17
-      },
-      "cgcc3": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 114.51,
-        "stddev_ms": 24.72
-      },
-      "cmap": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "carena": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cexpert": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 136.74,
-        "stddev_ms": 24.25
-      },
-      "rust": {
-        "status": "measured",
-        "build_mode": "opt-level=3",
-        "build_evidence": "compile-command",
-        "mean_ms": 134.91,
-        "stddev_ms": 37.37
-      },
-      "haskell": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "ocaml": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "osprey": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c3": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "odin": {
-        "status": "measured",
-        "build_mode": "o:speed",
-        "build_evidence": "compile-command",
-        "mean_ms": 98.58,
-        "stddev_ms": 18.59
-      },
-      "mojo": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 121.14,
-        "stddev_ms": 8.76
-      },
-      "bend-par": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend-idiomatic": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 133.6,
-        "stddev_ms": 15.76
-      }
-    },
-    "digitsum": {
-      "koru": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 15.25,
-        "stddev_ms": 4.31
-      },
-      "koru-aos": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-soa": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-fold": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 7.89,
-        "stddev_ms": 2.01
-      },
-      "c": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 11.31,
-        "stddev_ms": 3.65
-      },
-      "cgcc3": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 13.21,
-        "stddev_ms": 4.68
-      },
-      "cmap": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "carena": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cexpert": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 12.99,
-        "stddev_ms": 4.65
-      },
-      "rust": {
-        "status": "measured",
-        "build_mode": "opt-level=3",
-        "build_evidence": "compile-command",
-        "mean_ms": 12.91,
-        "stddev_ms": 3.98
-      },
-      "haskell": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "ocaml": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "osprey": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c3": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "odin": {
-        "status": "measured",
-        "build_mode": "o:speed",
-        "build_evidence": "compile-command",
-        "mean_ms": 15.08,
-        "stddev_ms": 4.98
-      },
-      "mojo": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 51.87,
-        "stddev_ms": 6.51
-      },
-      "bend-par": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend-idiomatic": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 63.36,
-        "stddev_ms": 14.69
-      }
-    },
-    "exprtree": {
-      "koru": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 6.99,
-        "stddev_ms": 3.14
-      },
-      "koru-aos": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-soa": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-fold": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-par": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 11.14,
-        "stddev_ms": 5.65,
-        "comparator_class": "memory-lifecycle-artifact",
-        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
-      },
-      "cgcc3": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent",
-        "comparator_class": "memory-lifecycle-artifact",
-        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 12.45,
-        "stddev_ms": 5.11,
-        "comparator_class": "memory-lifecycle-artifact",
-        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
-      },
-      "cmap": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "carena": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cexpert": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 8.46,
-        "stddev_ms": 4.17
-      },
-      "rust": {
-        "status": "measured",
-        "build_mode": "opt-level=3",
-        "build_evidence": "compile-command",
-        "mean_ms": 22.08,
-        "stddev_ms": 8.32
-      },
-      "haskell": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "ocaml": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "osprey": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c3": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "odin": {
-        "status": "measured",
-        "build_mode": "o:speed",
-        "build_evidence": "compile-command",
-        "mean_ms": 13.69,
-        "stddev_ms": 3.51
-      },
-      "mojo": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 44.53,
-        "stddev_ms": 4.72
-      },
-      "bend-par": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend-idiomatic": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 46.02,
-        "stddev_ms": 4.65
-      }
-    },
-    "factorial": {
-      "koru": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 45.17,
-        "stddev_ms": 4.0
-      },
-      "koru-aos": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-soa": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-fold": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 15.07,
-        "stddev_ms": 4.01
-      },
-      "c": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 51.36,
-        "stddev_ms": 6.87
-      },
-      "cgcc3": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 53.46,
-        "stddev_ms": 13.13
-      },
-      "cmap": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "carena": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cexpert": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 13.75,
-        "stddev_ms": 2.26
-      },
-      "rust": {
-        "status": "measured",
-        "build_mode": "opt-level=3",
-        "build_evidence": "compile-command",
-        "mean_ms": 56.77,
-        "stddev_ms": 13.7
-      },
-      "haskell": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "ocaml": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "osprey": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "c3": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "odin": {
-        "status": "measured",
-        "build_mode": "o:speed",
-        "build_evidence": "compile-command",
-        "mean_ms": 51.24,
-        "stddev_ms": 8.24
-      },
-      "mojo": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 1100.99,
-        "stddev_ms": 108.72
-      },
-      "bend-par": {
-        "status": "not-run",
-        "build_evidence": "not-built"
-      },
-      "bend-idiomatic": {
-        "status": "measured",
-        "build_mode": "native-via-clang",
-        "build_evidence": "compile-command",
-        "mean_ms": 114.3,
-        "stddev_ms": 9.13
-      }
-    },
-    "fib": {
-      "koru": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 5.13,
-        "stddev_ms": 2.85
-      },
-      "koru-aos": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-soa": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-fold": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "koru-par": {
-        "status": "measured",
-        "build_mode": "ReleaseFast",
-        "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 5.39,
-        "stddev_ms": 3.95
-      },
-      "c": {
-        "status": "measured",
-        "build_mode": "O2",
-        "build_evidence": "compile-command",
-        "mean_ms": 39.26,
-        "stddev_ms": 5.93
-      },
-      "cgcc3": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cclang": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 42.49,
-        "stddev_ms": 12.83
-      },
-      "cmap": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "carena": {
-        "status": "absent",
-        "build_evidence": "build-failed-or-absent"
-      },
-      "cexpert": {
-        "status": "measured",
-        "build_mode": "O3",
-        "build_evidence": "compile-command",
-        "mean_ms": 36.18,
-        "stddev_ms": 16.02
-      },
-      "rust": {
-        "status": "measured",
-        "build_mode": "opt-level=3",
-        "build_evidence": "compile-command",
-        "mean_ms": 39.66,
+        "mean_ms": 151.72,
         "stddev_ms": 8.61
       },
       "haskell": {
@@ -1085,8 +173,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 40.06,
-        "stddev_ms": 11.59
+        "mean_ms": 173.01,
+        "stddev_ms": 16.35
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 198.07,
+        "stddev_ms": 23.55
       },
       "mojo": {
         "status": "not-run",
@@ -1096,8 +191,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 105.68,
-        "stddev_ms": 25.15
+        "mean_ms": 109.3,
+        "stddev_ms": 32.4
       },
       "bend-par": {
         "status": "not-run",
@@ -1107,8 +202,979 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 60.06,
-        "stddev_ms": 10.48
+        "mean_ms": 112.95,
+        "stddev_ms": 29.83
+      }
+    },
+    "binarytrees": {
+      "koru": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 2571.92,
+        "stddev_ms": 345.81
+      },
+      "koru-aos": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-soa": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-fold": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 3212.2,
+        "stddev_ms": 671.49
+      },
+      "c": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 1633.48,
+        "stddev_ms": 231.94,
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
+      },
+      "cgcc3": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent",
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
+      },
+      "cclang": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 1583.99,
+        "stddev_ms": 255.52,
+        "comparator_class": "memory-protocol-artifact",
+        "comparator_note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
+      },
+      "cmap": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "carena": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 214.56,
+        "stddev_ms": 66.12,
+        "comparator_class": "like-for-like-memory-protocol",
+        "comparator_note": "allocate-once backing store with bump allocation and per-iteration reset"
+      },
+      "cexpert": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 205.67,
+        "stddev_ms": 90.24
+      },
+      "rust": {
+        "status": "measured",
+        "build_mode": "opt-level=3",
+        "build_evidence": "compile-command",
+        "mean_ms": 3563.87,
+        "stddev_ms": 417.68
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 2772.65,
+        "stddev_ms": 683.33
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 1672.75,
+        "stddev_ms": 280.55
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 288.32,
+        "stddev_ms": 79.58
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 276.64,
+        "stddev_ms": 33.82
+      }
+    },
+    "coins": {
+      "koru": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 162.18,
+        "stddev_ms": 61.09
+      },
+      "koru-aos": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-soa": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-fold": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-par": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 343.27,
+        "stddev_ms": 154.17
+      },
+      "cgcc3": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 210.37,
+        "stddev_ms": 90.61
+      },
+      "cmap": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "carena": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cexpert": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 264.04,
+        "stddev_ms": 133.69
+      },
+      "rust": {
+        "status": "measured",
+        "build_mode": "opt-level=3",
+        "build_evidence": "compile-command",
+        "mean_ms": 475.61,
+        "stddev_ms": 291.9
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 161.88,
+        "stddev_ms": 44.67
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 322.35,
+        "stddev_ms": 127.76
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 123.46,
+        "stddev_ms": 62.1
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 74.51,
+        "stddev_ms": 12.49
+      }
+    },
+    "collatz": {
+      "koru": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 21.42,
+        "stddev_ms": 4.63
+      },
+      "koru-aos": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-soa": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-fold": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 11.55,
+        "stddev_ms": 4.99
+      },
+      "c": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 18.91,
+        "stddev_ms": 5.9
+      },
+      "cgcc3": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 19.57,
+        "stddev_ms": 4.94
+      },
+      "cmap": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "carena": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cexpert": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 18.66,
+        "stddev_ms": 3.12
+      },
+      "rust": {
+        "status": "measured",
+        "build_mode": "opt-level=3",
+        "build_evidence": "compile-command",
+        "mean_ms": 20.73,
+        "stddev_ms": 2.92
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 21.71,
+        "stddev_ms": 5.29
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 101.59,
+        "stddev_ms": 28.22
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 74.42,
+        "stddev_ms": 9.11
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 73.93,
+        "stddev_ms": 9.96
+      }
+    },
+    "coprime": {
+      "koru": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 91.19,
+        "stddev_ms": 14.8
+      },
+      "koru-aos": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-soa": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-fold": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 25.51,
+        "stddev_ms": 6.58
+      },
+      "c": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 105.88,
+        "stddev_ms": 21.77
+      },
+      "cgcc3": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 95.19,
+        "stddev_ms": 15.31
+      },
+      "cmap": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "carena": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cexpert": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 126.81,
+        "stddev_ms": 48.94
+      },
+      "rust": {
+        "status": "measured",
+        "build_mode": "opt-level=3",
+        "build_evidence": "compile-command",
+        "mean_ms": 150.55,
+        "stddev_ms": 76.54
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 160.08,
+        "stddev_ms": 49.69
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 129.63,
+        "stddev_ms": 51.38
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 277.46,
+        "stddev_ms": 144.27
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 158.3,
+        "stddev_ms": 53.42
+      }
+    },
+    "digitsum": {
+      "koru": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 12.17,
+        "stddev_ms": 3.2
+      },
+      "koru-aos": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-soa": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-fold": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 7.25,
+        "stddev_ms": 1.96
+      },
+      "c": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 12.74,
+        "stddev_ms": 4.57
+      },
+      "cgcc3": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 12.16,
+        "stddev_ms": 3.84
+      },
+      "cmap": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "carena": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cexpert": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 11.71,
+        "stddev_ms": 3.72
+      },
+      "rust": {
+        "status": "measured",
+        "build_mode": "opt-level=3",
+        "build_evidence": "compile-command",
+        "mean_ms": 11.87,
+        "stddev_ms": 3.52
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 15.0,
+        "stddev_ms": 3.82
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 20.36,
+        "stddev_ms": 4.68
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 52.35,
+        "stddev_ms": 7.9
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 50.2,
+        "stddev_ms": 4.81
+      }
+    },
+    "exprtree": {
+      "koru": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 8.02,
+        "stddev_ms": 4.35
+      },
+      "koru-aos": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-soa": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-fold": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-par": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 13.63,
+        "stddev_ms": 5.53,
+        "comparator_class": "memory-lifecycle-artifact",
+        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
+      },
+      "cgcc3": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent",
+        "comparator_class": "memory-lifecycle-artifact",
+        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 13.67,
+        "stddev_ms": 6.98,
+        "comparator_class": "memory-lifecycle-artifact",
+        "comparator_note": "heap-allocates every expression node but never frees the tree; unlike managed/reference implementations, recursive teardown cost is absent"
+      },
+      "cmap": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "carena": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cexpert": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 7.68,
+        "stddev_ms": 3.5
+      },
+      "rust": {
+        "status": "measured",
+        "build_mode": "opt-level=3",
+        "build_evidence": "compile-command",
+        "mean_ms": 21.47,
+        "stddev_ms": 7.42
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 26.89,
+        "stddev_ms": 16.59
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 21.68,
+        "stddev_ms": 17.34
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 42.09,
+        "stddev_ms": 6.53
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 45.09,
+        "stddev_ms": 5.42
+      }
+    },
+    "factorial": {
+      "koru": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 52.99,
+        "stddev_ms": 13.87
+      },
+      "koru-aos": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-soa": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-fold": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 13.42,
+        "stddev_ms": 2.54
+      },
+      "c": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 48.68,
+        "stddev_ms": 5.81
+      },
+      "cgcc3": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 55.54,
+        "stddev_ms": 14.98
+      },
+      "cmap": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "carena": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cexpert": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 14.84,
+        "stddev_ms": 6.26
+      },
+      "rust": {
+        "status": "measured",
+        "build_mode": "opt-level=3",
+        "build_evidence": "compile-command",
+        "mean_ms": 58.57,
+        "stddev_ms": 12.63
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 51.19,
+        "stddev_ms": 15.35
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 50.97,
+        "stddev_ms": 8.0
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 1039.23,
+        "stddev_ms": 117.97
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 119.5,
+        "stddev_ms": 19.55
+      }
+    },
+    "fib": {
+      "koru": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 4.0,
+        "stddev_ms": 2.54
+      },
+      "koru-aos": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-soa": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-fold": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "koru-par": {
+        "status": "measured",
+        "build_mode": "ReleaseFast",
+        "build_evidence": "binary-inspection:safety-strings=0",
+        "mean_ms": 3.57,
+        "stddev_ms": 3.15
+      },
+      "c": {
+        "status": "measured",
+        "build_mode": "O2",
+        "build_evidence": "compile-command",
+        "mean_ms": 36.07,
+        "stddev_ms": 7.72
+      },
+      "cgcc3": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cclang": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 38.61,
+        "stddev_ms": 11.14
+      },
+      "cmap": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "carena": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "cexpert": {
+        "status": "measured",
+        "build_mode": "O3",
+        "build_evidence": "compile-command",
+        "mean_ms": 27.2,
+        "stddev_ms": 7.6
+      },
+      "rust": {
+        "status": "measured",
+        "build_mode": "opt-level=3",
+        "build_evidence": "compile-command",
+        "mean_ms": 33.9,
+        "stddev_ms": 7.8
+      },
+      "haskell": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "ocaml": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "osprey": {
+        "status": "absent",
+        "build_evidence": "build-failed-or-absent"
+      },
+      "c3": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "odin": {
+        "status": "measured",
+        "build_mode": "o:speed",
+        "build_evidence": "compile-command",
+        "mean_ms": 35.06,
+        "stddev_ms": 8.25
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 46.1,
+        "stddev_ms": 9.89
+      },
+      "mojo": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 94.56,
+        "stddev_ms": 13.49
+      },
+      "bend-par": {
+        "status": "not-run",
+        "build_evidence": "not-built"
+      },
+      "bend-idiomatic": {
+        "status": "measured",
+        "build_mode": "native-via-clang",
+        "build_evidence": "compile-command",
+        "mean_ms": 49.9,
+        "stddev_ms": 9.7
       }
     },
     "gcdsum": {
@@ -1116,8 +1182,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 116.02,
-        "stddev_ms": 23.56
+        "mean_ms": 126.7,
+        "stddev_ms": 30.68
       },
       "koru-aos": {
         "status": "absent",
@@ -1135,15 +1201,15 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 27.39,
-        "stddev_ms": 5.89
+        "mean_ms": 27.89,
+        "stddev_ms": 8.0
       },
       "c": {
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 106.99,
-        "stddev_ms": 9.6
+        "mean_ms": 137.16,
+        "stddev_ms": 66.85
       },
       "cgcc3": {
         "status": "absent",
@@ -1153,8 +1219,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 106.74,
-        "stddev_ms": 7.76
+        "mean_ms": 159.27,
+        "stddev_ms": 90.74
       },
       "cmap": {
         "status": "absent",
@@ -1168,15 +1234,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 110.74,
-        "stddev_ms": 14.89
+        "mean_ms": 129.98,
+        "stddev_ms": 26.03
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 114.75,
-        "stddev_ms": 21.33
+        "mean_ms": 171.76,
+        "stddev_ms": 63.24
       },
       "haskell": {
         "status": "not-run",
@@ -1198,8 +1264,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 103.02,
-        "stddev_ms": 9.54
+        "mean_ms": 119.04,
+        "stddev_ms": 28.86
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 108.24,
+        "stddev_ms": 16.57
       },
       "mojo": {
         "status": "not-run",
@@ -1209,8 +1282,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 132.2,
-        "stddev_ms": 14.19
+        "mean_ms": 184.19,
+        "stddev_ms": 57.71
       },
       "bend-par": {
         "status": "not-run",
@@ -1220,8 +1293,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 143.83,
-        "stddev_ms": 25.77
+        "mean_ms": 159.91,
+        "stddev_ms": 37.49
       }
     },
     "hanoi": {
@@ -1229,8 +1302,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 1.6,
-        "stddev_ms": 0.41
+        "mean_ms": 4.7,
+        "stddev_ms": 3.05
       },
       "koru-aos": {
         "status": "absent",
@@ -1252,8 +1325,8 @@
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 70.12,
-        "stddev_ms": 1.85
+        "mean_ms": 104.6,
+        "stddev_ms": 29.8
       },
       "cgcc3": {
         "status": "absent",
@@ -1263,8 +1336,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 69.87,
-        "stddev_ms": 2.02
+        "mean_ms": 85.86,
+        "stddev_ms": 13.56
       },
       "cmap": {
         "status": "absent",
@@ -1278,15 +1351,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 70.23,
-        "stddev_ms": 3.13
+        "mean_ms": 87.29,
+        "stddev_ms": 12.63
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 71.75,
-        "stddev_ms": 2.6
+        "mean_ms": 102.6,
+        "stddev_ms": 23.42
       },
       "haskell": {
         "status": "not-run",
@@ -1308,8 +1381,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 72.32,
-        "stddev_ms": 2.53
+        "mean_ms": 86.32,
+        "stddev_ms": 11.08
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 93.9,
+        "stddev_ms": 23.21
       },
       "mojo": {
         "status": "not-run",
@@ -1319,8 +1399,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 90.33,
-        "stddev_ms": 5.46
+        "mean_ms": 136.85,
+        "stddev_ms": 41.61
       },
       "bend-par": {
         "status": "not-run",
@@ -1330,8 +1410,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 89.95,
-        "stddev_ms": 3.55
+        "mean_ms": 106.26,
+        "stddev_ms": 10.56
       }
     },
     "isqrt": {
@@ -1339,8 +1419,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 12.5,
-        "stddev_ms": 1.23
+        "mean_ms": 20.15,
+        "stddev_ms": 6.21
       },
       "koru-aos": {
         "status": "absent",
@@ -1358,15 +1438,15 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 9.38,
-        "stddev_ms": 3.51
+        "mean_ms": 10.35,
+        "stddev_ms": 4.16
       },
       "c": {
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 24.04,
-        "stddev_ms": 7.74
+        "mean_ms": 24.06,
+        "stddev_ms": 7.6
       },
       "cgcc3": {
         "status": "absent",
@@ -1376,8 +1456,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 25.18,
-        "stddev_ms": 9.42
+        "mean_ms": 25.1,
+        "stddev_ms": 8.35
       },
       "cmap": {
         "status": "absent",
@@ -1391,15 +1471,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 26.77,
-        "stddev_ms": 9.17
+        "mean_ms": 23.85,
+        "stddev_ms": 6.11
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 23.88,
-        "stddev_ms": 8.02
+        "mean_ms": 21.12,
+        "stddev_ms": 5.54
       },
       "haskell": {
         "status": "not-run",
@@ -1421,8 +1501,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 21.87,
-        "stddev_ms": 6.01
+        "mean_ms": 21.54,
+        "stddev_ms": 7.34
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 21.9,
+        "stddev_ms": 7.72
       },
       "mojo": {
         "status": "not-run",
@@ -1432,8 +1519,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 59.41,
-        "stddev_ms": 6.2
+        "mean_ms": 63.06,
+        "stddev_ms": 13.26
       },
       "bend-par": {
         "status": "not-run",
@@ -1443,8 +1530,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 54.75,
-        "stddev_ms": 8.76
+        "mean_ms": 61.12,
+        "stddev_ms": 12.04
       }
     },
     "josephus": {
@@ -1452,8 +1539,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 49.44,
-        "stddev_ms": 12.23
+        "mean_ms": 49.86,
+        "stddev_ms": 9.12
       },
       "koru-aos": {
         "status": "absent",
@@ -1475,8 +1562,8 @@
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 48.12,
-        "stddev_ms": 9.99
+        "mean_ms": 49.16,
+        "stddev_ms": 7.52
       },
       "cgcc3": {
         "status": "absent",
@@ -1486,8 +1573,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 52.05,
-        "stddev_ms": 18.84
+        "mean_ms": 47.17,
+        "stddev_ms": 8.16
       },
       "cmap": {
         "status": "absent",
@@ -1501,15 +1588,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 45.06,
-        "stddev_ms": 6.99
+        "mean_ms": 48.68,
+        "stddev_ms": 7.58
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 44.58,
-        "stddev_ms": 5.83
+        "mean_ms": 49.23,
+        "stddev_ms": 9.76
       },
       "haskell": {
         "status": "not-run",
@@ -1531,8 +1618,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 44.15,
-        "stddev_ms": 5.57
+        "mean_ms": 50.93,
+        "stddev_ms": 10.97
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 47.38,
+        "stddev_ms": 8.03
       },
       "mojo": {
         "status": "not-run",
@@ -1542,8 +1636,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 64.7,
-        "stddev_ms": 4.94
+        "mean_ms": 78.4,
+        "stddev_ms": 8.34
       },
       "bend-par": {
         "status": "not-run",
@@ -1553,8 +1647,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 85.96,
-        "stddev_ms": 29.26
+        "mean_ms": 73.64,
+        "stddev_ms": 7.53
       }
     },
     "listops": {
@@ -1562,8 +1656,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 5.59,
-        "stddev_ms": 3.9
+        "mean_ms": 2.12,
+        "stddev_ms": 0.78
       },
       "koru-aos": {
         "status": "absent",
@@ -1585,8 +1679,8 @@
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 6.56,
-        "stddev_ms": 4.64,
+        "mean_ms": 1.96,
+        "stddev_ms": 0.67,
         "comparator_class": "data-structure-protocol-artifact",
         "comparator_note": "fixed contiguous array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
       },
@@ -1600,8 +1694,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 7.28,
-        "stddev_ms": 6.29,
+        "mean_ms": 1.89,
+        "stddev_ms": 0.31,
         "comparator_class": "data-structure-protocol-artifact",
         "comparator_note": "fixed contiguous array instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
       },
@@ -1617,15 +1711,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 5.0,
-        "stddev_ms": 2.02
+        "mean_ms": 2.49,
+        "stddev_ms": 0.93
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 4.93,
-        "stddev_ms": 2.59,
+        "mean_ms": 2.3,
+        "stddev_ms": 0.83,
         "comparator_class": "data-structure-protocol-artifact",
         "comparator_note": "contiguous Vec instead of the workload's persistent List<int>; not a like-for-like list-comparator cell"
       },
@@ -1651,8 +1745,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 5.05,
-        "stddev_ms": 3.66
+        "mean_ms": 3.32,
+        "stddev_ms": 3.73
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 3.13,
+        "stddev_ms": 1.89
       },
       "mojo": {
         "status": "not-run",
@@ -1662,8 +1763,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 38.23,
-        "stddev_ms": 5.16
+        "mean_ms": 32.47,
+        "stddev_ms": 7.81
       },
       "bend-par": {
         "status": "not-run",
@@ -1673,8 +1774,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 39.01,
-        "stddev_ms": 3.74
+        "mean_ms": 35.4,
+        "stddev_ms": 7.55
       }
     },
     "mutual": {
@@ -1682,8 +1783,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 23.0,
-        "stddev_ms": 4.42
+        "mean_ms": 24.32,
+        "stddev_ms": 5.67
       },
       "koru-aos": {
         "status": "absent",
@@ -1701,15 +1802,15 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 7.81,
-        "stddev_ms": 2.07
+        "mean_ms": 6.61,
+        "stddev_ms": 2.09
       },
       "c": {
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 27.97,
-        "stddev_ms": 7.92
+        "mean_ms": 22.95,
+        "stddev_ms": 3.7
       },
       "cgcc3": {
         "status": "absent",
@@ -1719,8 +1820,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 28.78,
-        "stddev_ms": 10.25
+        "mean_ms": 24.72,
+        "stddev_ms": 6.44
       },
       "cmap": {
         "status": "absent",
@@ -1734,15 +1835,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 25.48,
-        "stddev_ms": 5.01
+        "mean_ms": 25.1,
+        "stddev_ms": 7.07
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 22.96,
-        "stddev_ms": 3.44
+        "mean_ms": 25.07,
+        "stddev_ms": 7.41
       },
       "haskell": {
         "status": "not-run",
@@ -1764,8 +1865,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 23.06,
-        "stddev_ms": 4.95
+        "mean_ms": 23.46,
+        "stddev_ms": 6.76
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 32.86,
+        "stddev_ms": 9.96
       },
       "mojo": {
         "status": "not-run",
@@ -1775,8 +1883,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 40.84,
-        "stddev_ms": 4.11
+        "mean_ms": 37.84,
+        "stddev_ms": 4.57
       },
       "bend-par": {
         "status": "not-run",
@@ -1786,8 +1894,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 46.26,
-        "stddev_ms": 4.97
+        "mean_ms": 39.33,
+        "stddev_ms": 6.15
       }
     },
     "nestedloop": {
@@ -1795,8 +1903,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 4.88,
-        "stddev_ms": 1.89
+        "mean_ms": 5.21,
+        "stddev_ms": 3.31
       },
       "koru-aos": {
         "status": "absent",
@@ -1814,15 +1922,15 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 5.2,
-        "stddev_ms": 2.23
+        "mean_ms": 5.23,
+        "stddev_ms": 2.56
       },
       "c": {
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 70.3,
-        "stddev_ms": 19.96
+        "mean_ms": 69.43,
+        "stddev_ms": 17.53
       },
       "cgcc3": {
         "status": "absent",
@@ -1832,8 +1940,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 73.82,
-        "stddev_ms": 17.15
+        "mean_ms": 69.86,
+        "stddev_ms": 12.9
       },
       "cmap": {
         "status": "absent",
@@ -1847,15 +1955,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 73.31,
-        "stddev_ms": 31.67
+        "mean_ms": 73.4,
+        "stddev_ms": 17.62
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 64.71,
-        "stddev_ms": 8.96
+        "mean_ms": 64.57,
+        "stddev_ms": 10.73
       },
       "haskell": {
         "status": "not-run",
@@ -1877,8 +1985,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 70.99,
-        "stddev_ms": 16.07
+        "mean_ms": 67.25,
+        "stddev_ms": 9.24
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 67.59,
+        "stddev_ms": 9.7
       },
       "mojo": {
         "status": "not-run",
@@ -1888,8 +2003,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 101.54,
-        "stddev_ms": 21.12
+        "mean_ms": 88.07,
+        "stddev_ms": 15.66
       },
       "bend-par": {
         "status": "not-run",
@@ -1899,8 +2014,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 93.69,
-        "stddev_ms": 19.21
+        "mean_ms": 94.72,
+        "stddev_ms": 13.06
       }
     },
     "pascal": {
@@ -1908,8 +2023,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 3.95,
-        "stddev_ms": 1.83
+        "mean_ms": 4.68,
+        "stddev_ms": 2.7
       },
       "koru-aos": {
         "status": "absent",
@@ -1931,8 +2046,8 @@
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 46.89,
-        "stddev_ms": 9.27
+        "mean_ms": 46.71,
+        "stddev_ms": 7.4
       },
       "cgcc3": {
         "status": "absent",
@@ -1942,8 +2057,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 44.18,
-        "stddev_ms": 6.87
+        "mean_ms": 46.24,
+        "stddev_ms": 14.24
       },
       "cmap": {
         "status": "absent",
@@ -1957,15 +2072,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 45.75,
-        "stddev_ms": 7.98
+        "mean_ms": 50.94,
+        "stddev_ms": 10.8
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 46.22,
-        "stddev_ms": 8.9
+        "mean_ms": 46.06,
+        "stddev_ms": 8.56
       },
       "haskell": {
         "status": "not-run",
@@ -1987,8 +2102,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 58.91,
-        "stddev_ms": 13.46
+        "mean_ms": 48.81,
+        "stddev_ms": 10.01
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 83.96,
+        "stddev_ms": 18.92
       },
       "mojo": {
         "status": "not-run",
@@ -1998,8 +2120,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 364.08,
-        "stddev_ms": 35.35
+        "mean_ms": 394.65,
+        "stddev_ms": 60.47
       },
       "bend-par": {
         "status": "not-run",
@@ -2009,8 +2131,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 98.64,
-        "stddev_ms": 16.25
+        "mean_ms": 102.88,
+        "stddev_ms": 26.04
       }
     },
     "powmod": {
@@ -2018,8 +2140,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 11.59,
-        "stddev_ms": 3.98
+        "mean_ms": 13.13,
+        "stddev_ms": 7.51
       },
       "koru-aos": {
         "status": "absent",
@@ -2037,15 +2159,15 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 8.81,
-        "stddev_ms": 2.8
+        "mean_ms": 8.11,
+        "stddev_ms": 3.48
       },
       "c": {
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 38.69,
-        "stddev_ms": 5.84
+        "mean_ms": 40.09,
+        "stddev_ms": 9.74
       },
       "cgcc3": {
         "status": "absent",
@@ -2055,8 +2177,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 38.38,
-        "stddev_ms": 4.28
+        "mean_ms": 40.14,
+        "stddev_ms": 7.35
       },
       "cmap": {
         "status": "absent",
@@ -2070,15 +2192,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 31.86,
-        "stddev_ms": 5.3
+        "mean_ms": 34.26,
+        "stddev_ms": 10.29
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 47.23,
-        "stddev_ms": 17.16
+        "mean_ms": 42.3,
+        "stddev_ms": 13.34
       },
       "haskell": {
         "status": "not-run",
@@ -2100,8 +2222,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 41.28,
-        "stddev_ms": 7.98
+        "mean_ms": 44.45,
+        "stddev_ms": 13.07
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 43.34,
+        "stddev_ms": 10.85
       },
       "mojo": {
         "status": "not-run",
@@ -2111,8 +2240,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 2512.23,
-        "stddev_ms": 279.09
+        "mean_ms": 4687.22,
+        "stddev_ms": 1127.51
       },
       "bend-par": {
         "status": "not-run",
@@ -2122,8 +2251,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 315.44,
-        "stddev_ms": 76.49
+        "mean_ms": 303.65,
+        "stddev_ms": 71.22
       }
     },
     "primes": {
@@ -2131,8 +2260,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 16.51,
-        "stddev_ms": 8.52
+        "mean_ms": 13.78,
+        "stddev_ms": 4.37
       },
       "koru-aos": {
         "status": "absent",
@@ -2150,15 +2279,15 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 14.02,
-        "stddev_ms": 10.76
+        "mean_ms": 8.45,
+        "stddev_ms": 2.35
       },
       "c": {
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 16.81,
-        "stddev_ms": 6.82
+        "mean_ms": 15.55,
+        "stddev_ms": 6.41
       },
       "cgcc3": {
         "status": "absent",
@@ -2168,8 +2297,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 18.27,
-        "stddev_ms": 7.38
+        "mean_ms": 14.34,
+        "stddev_ms": 5.44
       },
       "cmap": {
         "status": "absent",
@@ -2183,15 +2312,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 4.86,
-        "stddev_ms": 2.5
+        "mean_ms": 4.94,
+        "stddev_ms": 3.51
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 16.73,
-        "stddev_ms": 5.8
+        "mean_ms": 15.06,
+        "stddev_ms": 6.65
       },
       "haskell": {
         "status": "not-run",
@@ -2213,8 +2342,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 14.68,
-        "stddev_ms": 4.16
+        "mean_ms": 14.71,
+        "stddev_ms": 5.06
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 14.59,
+        "stddev_ms": 4.78
       },
       "mojo": {
         "status": "not-run",
@@ -2224,8 +2360,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 51.92,
-        "stddev_ms": 5.23
+        "mean_ms": 48.3,
+        "stddev_ms": 6.75
       },
       "bend-par": {
         "status": "not-run",
@@ -2235,8 +2371,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 52.29,
-        "stddev_ms": 7.64
+        "mean_ms": 43.41,
+        "stddev_ms": 10.28
       }
     },
     "tak": {
@@ -2244,8 +2380,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 50.28,
-        "stddev_ms": 9.13
+        "mean_ms": 52.6,
+        "stddev_ms": 10.68
       },
       "koru-aos": {
         "status": "absent",
@@ -2263,15 +2399,15 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 72.21,
-        "stddev_ms": 18.05
+        "mean_ms": 59.25,
+        "stddev_ms": 13.92
       },
       "c": {
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 79.68,
-        "stddev_ms": 33.27
+        "mean_ms": 58.59,
+        "stddev_ms": 14.93
       },
       "cgcc3": {
         "status": "absent",
@@ -2281,8 +2417,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 63.22,
-        "stddev_ms": 17.91
+        "mean_ms": 59.08,
+        "stddev_ms": 9.99
       },
       "cmap": {
         "status": "absent",
@@ -2296,15 +2432,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 58.26,
-        "stddev_ms": 7.94
+        "mean_ms": 66.2,
+        "stddev_ms": 23.42
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 64.7,
-        "stddev_ms": 20.12
+        "mean_ms": 59.2,
+        "stddev_ms": 10.87
       },
       "haskell": {
         "status": "not-run",
@@ -2326,8 +2462,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 67.05,
-        "stddev_ms": 29.17
+        "mean_ms": 62.91,
+        "stddev_ms": 19.26
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 57.29,
+        "stddev_ms": 9.42
       },
       "mojo": {
         "status": "not-run",
@@ -2337,8 +2480,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 124.95,
-        "stddev_ms": 12.05
+        "mean_ms": 173.12,
+        "stddev_ms": 57.45
       },
       "bend-par": {
         "status": "not-run",
@@ -2348,8 +2491,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 70.81,
-        "stddev_ms": 7.32
+        "mean_ms": 71.73,
+        "stddev_ms": 8.17
       }
     },
     "textstats": {
@@ -2357,8 +2500,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 9.1,
-        "stddev_ms": 5.64
+        "mean_ms": 12.4,
+        "stddev_ms": 8.46
       },
       "koru-aos": {
         "status": "absent",
@@ -2380,8 +2523,8 @@
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 6.7,
-        "stddev_ms": 3.06
+        "mean_ms": 9.29,
+        "stddev_ms": 6.22
       },
       "cgcc3": {
         "status": "absent",
@@ -2391,8 +2534,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 8.25,
-        "stddev_ms": 4.85
+        "mean_ms": 7.81,
+        "stddev_ms": 4.23
       },
       "cmap": {
         "status": "absent",
@@ -2406,15 +2549,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 7.42,
-        "stddev_ms": 5.25
+        "mean_ms": 8.37,
+        "stddev_ms": 4.08
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 6.58,
-        "stddev_ms": 2.66
+        "mean_ms": 12.33,
+        "stddev_ms": 7.82
       },
       "haskell": {
         "status": "not-run",
@@ -2436,8 +2579,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 7.68,
-        "stddev_ms": 3.82
+        "mean_ms": 8.59,
+        "stddev_ms": 4.44
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 7.52,
+        "stddev_ms": 4.31
       },
       "mojo": {
         "status": "not-run",
@@ -2447,8 +2597,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 54.83,
-        "stddev_ms": 8.0
+        "mean_ms": 50.96,
+        "stddev_ms": 10.67
       },
       "bend-par": {
         "status": "not-run",
@@ -2458,8 +2608,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 48.68,
-        "stddev_ms": 7.14
+        "mean_ms": 54.84,
+        "stddev_ms": 18.58
       }
     },
     "wordfreq": {
@@ -2467,8 +2617,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 6.98,
-        "stddev_ms": 2.69
+        "mean_ms": 7.99,
+        "stddev_ms": 3.4
       },
       "koru-aos": {
         "status": "absent",
@@ -2482,8 +2632,8 @@
         "status": "measured",
         "build_mode": "ReleaseFast",
         "build_evidence": "binary-inspection:safety-strings=0",
-        "mean_ms": 4.98,
-        "stddev_ms": 2.51
+        "mean_ms": 4.34,
+        "stddev_ms": 2.01
       },
       "koru-par": {
         "status": "absent",
@@ -2493,8 +2643,8 @@
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 7.67,
-        "stddev_ms": 5.52,
+        "mean_ms": 4.77,
+        "stddev_ms": 1.9,
         "comparator_class": "memory-protocol-artifact",
         "comparator_note": "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C"
       },
@@ -2508,8 +2658,8 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 5.3,
-        "stddev_ms": 2.55,
+        "mean_ms": 4.93,
+        "stddev_ms": 2.32,
         "comparator_class": "memory-protocol-artifact",
         "comparator_note": "corner-cut memory protocol: counts into a fixed array by hash slot and never builds a string-keyed map; compare wordfreq with cmap, not this cell, for like-for-like C"
       },
@@ -2517,8 +2667,8 @@
         "status": "measured",
         "build_mode": "O2",
         "build_evidence": "compile-command",
-        "mean_ms": 8.72,
-        "stddev_ms": 4.79,
+        "mean_ms": 7.51,
+        "stddev_ms": 2.8,
         "comparator_class": "like-for-like-memory-protocol",
         "comparator_note": "hand-rolled chained string-keyed map"
       },
@@ -2530,15 +2680,15 @@
         "status": "measured",
         "build_mode": "O3",
         "build_evidence": "compile-command",
-        "mean_ms": 12.41,
-        "stddev_ms": 6.81
+        "mean_ms": 8.13,
+        "stddev_ms": 3.3
       },
       "rust": {
         "status": "measured",
         "build_mode": "opt-level=3",
         "build_evidence": "compile-command",
-        "mean_ms": 12.05,
-        "stddev_ms": 3.65
+        "mean_ms": 12.84,
+        "stddev_ms": 3.86
       },
       "haskell": {
         "status": "not-run",
@@ -2560,8 +2710,15 @@
         "status": "measured",
         "build_mode": "o:speed",
         "build_evidence": "compile-command",
-        "mean_ms": 8.11,
-        "stddev_ms": 2.19
+        "mean_ms": 9.8,
+        "stddev_ms": 3.4
+      },
+      "blood": {
+        "status": "measured",
+        "build_mode": "release",
+        "build_evidence": "compile-command",
+        "mean_ms": 5.44,
+        "stddev_ms": 1.99
       },
       "mojo": {
         "status": "not-run",
@@ -2571,8 +2728,8 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 37.2,
-        "stddev_ms": 3.13
+        "mean_ms": 31.18,
+        "stddev_ms": 3.25
       },
       "bend-par": {
         "status": "not-run",
@@ -2582,10 +2739,10 @@
         "status": "measured",
         "build_mode": "native-via-clang",
         "build_evidence": "compile-command",
-        "mean_ms": 35.52,
-        "stddev_ms": 3.24
+        "mean_ms": 34.0,
+        "stddev_ms": 5.05
       }
     }
   },
-  "source_run": "results/runs/20261223T153121Z_Trillian_arm64_e2ab4114c.json"
+  "source_run": "results/runs/20261223T201404Z_Trillian_arm64_8c348ca11.json"
 }
