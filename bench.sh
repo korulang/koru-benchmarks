@@ -153,8 +153,12 @@ build_lang() {
       [ -x "$BLOOD_BIN" ] && [ -f "$cdir/$name.blood" ] || return 1
       local bw="$TMP/blood_$name"; rm -rf "$bw"; mkdir -p "$bw"
       cp "$cdir/$name.blood" "$bw/main.blood"
-      printf 'Package { name: "%s", src: ".", entry: "%s.main" }\n' "$name" "$name" > "$bw/package.blood"
-      ( cd "$bw" && "$BLOOD_BIN" build --release "$name.main" -o "$out" >/dev/null 2>&1 ) ;;
+      # Blood namespaces can't contain '-', so the entry symbol is the
+      # kernel name with hyphens folded to underscores (primes-sieve ->
+      # primes_sieve.main). The package name keeps the kernel spelling.
+      local ben="${name//-/_}"
+      printf 'Package { name: "%s", src: ".", entry: "%s.main" }\n' "$name" "$ben" > "$bw/package.blood"
+      ( cd "$bw" && "$BLOOD_BIN" build --release "$ben.main" -o "$out" >/dev/null 2>&1 ) ;;
     cexpert) have cc && [ -f "$cdir/$name.expert.c" ] && cc -O3 -o "$out" "$cdir/$name.expert.c" 2>/dev/null ;;
     *) return 1 ;;
   esac

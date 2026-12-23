@@ -1,0 +1,51 @@
+namespace primes_sieve
+
+// primes-sieve — expert-tier kernel: best honest Blood sieve, same
+// contract as primes-sieve.c and the koru std/field entry. Odds-only
+// bit-packed field (bit b = odd number 2b+1), word-wise OR marking,
+// SWAR popcount, Vec alloc/free inside the pass loop. 600 passes,
+// summed prime count. Oracle: 600 * 78498 = 47098800.
+
+const BITS: u64 = 500000
+const WORDS: u64 = (BITS + 63) / 64
+const PASSES: u64 = 600
+
+@overflow(wrap)
+fn popcount(x: u64) -> u64 {
+    let a = x - ((x >> 1) & 0x5555555555555555)
+    let b = (a & 0x3333333333333333) + ((a >> 2) & 0x3333333333333333)
+    let c = (b + (b >> 4)) & 0x0F0F0F0F0F0F0F0F
+    (c * 0x0101010101010101) >> 56
+}
+
+fn sieve_pass() -> u64 {
+    let field: Vec<u64> = Vec.new<u64>()
+    for _ in 0..WORDS { field.push(0) }
+    // bit i is odd number 2i+1; prime p = 2i+1 marks odd multiples
+    // from p*p — bit index (p*p - 1)/2 = 2*i*(i+1) — stepping p.
+    for i in 1..500 {
+        if (field[i >> 6] >> (i & 63)) & 1 == 0 {
+            let p: u64 = 2 * i + 1
+            let m: u64 = 2 * i * (i + 1)
+            while m < BITS {
+                field[m >> 6] = field[m >> 6] | (1 << (m & 63))
+                m += p
+            }
+        }
+    }
+    // popcount(~w) over every word counts unset bits in [0, WORDS*64);
+    // subtract bit0 (number 1, never marked) and the 32 tail bits past
+    // BITS, then add 1 for the prime 2 -> net -32.
+    let zeros: u64 = 0
+    for w in field.view_of() { zeros += popcount(~w) }
+    zeros - 32
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    provide { std.sys.SystemStdio } {
+        let total: u64 = 0
+        for _ in 0..PASSES { total += sieve_pass() }
+        std.sys.Stdio.write_out("${total}\n")?
+        0
+    }
+}

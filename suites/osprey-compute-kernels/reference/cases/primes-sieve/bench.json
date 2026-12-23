@@ -1,0 +1,4 @@
+{
+  "name": "primes-sieve",
+  "description": "Expert-tier kernel: each language fields its BEST sieve — 600 passes over odds below 1,000,000, summed prime count. Not the faithful trial-division port (that is `primes`); disclosed via comparator labels. Oracle: 600 * 78498 = 47098800."
+}
