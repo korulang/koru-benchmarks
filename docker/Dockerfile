@@ -98,6 +98,18 @@ RUN set -eux; \
     curl -fsSL https://bend-lang.com/install.sh | sh; \
     /root/.bend/bin/bend --version || true
 
+# Blood — the board's blood column. Prebuilt release via the documented
+# installer; bench.sh finds it at $HOME/.blood/bin/blood (image runs as
+# root, so that is /root/.blood/bin/blood). Required like Bend: the
+# Christmas board fields Blood on every kernel, and a silent ABSENT
+# column discovered after a multi-hour run is the failure this avoids.
+ARG BLOOD_VERSION=latest
+RUN set -eux; \
+    curl -fsSL https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh -o /tmp/blood-install.sh; \
+    BLOOD_VERSION="${BLOOD_VERSION}" sh /tmp/blood-install.sh; \
+    rm /tmp/blood-install.sh; \
+    /root/.blood/bin/blood --version
+
 # Odin — the board's odin column. Prebuilt monthly dev release: the compiler
 # is LLVM-version-locked and building it in-image would drag in an LLVM dev
 # tree for one column. The tarball nests everything under one top-level dir;
