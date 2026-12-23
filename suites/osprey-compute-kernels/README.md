@@ -49,8 +49,14 @@ Board metadata therefore labels the malloc/free C columns
 `memory-protocol-artifact` and races a separate **`carena`** comparator
 (`binarytrees_arena.c`) for allocate-once like-for-like C.
 
-- `binarytrees` — **GREEN (SHOWN)** `19659600`. `{left,right}` arena,
-  16383 rows per depth-13 tree, recursive `check` pointer-chase.
+- `binarytrees` — **GREEN (SHOWN)** `19659600`. Owned-pointer port: real
+  per-node `malloc`/`free` via `mint-node`/`free-tree`, 1200 iterations of
+  `make(13) |> check`. The driver is an explicit tail-recursive `drive`,
+  not a capture-fold: the fold form let `hoistInvariantLoopPrefix` prove
+  the loop-invariant body and collapse 1200 builds into one (oracle-correct
+  but it measured LICM, not allocation). `koru-par` uses a `[parallel]`
+  fork-join `solve` over serial `chunk` drivers — same real work, spread
+  across the thread pool.
 - `exprtree` — **GREEN (SHOWN)** `900720437`. `{tag,a,b}` arena, 32767 rows,
   Lit/Add/Mul tags; recursive `eval` chase.
 - `listops` — **GREEN (SHOWN)** `15992435`. Flat `xs[4000]` grid, matching

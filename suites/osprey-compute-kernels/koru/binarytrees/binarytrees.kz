@@ -1,12 +1,13 @@
 ~import std/io
 
-// binarytrees — owned-value port: a recursive struct + mint/free-tree
-// obligations, real malloc/free per node. Unlike the arena port this measures
-// the allocation pressure the kernel nominally stresses — and unlike it, the
-// each-body is hoist-clean: `make(d:13) |> check` never reads the item, so
-// hoistInvariantLoopPrefix lifts it out of the loop (one tree built+checked,
-// 1200 additions, discharge on |done) — the same move GHC's full-laziness
-// pass makes on the Haskell entry.
+// binarytrees — tail-recursive driver port: same naive algorithm and
+// parameters as the reference (1200 iterations of make(13) |> check
+// |> free-tree, oracle 19659600), but the loop is an explicit tail
+// self-call rather than a capture-fold. The fold form let
+// hoistInvariantLoopPrefix lift the loop-invariant subtree out —
+// correct, but it measured LICM instead of allocation throughput.
+// Tail-recursion lowers to a plain loop whose per-iteration
+// malloc/free the backend cannot legally elide.
 
 const std = @import("std");
 
@@ -42,7 +43,14 @@ fn freeNode(t: ?*Node) void {
     | then |> check(t: t.?.left): l |> check(t: t.?.right): r -> 1 + l + r
     | else -> 0
 
-~capture { acc: 0[i64] }
-! as g |> for(0..1200)
-    ! each _ |> make(d: 13): t |> check(t): c |> free-tree(t): _ |> captured { acc: g.acc + c }
-| captured res |> std/io:print.ln("{{ res.acc:d }}")
+~pub tor drive { i: i64, acc: i64 } -> i64
+
+~drive = if(i >= 1200)
+    | then -> acc
+    | else
+        |> make(d: 13): t
+        |> check(t): c
+        |> free-tree(t): _
+        |> drive(i: i + 1, acc: acc + c): r -> r
+
+~drive(i: 0, acc: 0): r |> std/io:print.ln("{{ r:d }}")

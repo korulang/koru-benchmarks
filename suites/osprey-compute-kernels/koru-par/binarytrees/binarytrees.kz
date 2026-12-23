@@ -1,12 +1,13 @@
 ~import std/io
 
-// binarytrees — owned-value port: a recursive struct + mint/free-tree
-// obligations, real malloc/free per node. Unlike the arena port this measures
-// the allocation pressure the kernel nominally stresses — and unlike it, the
-// each-body is hoist-clean: `make(d:13) |> check` never reads the item, so
-// hoistInvariantLoopPrefix lifts it out of the loop (one tree built+checked,
-// 1200 additions, discharge on |done) — the same move GHC's full-laziness
-// pass makes on the Haskell entry.
+// binarytrees — parallel fork-join port: same naive algorithm and
+// parameters as the reference (1200 iterations of make(13) |> check
+// |> free-tree, oracle 19659600). Iterations are independent, so
+// solve() splits the range and [parallel]-forks both halves; chunk()
+// is a serial tail-recursive driver so the per-iteration malloc/free
+// cannot be elided (the capture-fold form let hoistInvariantLoopPrefix
+// collapse the loop-invariant body — correct but it measured LICM,
+// not allocation throughput).
 
 const std = @import("std");
 
@@ -42,7 +43,25 @@ fn freeNode(t: ?*Node) void {
     | then |> check(t: t.?.left): l |> check(t: t.?.right): r -> 1 + l + r
     | else -> 0
 
-~capture { acc: 0[i64] }
-! as g |> [parallel]for(0..1200)
-    ! each _ |> make(d: 13): t |> check(t): c |> free-tree(t): _ |> captured { acc: g.acc + c }
-| captured res |> std/io:print.ln("{{ res.acc:d }}")
+~pub tor chunk { i: i64, end: i64, acc: i64 } -> i64
+~chunk = if(i >= end)
+    | then -> acc
+    | else
+        |> make(d: 13): t
+        |> check(t): c
+        |> free-tree(t): _
+        |> chunk(i: i + 1, end, acc: acc + c): r -> r
+
+~pub tor mid { lo: i64, hi: i64 } -> i64
+
+~mid -> lo + @divTrunc(hi - lo, 2)
+
+~pub tor solve { lo: i64, hi: i64 } -> i64
+~solve = if(hi - lo <= 16)
+    | then |> chunk(i: lo, end: hi, acc: 0): v -> v
+    | else
+        |> mid(lo, hi): m
+        |> [parallel]solve(lo, hi: m): a
+        |> [parallel]solve(lo: m, hi): b -> a + b
+
+~solve(lo: 0, hi: 1200): r |> std/io:print.ln("{{ r:d }}")
