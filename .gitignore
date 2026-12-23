@@ -49,3 +49,8 @@ suites/channels/reference/cases/*/crossbeam/target/
 
 # compiler_env.json — generated per-run environment files
 suites/**/compiler_env.json
+
+# Blood contender build artifacts (blood load creates .blood/ store;
+# the release binary is rebuilt by bench_json.sh)
+suites/json-parse/contenders/blood/.blood/
+suites/json-parse/contenders/blood/json_typed

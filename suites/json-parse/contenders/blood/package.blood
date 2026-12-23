@@ -1,0 +1,1 @@
+Package { name: "json_typed", src: ".", entry: "json_typed.main" }

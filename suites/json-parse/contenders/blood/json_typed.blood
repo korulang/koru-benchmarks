@@ -1,0 +1,99 @@
+/// schema-extract lane contender — Blood `std.json.decode_bytes` into
+/// `@derive(std.Json)` structs: the serde-derive peer. Same work posture:
+/// validate the whole document (undeclared keys are skipped after
+/// validation), bind declared typed fields, no Value tree.
+///   json_typed full <doc>     — uniform.json: every field typed and bound
+///   json_typed partial <doc>  — doc.json: bind {meta{name,version}} only
+/// sink = integer-only checksum of bound fields, identical arithmetic to the
+/// koru bench and serde_typed (the suite's free-correctness oracle).
+/// malformed => "INVALID" line, exit 1.
+namespace json_typed
+
+@derive(std.Json)
+pub struct ItemMeta { k: i64, note: str }
+
+@derive(std.Json)
+pub struct Item {
+    id: i64,
+    name: str,
+    email: str,
+    score: f64,
+    active: bool,
+    tags: Vec<str>,
+    meta: ItemMeta,
+}
+
+@derive(std.Json)
+pub struct DocMeta { title: str, version: i64 }
+
+@derive(std.Json)
+pub struct FullDoc { items: Vec<Item>, meta: DocMeta }
+
+@derive(std.Json)
+pub struct PartialMeta { name: str, version: i64 }
+
+@derive(std.Json)
+pub struct PartialDoc { meta: PartialMeta }
+
+fn run_full(data: [u8], start_ns: u64) -> (u64, i64) fails { std.json.Bad } {
+    let passes: u64 = 0
+    let sink: i64 = 0
+    loop {
+        if std.perf.now_ns() - start_ns >= 3_000_000_000 { break }
+        let v: FullDoc = std.json.decode_bytes<FullDoc>(data)?
+        for it in v.items {
+            sink += it.id + it.name.len().to_i64() + it.email.len().to_i64() + it.tags.len().to_i64() + it.meta.k + it.meta.note.len().to_i64()
+        }
+        sink += v.meta.title.len().to_i64() + v.meta.version
+        passes += 1
+    }
+    (passes, sink)
+}
+
+fn run_partial(data: [u8], start_ns: u64) -> (u64, i64) fails { std.json.Bad } {
+    let passes: u64 = 0
+    let sink: i64 = 0
+    loop {
+        if std.perf.now_ns() - start_ns >= 3_000_000_000 { break }
+        let v: PartialDoc = std.json.decode_bytes<PartialDoc>(data)?
+        sink += v.meta.name.len().to_i64() + v.meta.version
+        passes += 1
+    }
+    (passes, sink)
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.json.Bad, std.Malformed } {
+    provide { std.sys.SystemEnv, std.sys.SystemFs, std.sys.SystemStdio } {
+        let args = std.os.args()
+        if args.len() < 2 {
+            std.sys.Stdio.eprintln("usage: json_typed <partial|full> <doc.json>")
+            return 2
+        }
+        let mode = args[0]
+        let text = try { std.sys.Fs.read_text(args[1])? } catch {
+            std.sys.IoError { .. } => { std.sys.Stdio.eprintln("read failed: ${args[1]}"); return 1 },
+            std.Malformed { .. } => { std.sys.Stdio.eprintln("bad utf8: ${args[1]}"); return 1 },
+        }
+        let data = std.bytes.of_str(text)
+
+        // Reject-gate probe: one parse, INVALID on failure.
+        let probe: bool = try {
+            if mode == "full" { let _v: FullDoc = std.json.decode_bytes<FullDoc>(data)?; true }
+            else if mode == "partial" { let _v: PartialDoc = std.json.decode_bytes<PartialDoc>(data)?; true }
+            else { std.sys.Stdio.eprintln("unknown mode $mode"); return 2 }
+        } catch {
+            _ => { std.sys.Stdio.write_out("INVALID\n")?; return 1 },
+        }
+        if !probe { return 1 }
+
+        let start_ns = std.perf.now_ns()
+        let (passes, sink): (u64, i64) = try {
+            if mode == "full" { run_full(data, start_ns)? } else { run_partial(data, start_ns)? }
+        } catch {
+            _ => { std.sys.Stdio.write_out("INVALID\n")?; return 1 },
+        }
+        let secs = (std.perf.now_ns() - start_ns).to_f64() / 1_000_000_000.0
+        std.sys.Stdio.write_out("passes=$passes seconds=${secs} sink=$sink\n")?
+        0
+    }
+}

@@ -65,6 +65,15 @@ FPARSEC_DLL="$CONTENDERS/fparsec/bin/Release/net8.0/fparsec_bench.dll"
 if [ "${HAVE_FPARSEC:-0}" = "1" ] && ! dotnet "$FPARSEC_DLL" "$DOC" >/dev/null 2>&1; then
   echo "  (skip fparsec: .NET runtime cannot launch the built app)"; HAVE_FPARSEC=0
 fi
+# Blood std.json typed decode — the serde-derive peer for the
+# schema-extract lane. Package build: `blood load` binds the store,
+# `blood build --release` emits the native binary.
+if command -v blood >/dev/null 2>&1; then
+  ( cd "$CONTENDERS/blood" && blood load . >/dev/null 2>&1 && blood build --release json_typed.main -o json_typed >/dev/null 2>&1 ) || { echo "blood contender build FAILED" >&2; exit 1; }
+  HAVE_BLOOD=1
+else
+  echo "  (skip blood: blood not found)"; HAVE_BLOOD=0
+fi
 # koru std/parser -> C backend: lower the SAME grammar as the koru entry
 # (contenders/koru_c/json.k == koru/bench.k's grammar) to a standalone C parser
 # via `koruc json.k parser:generate c`, then cc it with the in-process bench
@@ -216,9 +225,13 @@ echo "-- schema-extract lane (uniform.json: every field bound; doc.json: meta on
 run_one_doc "koru std/json:parse"  "schema-extract" "specialized" "$ROOT/data/uniform.json" "$EXPECT_FULL"    "$ROOT/koru_stdjson/a.out" full
 [ "${HAVE_RUST:-0}" = "1" ] && \
 run_one_doc "rust serde derive"    "schema-extract" "specialized" "$ROOT/data/uniform.json" "$EXPECT_FULL"    "$CONTENDERS/rust/target/release/serde_typed" full
+[ "${HAVE_BLOOD:-0}" = "1" ] && \
+run_one_doc "blood std.json typed" "schema-extract" "specialized" "$ROOT/data/uniform.json" "$EXPECT_FULL"    "$CONTENDERS/blood/json_typed" full
 run_one_doc "koru std/json:parse"  "schema-extract" "specialized" "$DOC"                     "$EXPECT_PARTIAL" "$ROOT/koru_stdjson/a.out" partial
 [ "${HAVE_RUST:-0}" = "1" ] && \
 run_one_doc "rust serde derive"    "schema-extract" "specialized" "$DOC"                     "$EXPECT_PARTIAL" "$CONTENDERS/rust/target/release/serde_typed" partial
+[ "${HAVE_BLOOD:-0}" = "1" ] && \
+run_one_doc "blood std.json typed" "schema-extract" "specialized" "$DOC"                     "$EXPECT_PARTIAL" "$CONTENDERS/blood/json_typed" partial
 
 echo "-- recognizer lane --"
 run_one "koru std/parser"      "recognizer"      "general-lib" "$ROOT/koru/a.out"
