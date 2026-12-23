@@ -98,6 +98,20 @@ RUN set -eux; \
     curl -fsSL https://bend-lang.com/install.sh | sh; \
     /root/.bend/bin/bend --version || true
 
+# Odin — the board's odin column. Prebuilt monthly dev release: the compiler
+# is LLVM-version-locked and building it in-image would drag in an LLVM dev
+# tree for one column. The tarball nests everything under one top-level dir;
+# the binary resolves its root (core/, base/, vendor/) from /proc/self/exe,
+# so a /usr/local/bin symlink is safe. Version lands in toolchains.odin.
+ARG ODIN_VERSION=dev-2026-08
+RUN set -eux; \
+    curl -fsSL "https://github.com/odin-lang/Odin/releases/download/${ODIN_VERSION}/odin-linux-amd64-${ODIN_VERSION}.tar.gz" -o /tmp/odin.tar.gz; \
+    mkdir -p /opt/odin; \
+    tar -xzf /tmp/odin.tar.gz -C /opt/odin --strip-components=1; \
+    rm /tmp/odin.tar.gz; \
+    ln -s /opt/odin/odin /usr/local/bin/odin; \
+    odin version
+
 # The benchmark suite itself — copied last (changes most often).
 WORKDIR /bench
 COPY . /bench

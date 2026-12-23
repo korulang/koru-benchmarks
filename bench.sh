@@ -16,7 +16,7 @@ KORUC="${KORUC:-$ROOT/../koru/zig-out/bin/koruc}"
 SUITE="$ROOT/suites/osprey-compute-kernels"
 WARMUP="${KORU_BENCH_WARMUP:-3}"
 MINRUNS="${KORU_BENCH_MINRUNS:-10}"
-FILTER="${1:-}"
+FILTER="$*"   # space-separated kernel-name substrings; empty = full board
 
 command -v hyperfine >/dev/null 2>&1 || { echo "hyperfine not installed — required for timing." >&2; exit 2; }
 [ -x "$KORUC" ] || { echo "koruc not found at $KORUC (build: cd ../koru && zig build)." >&2; exit 2; }
@@ -235,7 +235,13 @@ printf '\n'
 for casedir in "$SUITE"/reference/cases/*/; do
   name="$(basename "$casedir")"
   [ -f "$casedir/expected.txt" ] || continue
-  [ -n "$FILTER" ] && [[ "$name" != *"$FILTER"* ]] && continue
+  # FILTER is a space-separated set of substrings — a kernel runs when its
+  # name contains ANY of them (./bench.sh "tak pascal powmod").
+  if [ -n "$FILTER" ]; then
+    keep=0
+    for f in $FILTER; do [[ "$name" == *"$f"* ]] && { keep=1; break; }; done
+    [ "$keep" = 0 ] && continue
+  fi
   oracle="$(sed 's/[[:space:]]*$//' "$casedir/expected.txt")"
 
   declare -A ms=()

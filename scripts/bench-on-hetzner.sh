@@ -120,17 +120,26 @@ else
   [ "${KEEP:-0}" = 1 ] || { echo "!! aborting (server will be destroyed)" >&2; exit 1; }
 fi
 
+# SRC=local ships the committed worktree (git archive HEAD) instead of
+# cloning GitHub — unpushed board work (new ports, harness fixes) still runs.
+if [ "${SRC:-github}" = "local" ]; then
+  echo "▶ shipping suite worktree @ $(git -C "$ROOT" rev-parse --short HEAD) …"
+  git -C "$ROOT" archive --format=tar HEAD | $SSH "root@$IP" 'mkdir -p /root/kb && tar -x -C /root/kb'
+fi
+
 echo "▶ building rig + running bench.sh (this is the multi-minute part) …"
 $SSH "root@$IP" bash -s <<EOF
 set -euo pipefail
 cloud-init status --wait || true
 command -v docker >/dev/null || { echo "docker not present after cloud-init" >&2; exit 1; }
-git clone --depth 1 https://github.com/korulang/koru-benchmarks /root/kb
+if [ "${SRC:-github}" != "local" ]; then
+  git clone --depth 1 https://github.com/korulang/koru-benchmarks /root/kb
+fi
 cd /root/kb
 mkdir -p results
 docker build -t koru-bench --build-arg KORU_REF="$KORU_REF" -f docker/Dockerfile .
 uptime
-docker run --rm -e BOARD_CLASS=quiet-rig -v /root/kb/results:/bench/results koru-bench ./bench.sh
+docker run --rm -e BOARD_CLASS=quiet-rig -e KORU_BENCH_FIELD="${KORU_BENCH_FIELD:-}" -v /root/kb/results:/bench/results koru-bench ./bench.sh ${BENCH_FILTER:-}
 EOF
 
 STAMP="$(date +%Y-%m-%d)_hetzner_${LOCATION}_${SIZE}_koru-${KORU_REF}"
