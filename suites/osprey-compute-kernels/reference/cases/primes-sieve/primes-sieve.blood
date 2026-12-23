@@ -1,10 +1,12 @@
 namespace primes_sieve
 
-// primes-sieve — expert-tier kernel: best honest Blood sieve, same
-// contract as primes-sieve.c and the koru std/field entry. Odds-only
-// bit-packed field (bit b = odd number 2b+1), word-wise OR marking,
-// SWAR popcount, Vec alloc/free inside the pass loop. 600 passes,
-// summed prime count. Oracle: 600 * 78498 = 47098800.
+// primes-sieve — expert-tier kernel: hand-written stepMask sieve, same
+// contract as the koru std/field entry. This is the algorithm
+// field.kz's mark-multiples transform emits: word-wise OR marking with
+// precomputed per-stride-period constant masks for dense strides.
+// Sparse strides (>= 64 bits between marks) stay scalar — Blood's safe
+// subset has no byte aliasing for the scatter path. 600 passes, summed
+// prime count. Oracle: 600 * 78498 = 47098800.
 
 const BITS: u64 = 500000
 const WORDS: u64 = (BITS + 63) / 64
@@ -18,19 +20,64 @@ fn popcount(x: u64) -> u64 {
     (c * 0x0101010101010101) >> 56
 }
 
+fn mark(mut field: Vec<u64>, from: u64, stride: u64) {
+    let w0: u64 = from >> 6
+    let last_word: u64 = (BITS - 1) >> 6
+    if stride < 64 {
+        // word w0+j: bit offsets b in [0,64) with 64*(w0+j)+b == from (mod stride)
+        let masks: Vec<u64> = Vec.new<u64>()
+        for j in 0..stride {
+            // (from - 64*(w0+j)) mod stride, kept positive by +64*stride
+            let base: u64 = (from + 64 * stride - 64 * (w0 + j)) % stride
+            let m: u64 = 0
+            let b: u64 = base
+            while b < 64 {
+                m = m | (1 << b)
+                b += stride
+            }
+            masks.push(m)
+        }
+        // scalar head: partial word w0 plus first partial period
+        let head_end: u64 = std.num.min((w0 + stride) << 6, BITS)
+        let pos: u64 = from
+        while pos < head_end {
+            field[pos >> 6] = field[pos >> 6] | (1 << (pos & 63))
+            pos += stride
+        }
+        // bulk: complete periods of `stride` words; word w0+k*stride+j
+        // takes masks[j] since (w - w0) % stride == j
+        let w: u64 = w0 + stride
+        while w + stride <= last_word + 1 {
+            for j in 0..stride {
+                field[w + j] = field[w + j] | masks[j]
+            }
+            w += stride
+        }
+        // scalar tail: first mark >= w<<6, then step
+        let d: u64 = if (w << 6) > from { (w << 6) - from } else { 0 }
+        let q: u64 = from + ((d + stride - 1) / stride) * stride
+        while q < BITS {
+            field[q >> 6] = field[q >> 6] | (1 << (q & 63))
+            q += stride
+        }
+    } else {
+        // sparse path: stride >= 64 bits — marks far apart, scalar
+        // bit-set; these strides carry the minority of marks.
+        let pos: u64 = from
+        while pos < BITS {
+            field[pos >> 6] = field[pos >> 6] | (1 << (pos & 63))
+            pos += stride
+        }
+    }
+}
+
 fn sieve_pass() -> u64 {
     let field: Vec<u64> = Vec.new<u64>()
     for _ in 0..WORDS { field.push(0) }
-    // bit i is odd number 2i+1; prime p = 2i+1 marks odd multiples
-    // from p*p — bit index (p*p - 1)/2 = 2*i*(i+1) — stepping p.
     for i in 1..500 {
         if (field[i >> 6] >> (i & 63)) & 1 == 0 {
             let p: u64 = 2 * i + 1
-            let m: u64 = 2 * i * (i + 1)
-            while m < BITS {
-                field[m >> 6] = field[m >> 6] | (1 << (m & 63))
-                m += p
-            }
+            mark(mut field, 2 * i * (i + 1), p)
         }
     }
     // popcount(~w) over every word counts unset bits in [0, WORDS*64);

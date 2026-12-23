@@ -118,7 +118,7 @@
         "bend-idiomatic"
       ],
       "class": "expert-tier-best-sieve",
-      "note": "expert-tier kernel: every language fields its BEST sieve, not the faithful trial-division port (that row is `primes`). Disclosed per arbiter ruling; cells compare best-vs-best within each language's honest reach."
+      "note": "expert-tier kernel: every language fields its BEST sieve, not the faithful trial-division port (that row is `primes`). koru: std/field surface + mark-multiples transform; cexpert: 5760-of-30030 OWRB wheel; rust/odin/blood: hand-written stepMask (word-OR period masks dense, scatter/scalar sparse) matching field.kz's emitted algorithm; c/cclang: byte Eratosthenes. Disclosed per arbiter ruling."
     }
   ]
 }
