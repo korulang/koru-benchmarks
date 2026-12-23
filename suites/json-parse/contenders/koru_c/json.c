@@ -347,7 +347,7 @@ koru_parse_result koru_parse_json(const uint8_t* input, size_t len) {
     r.ok = false;
     { size_t l = 1, c = 1; size_t ep = err.pos < len ? err.pos : len;
       for (size_t k = 0; k < ep; k++) { if (input[k] == '\n') { l++; c = 1; } else c++; }
-      r.line = l; r.col = c; }
+      r.line = l; r.col = c; r.pos = err.pos; }
     r.expected = err.expected ? err.expected : "";
     if (err.pos < len) { koru_slice f = { input + err.pos, 1 }; r.found = f; }
     else { koru_slice f = { (const uint8_t*)"end of input", 12 }; r.found = f; }

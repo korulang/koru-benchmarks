@@ -15,7 +15,7 @@ typedef struct { const uint8_t* p; size_t len; } koru_slice;
 typedef struct {
     bool ok;
     koru_slice value;      /* valid iff ok */
-    size_t line, col;      /* valid iff !ok */
+    size_t line, col, pos;  /* valid iff !ok */
     const char* expected;  /* valid iff !ok */
     koru_slice found;      /* valid iff !ok */
 } koru_parse_result;
