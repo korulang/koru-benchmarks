@@ -147,6 +147,11 @@ d = json.load(open(p))
 d['kjq'][1] = '78e87e75ca5d8719a857439f37249139fc09e627'
 json.dump(d, open(p, 'w'), indent=2)
 PY
+# kova_at.py keys installs by commit and refuses a dirty HEAD — commit
+# the repin so the tree is clean; the compiler build is unaffected
+# (sources.json is bench data, outside the compiler's build closure).
+git -c user.email=bench@local -c user.name=bench commit -qam \
+  "bench: repin kjq to 78e87e7 — v0.2.0 pin 1987b0ec gc'd upstream"
 docker build -t kova-bvr -f bench/build_vs_run/Containerfile bench/build_vs_run
 # kova_at.py's release-seed gate digests /usr/bin/{clang,ar,wasm-ld}
 # (tools/gate/native_assets.py) — their Containerfile ships clang but not
