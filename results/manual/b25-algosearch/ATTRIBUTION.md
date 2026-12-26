@@ -53,3 +53,11 @@ dispatch/cell class; range-through-state arc helps index proofs
 188 pub tori + router tables (neh/npar/nwild grids) + reqbuf
 400000x i64. Parser = per-token tor dispatch; cell/grid table
 lookups with computed indices. Dispatch/cell-traffic family.
+
+## arith-select regression found by filtered board (2026-12-26)
+
+476c43a6f if-conversion emits comptime_int-literal selects
+(if (c) 1 else 0) that Zig rejects — toml_config_parse +
+csv_aggregate FAIL TO BUILD (backend stage). Collatz escaped
+(typed arms). Hotfix needed before range-through-state arc.
+Filtered board otherwise clean: all prior rows hold.
