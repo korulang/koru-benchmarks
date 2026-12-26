@@ -114,7 +114,7 @@ LOSS rows (koru ms vs best peer ms):
 | ~~scimark_montecarlo~~ | 32.5 | 12.2 | 48.9 | 0.38 | **CLOSED — 12.8 vs clang 11.5 = 0.90 parity on a89cdd3f8** (was 0.39; if-conversion removed the branch) |
 | avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | 0.89 post-portquant (t1jj, bc7d0db — iterative descent rewrite, 63.8→39.0ms); residue ~4.3ms = ABI/memory protocol + insert-side recursion |
 | ~~string_build~~ | 6.8 | 2.1 | 2.5 | 0.31 | **CLOSED — B8 attribution: gap was per-element `@rem` (port-spec asymmetry, koru≈clang at same work 5.5v5.6); B9 port aligned to reference → 2.2 vs clang 2.0 = 0.91 parity** |
-| image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | 0.76 fixed-compiler (9.2/7.0/7.8) — borderline, still sub-0.8 |
+| ~~image_sobel_blur~~ | 13.1 | 10.4 | 9.3 | 0.71 | **CLOSED — PARITY 6.5 vs clang 6.4 (B17, 5d8c5d4), beats rust** |
 | ~~hex_codec~~ | 18.3 | 11.9 | 12.6 | 0.65 | **CLOSED — u8-grid port fix: 9.4 vs clang 10.7/rust 10.5 = 1.12× WIN** (i64 cells forced 2-lane NEON vs clang's 16-lane; attribution `results/manual/b10-hex-codec/`) |
 | csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | **0.80 post-B15** (f7ed7a5, 22.9ms — counted-for gen chain, beats rust; residue = data-dependent hashn/pval/probe/keyeq correctly kept tor) |
 | toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | 0.72 fixed-compiler (22.9/16.5/18.2) — unchanged |
