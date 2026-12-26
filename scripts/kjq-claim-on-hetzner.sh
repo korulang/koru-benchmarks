@@ -121,11 +121,17 @@ cloud-init status --wait || true
 git clone --depth 1 https://github.com/kovalang-org/kova /root/kova
 cd /root/kova
 docker build -t kova-bvr -f bench/build_vs_run/Containerfile bench/build_vs_run
+# kova_at.py's release-seed gate digests /usr/bin/{clang,ar,wasm-ld}
+# (tools/gate/native_assets.py) — their Containerfile ships clang but not
+# lld, which is where wasm-ld lives (kova docs/platforms.md: "packages
+# clang and lld"). One derived layer adds it; their file stays untouched.
+printf 'FROM kova-bvr\nRUN dnf -y install --setopt=install_weak_deps=False lld && dnf clean all\n' \
+  | docker build -q -t kova-bvr-lld -f - bench/build_vs_run >/dev/null
 mkdir -p bench/out
 # Their documented run, jq suite only — untimed gates then 3 timed repeats.
 # kova_at.py builds the pinned kova toolchain inside this same container
 # (/var/tmp/kova-base), exactly like their README's podman invocation.
-docker run --rm -v /root/kova:/kova -w /kova kova-bvr \
+docker run --rm -v /root/kova:/kova -w /kova kova-bvr-lld \
   sh -c 'python3 bench/build_vs_run/run.py bench/out/kjq-claim --kova "$(tools/kova_at.py --release-exact HEAD)/bin/kova" --only jq'
 EOF
 
