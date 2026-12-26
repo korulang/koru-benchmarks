@@ -132,7 +132,11 @@ echo "▶ cloning kova + building their Containerfile + running the jq suite (lo
 $SSH "root@$IP" bash -s <<'EOF'
 set -euo pipefail
 cloud-init status --wait || true
-git clone --depth 1 https://github.com/kovalang-org/kova /root/kova
+# The v0.2.0 tag IS the published configuration: harness + compiler +
+# pinned apps (kjq@1987b0ec) all from the release they measured. HEAD's
+# `c fn` ABI rejects the pinned kjq's `export fn` — version drift, not a
+# kjq defect (error[export-place], measured 2026-12-26).
+git clone --depth 1 --branch v0.2.0 https://github.com/kovalang-org/kova /root/kova
 cd /root/kova
 docker build -t kova-bvr -f bench/build_vs_run/Containerfile bench/build_vs_run
 # kova_at.py's release-seed gate digests /usr/bin/{clang,ar,wasm-ld}
@@ -148,7 +152,7 @@ mkdir -p bench/out
 # v0.2.0 is kjq's kova-version pin — HEAD's `c fn` C-ABI rejects the
 # pinned kjq's `export fn` (error[export-place], measured 2026-12-26).
 docker run --rm -v /root/kova:/kova -w /kova kova-bvr-lld \
-  sh -c 'python3 bench/build_vs_run/run.py bench/out/kjq-claim --kova "$(tools/kova_at.py --release-exact v0.2.0)/bin/kova" --only jq'
+  sh -c 'python3 bench/build_vs_run/run.py bench/out/kjq-claim --kova "$(tools/kova_at.py --release-exact HEAD)/bin/kova" --only jq'
 EOF
 
 STAMP="$(date +%Y-%m-%d)_hetzner_${LOCATION}_${SIZE}_kjq-claim"
