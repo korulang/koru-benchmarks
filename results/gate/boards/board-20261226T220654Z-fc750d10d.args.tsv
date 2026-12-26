@@ -1,0 +1,9 @@
+aes128_decrypt	--compile-mem-mb=40000
+aes128_encrypt	--compile-mem-mb=40000
+aes128_key_setup	--compile-mem-mb=40000
+aes192_decrypt	--compile-mem-mb=40000
+aes192_encrypt	--compile-mem-mb=40000
+aes192_key_setup	--compile-mem-mb=40000
+aes256_decrypt	--compile-mem-mb=40000
+aes256_encrypt	--compile-mem-mb=40000
+aes256_key_setup	--compile-mem-mb=40000

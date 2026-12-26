@@ -1,0 +1,318 @@
+ackermann	koru	measured	23.37	1.84
+ackermann	c	measured	132.81	2.69
+ackermann	rust	measured	137.68	3.00
+aes128_decrypt	koru	measured	23.64	1.42
+aes128_decrypt	c	measured	36.32	2.08
+aes128_decrypt	rust	absent			no-source-or-toolchain
+aes128_encrypt	koru	measured	12.26	0.87
+aes128_encrypt	c	measured	19.90	1.40
+aes128_encrypt	rust	absent			no-source-or-toolchain
+aes128_key_setup	koru	measured	2.58	0.36
+aes128_key_setup	c	measured	21.85	1.29
+aes128_key_setup	rust	absent			no-source-or-toolchain
+aes192_encrypt	koru	measured	14.47	1.03
+aes192_encrypt	c	measured	21.98	1.58
+aes192_encrypt	rust	absent			no-source-or-toolchain
+aes192_key_setup	koru	measured	2.41	0.38
+aes192_key_setup	c	measured	22.09	1.47
+aes192_key_setup	rust	absent			no-source-or-toolchain
+aes256_decrypt	koru	measured	32.02	1.92
+aes256_decrypt	c	measured	49.77	2.20
+aes256_decrypt	rust	absent			no-source-or-toolchain
+aes256_encrypt	koru	measured	16.63	1.27
+aes256_encrypt	c	measured	24.09	1.74
+aes256_encrypt	rust	absent			no-source-or-toolchain
+aes256_key_setup	koru	measured	3.04	0.41
+aes256_key_setup	c	measured	22.93	1.69
+aes256_key_setup	rust	absent			no-source-or-toolchain
+algorithm_search	koru	measured	174.01	5.36
+algorithm_search	c	measured	153.93	7.07
+algorithm_search	rust	measured	174.14	6.00
+array_ops	koru	measured	3.79	0.60
+array_ops	c	measured	4.28	0.75
+array_ops	rust	measured	6.36	0.71
+astar_maze	koru	measured	10.48	0.64
+astar_maze	c	measured	10.79	0.71
+astar_maze	rust	measured	10.93	0.90
+avl_tree	koru	measured	41.21	2.70
+avl_tree	c	measured	34.64	1.88
+avl_tree	rust	measured	58.31	2.80
+awfy_json_parser	koru	measured	6.42	0.51
+awfy_json_parser	c	measured	6.48	0.54
+awfy_json_parser	rust	measured	7.19	1.16
+awfy_richards	koru	measured	18.83	1.43
+awfy_richards	c	absent			no-source-or-toolchain
+awfy_richards	rust	absent			no-source-or-toolchain
+base64_codec	koru	measured	4.38	0.57
+base64_codec	c	measured	10.25	1.05
+base64_codec	rust	measured	9.22	0.68
+bloom_filter	koru	measured	19.19	2.45
+bloom_filter	c	measured	23.59	1.57
+bloom_filter	rust	measured	23.64	1.86
+bm25_search	koru	measured	17.43	1.82
+bm25_search	c	absent			no-source-or-toolchain
+bm25_search	rust	absent			no-source-or-toolchain
+brainfuck_vm	koru	measured	12.88	1.08
+brainfuck_vm	c	measured	26.67	1.51
+brainfuck_vm	rust	measured	27.25	1.58
+btree_index	koru	measured	33.10	1.73
+btree_index	c	absent			no-source-or-toolchain
+btree_index	rust	absent			no-source-or-toolchain
+builder	koru	measured	1.73	0.29
+builder	c	measured	1.71	0.31
+builder	rust	measured	2.01	0.38
+byte_view	koru	measured	1.62	0.23
+byte_view	c	measured	1.61	0.38
+byte_view	rust	measured	1.92	0.37
+chacha20_stream	koru	measured	4.50	0.41
+chacha20_stream	c	measured	4.48	0.42
+chacha20_stream	rust	measured	4.77	0.51
+chase_index	koru	measured	106.24	2.59
+chase_index	c	measured	105.34	2.01
+chase_index	rust	measured	107.39	3.77
+coins	koru	measured	1.69	0.42
+coins	c	measured	81.96	2.41
+coins	rust	measured	93.61	2.19
+collatz	koru	measured	13.23	1.30
+collatz	c	measured	15.92	1.06
+collatz	rust	measured	15.12	1.09
+consistent_hash	koru	measured	33.09	1.77
+consistent_hash	c	absent			no-source-or-toolchain
+consistent_hash	rust	absent			no-source-or-toolchain
+copy_bytes	koru	measured	19.76	2.13
+copy_bytes	c	measured	19.64	2.23
+copy_bytes	rust	measured	19.61	2.06
+crc32_iso	koru	measured	18.99	0.95
+crc32_iso	c	measured	17.76	0.99
+crc32_iso	rust	measured	17.97	0.94
+csv_aggregate	koru	measured	21.11	1.54
+csv_aggregate	c	measured	18.08	1.00
+csv_aggregate	rust	measured	23.27	1.63
+digitsum	koru	measured	8.10	0.69
+digitsum	c	measured	6.64	0.70
+digitsum	rust	measured	6.92	0.78
+expr_bytecode_vm	koru	measured	14.56	1.05
+expr_bytecode_vm	c	absent			no-source-or-toolchain
+expr_bytecode_vm	rust	absent			no-source-or-toolchain
+expr_tree	koru	measured	3.82	0.55
+expr_tree	c	measured	9.34	0.93
+expr_tree	rust	measured	10.96	1.14
+f64_sum	koru	measured	20.59	0.95
+f64_sum	c	measured	20.57	1.20
+f64_sum	rust	measured	20.93	1.86
+factorial_mod	koru	measured	42.05	1.38
+factorial_mod	c	measured	42.00	1.70
+factorial_mod	rust	measured	42.33	1.40
+fib	koru	measured	18.76	1.23
+fib	c	measured	18.25	1.22
+fib	rust	measured	19.01	1.24
+file_roundtrip	koru	measured	21.68	6.60
+file_roundtrip	c	absent			no-source-or-toolchain
+file_roundtrip	rust	absent			no-source-or-toolchain
+gcd_sum	koru	measured	87.58	2.59
+gcd_sum	c	measured	87.65	3.01
+gcd_sum	rust	measured	89.01	3.05
+hanoi	koru	measured	1.59	0.36
+hanoi	c	measured	68.83	1.50
+hanoi	rust	measured	69.53	2.14
+heap_priority	koru	measured	18.77	1.71
+heap_priority	c	measured	17.73	1.75
+heap_priority	rust	measured	18.54	1.82
+hex_codec	koru	measured	9.65	1.13
+hex_codec	c	measured	10.73	1.06
+hex_codec	rust	measured	10.61	1.07
+hmac_pbkdf2	koru	measured	75.48	2.48
+hmac_pbkdf2	c	measured	117.32	3.17
+hmac_pbkdf2	rust	measured	139.88	4.83
+http_router_parse	koru	measured	36.17	2.17
+http_router_parse	c	measured	29.71	1.70
+http_router_parse	rust	measured	34.55	1.75
+huffman_coding	koru	measured	31.29	1.38
+huffman_coding	c	measured	13.91	0.87
+huffman_coding	rust	measured	17.45	0.96
+image_sobel_blur	koru	measured	6.61	0.72
+image_sobel_blur	c	measured	6.56	0.85
+image_sobel_blur	rust	measured	6.81	0.94
+isqrt	koru	measured	12.34	1.44
+isqrt	c	measured	14.50	1.83
+isqrt	rust	measured	12.44	1.21
+josephus	koru	measured	37.46	2.61
+josephus	c	measured	36.94	1.48
+josephus	rust	measured	37.20	1.30
+json_tokenizer	koru	measured	3.29	0.48
+json_tokenizer	c	measured	3.41	0.43
+json_tokenizer	rust	measured	3.60	0.41
+kmeans_cluster	koru	measured	7.65	0.85
+kmeans_cluster	c	measured	7.72	1.10
+kmeans_cluster	rust	measured	7.88	1.11
+levenshtein_dp	koru	measured	19.65	1.07
+levenshtein_dp	c	measured	16.64	1.01
+levenshtein_dp	rust	measured	38.58	1.42
+loop_sum	koru	measured	7.89	0.97
+loop_sum	c	measured	7.86	0.77
+loop_sum	rust	measured	8.20	1.08
+lru_cache	koru	measured	23.80	0.91
+lru_cache	c	measured	22.86	1.30
+lru_cache	rust	measured	24.19	1.50
+lsm_compaction	koru	measured	56.45	2.49
+lsm_compaction	c	absent			no-source-or-toolchain
+lsm_compaction	rust	absent			no-source-or-toolchain
+map_ops	koru	measured	1.77	0.28
+map_ops	c	measured	10.03	1.43
+map_ops	rust	measured	10.93	1.55
+matmul	koru	measured	7.19	0.92
+matmul	c	measured	6.96	0.67
+matmul	rust	measured	7.23	0.65
+md5_chain	koru	measured	13.94	1.01
+md5_chain	c	measured	12.39	0.98
+md5_chain	rust	measured	16.56	1.05
+merge_sort	koru	measured	2.20	0.48
+merge_sort	c	measured	4.24	0.60
+merge_sort	rust	measured	5.04	0.47
+mlp_inference	koru	measured	16.21	1.55
+mlp_inference	c	absent			no-source-or-toolchain
+mlp_inference	rust	absent			no-source-or-toolchain
+mutual_recursion	koru	measured	16.94	1.09
+mutual_recursion	c	measured	14.46	1.19
+mutual_recursion	rust	measured	16.44	1.32
+nested_loop	koru	measured	21.90	2.06
+nested_loop	c	measured	21.26	1.12
+nested_loop	rust	measured	14.58	0.83
+order_book_match	koru	measured	8.37	0.85
+order_book_match	c	absent			no-source-or-toolchain
+order_book_match	rust	absent			no-source-or-toolchain
+osprey_binarytrees	koru	measured	2.11	0.33
+osprey_binarytrees	c	measured	375.51	8.12
+osprey_binarytrees	rust	measured	732.02	6.95
+osprey_coprime	koru	measured	74.86	2.62
+osprey_coprime	c	measured	74.00	2.71
+osprey_coprime	rust	measured	75.88	3.12
+osprey_fib	koru	measured	1.56	0.31
+osprey_fib	c	measured	28.24	1.50
+osprey_fib	rust	measured	28.56	0.95
+osprey_listops	koru	measured	1.63	0.33
+osprey_listops	c	measured	1.61	0.33
+osprey_listops	rust	measured	1.90	0.40
+osprey_nestedloop	koru	measured	2.09	0.41
+osprey_nestedloop	c	measured	54.95	1.69
+osprey_nestedloop	rust	measured	54.97	1.10
+osprey_primes	koru	measured	8.65	1.02
+osprey_primes	c	measured	8.93	1.38
+osprey_primes	rust	measured	9.37	1.23
+osprey_quicksort	koru	measured	2.48	0.33
+osprey_quicksort	c	measured	3.80	0.74
+osprey_quicksort	rust	measured	4.48	0.61
+osprey_textstats	koru	measured	2.66	0.60
+osprey_textstats	c	measured	2.74	0.43
+osprey_textstats	rust	measured	2.54	0.40
+pascal	koru	measured	1.60	0.35
+pascal	c	measured	35.05	1.66
+pascal	rust	measured	35.37	1.44
+physics_collision	koru	measured	24.60	0.95
+physics_collision	c	absent			no-source-or-toolchain
+physics_collision	rust	absent			no-source-or-toolchain
+plb2_bedcov	koru	measured	138.10	4.42
+plb2_bedcov	c	absent			no-source-or-toolchain
+plb2_bedcov	rust	absent			no-source-or-toolchain
+plb2_nqueen	koru	measured	1322.01	4.20
+plb2_nqueen	c	measured	1308.79	3.80
+plb2_nqueen	rust	measured	1301.15	10.24
+plb2_sudoku	koru	measured	21.59	0.94
+plb2_sudoku	c	absent			no-source-or-toolchain
+plb2_sudoku	rust	absent			no-source-or-toolchain
+powmod	koru	measured	5.87	0.86
+powmod	c	measured	30.17	1.45
+powmod	rust	measured	30.31	2.22
+quicksort_hoare	koru	measured	35.14	1.68
+quicksort_hoare	c	measured	32.02	1.37
+quicksort_hoare	rust	measured	32.90	1.32
+raytrace_sphere	koru	measured	9.50	0.98
+raytrace_sphere	c	measured	7.21	0.70
+raytrace_sphere	rust	measured	8.78	0.93
+regex_nfa	koru	measured	8.77	0.73
+regex_nfa	c	measured	8.69	0.52
+regex_nfa	rust	measured	10.06	0.92
+regexp_log_ops	koru	measured	4665.69	18.55
+regexp_log_ops	c	absent			no-source-or-toolchain
+regexp_log_ops	rust	absent			no-source-or-toolchain
+ring_buffer	koru	measured	41.75	1.16
+ring_buffer	c	measured	47.99	1.63
+ring_buffer	rust	measured	48.90	1.67
+scan_dep	koru	measured	51.97	1.97
+scan_dep	c	measured	51.99	1.52
+scan_dep	rust	measured	52.27	1.57
+scimark_fft	koru	measured	5.33	0.52
+scimark_fft	c	absent			no-source-or-toolchain
+scimark_fft	rust	absent			no-source-or-toolchain
+scimark_lu	koru	measured	4.38	0.45
+scimark_lu	c	absent			no-source-or-toolchain
+scimark_lu	rust	absent			no-source-or-toolchain
+scimark_montecarlo	koru	measured	12.68	1.17
+scimark_montecarlo	c	measured	11.28	0.92
+scimark_montecarlo	rust	measured	46.45	1.22
+scimark_sor	koru	measured	14.24	0.93
+scimark_sor	c	measured	11.30	0.97
+scimark_sor	rust	measured	14.58	1.08
+scimark_sparse	koru	measured	17.71	1.19
+scimark_sparse	c	absent			no-source-or-toolchain
+scimark_sparse	rust	absent			no-source-or-toolchain
+sha256_chain	koru	measured	2.70	0.31
+sha256_chain	c	measured	2.76	0.48
+sha256_chain	rust	measured	3.24	0.35
+sieve_primes	koru	measured	4.11	0.71
+sieve_primes	c	measured	6.58	1.05
+sieve_primes	rust	measured	10.41	1.48
+skynet	koru	measured	1.53	0.29
+skynet	c	absent			no-source-or-toolchain
+skynet	rust	absent			no-source-or-toolchain
+slab_allocator	koru	measured	9.34	0.97
+slab_allocator	c	absent			no-source-or-toolchain
+slab_allocator	rust	absent			no-source-or-toolchain
+sort_lcg	koru	measured	2.35	0.48
+sort_lcg	c	measured	9.04	0.64
+sort_lcg	rust	measured	3.17	0.56
+sql_query_exec	koru	measured	34.43	1.62
+sql_query_exec	c	absent			no-source-or-toolchain
+sql_query_exec	rust	absent			no-source-or-toolchain
+sroa_vec3	koru	measured	11.24	0.62
+sroa_vec3	c	measured	11.28	0.73
+sroa_vec3	rust	measured	11.53	0.67
+startup	koru	measured	1.53	0.29
+startup	c	measured	1.45	0.19
+startup	rust	measured	1.79	0.35
+string_build	koru	measured	1.87	0.30
+string_build	c	measured	1.74	0.29
+string_build	rust	measured	2.20	0.36
+string_count	koru	measured	4.55	0.55
+string_count	c	measured	15.89	0.84
+string_count	rust	measured	15.45	0.79
+tak	koru	measured	37.66	2.20
+tak	c	measured	44.05	1.83
+tak	rust	measured	44.48	2.35
+template_render	koru	measured	58.81	2.27
+template_render	c	measured	59.82	2.96
+template_render	rust	measured	58.15	2.04
+timing_wheel	koru	measured	12.12	1.06
+timing_wheel	c	absent			no-source-or-toolchain
+timing_wheel	rust	absent			no-source-or-toolchain
+toml_config_parse	koru	measured	20.76	1.30
+toml_config_parse	c	measured	15.50	1.25
+toml_config_parse	rust	measured	16.85	1.10
+treap_ops	koru	measured	26.63	1.70
+treap_ops	c	measured	26.71	1.49
+treap_ops	rust	measured	29.54	1.51
+utf8_text_norm	koru	measured	29.90	1.10
+utf8_text_norm	c	measured	25.26	1.25
+utf8_text_norm	rust	measured	25.73	1.39
+wal_log_recovery	koru	measured	40.97	1.86
+wal_log_recovery	c	absent			no-source-or-toolchain
+wal_log_recovery	rust	absent			no-source-or-toolchain
+websocket_frame	koru	measured	64.95	2.34
+websocket_frame	c	absent			no-source-or-toolchain
+websocket_frame	rust	absent			no-source-or-toolchain
+word_frequency	koru	measured	1.78	0.29
+word_frequency	c	measured	5.34	0.52
+word_frequency	rust	measured	7.63	1.08
+x25519_dh	koru	measured	37.06	1.13
+x25519_dh	c	measured	37.25	1.08
+x25519_dh	rust	measured	36.56	1.56

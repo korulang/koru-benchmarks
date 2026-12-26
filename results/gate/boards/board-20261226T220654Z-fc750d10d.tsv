@@ -1,0 +1,125 @@
+bench	koru	clang	rust	ratio	benchable	marked	flags
+ackermann	23.4	132.8	137.7	0.176	1	1	
+aes128_decrypt	23.6	36.3	—	0.650	1	0	
+aes128_encrypt	12.3	19.9	—	0.618	1	0	
+aes128_key_setup	2.6	21.9	—	0.119	1	1	
+aes192_decrypt	—	—	—		0	1	benchable=false
+aes192_encrypt	14.5	22.0	—	0.659	1	0	
+aes192_key_setup	2.4	22.1	—	0.109	1	1	
+aes256_decrypt	32.0	49.8	—	0.643	1	0	
+aes256_encrypt	16.6	24.1	—	0.689	1	0	
+aes256_key_setup	3.0	22.9	—	0.131	1	1	
+algorithm_search	174.0	153.9	174.1	1.131	1	0	
+array_ops	3.8	4.3	6.4	0.884	1	0	
+astar_maze	10.5	10.8	10.9	0.972	1	0	
+avl_tree	41.2	34.6	58.3	1.191	1	0	
+awfy_json_parser	6.4	6.5	7.2	0.985	1	0	
+awfy_richards	18.8	—	—		1	1	
+base64_codec	4.4	10.2	9.2	0.478	1	0	
+bloom_filter	19.2	23.6	23.6	0.814	1	0	
+bm25_search	17.4	—	—		1	1	
+brainfuck_vm	12.9	26.7	27.2	0.483	1	0	
+btree_index	33.1	—	—		1	1	
+builder	1.7	1.7	2.0	1.000	1	0	
+byte_view	1.6	1.6	1.9	1.000	1	0	
+chacha20_stream	4.5	4.5	4.8	1.000	1	0	
+chan_ping	—	—	—		0	1	benchable=false
+chase_index	106.2	105.3	107.4	1.009	1	0	
+coins	1.7	82.0	93.6	0.021	1	1	
+collatz	13.2	15.9	15.1	0.874	1	0	
+consistent_hash	33.1	—	—		1	1	
+copy_bytes	19.8	19.6	19.6	1.010	1	0	
+crc32_iso	19.0	17.8	18.0	1.067	1	0	
+csv_aggregate	21.1	18.1	23.3	1.166	1	0	
+digitsum	8.1	6.6	6.9	1.227	1	0	
+expr_bytecode_vm	14.6	—	—		1	1	
+expr_tree	3.8	9.3	11.0	0.409	1	1	
+f64_sum	20.6	20.6	20.9	1.000	1	0	
+factorial_mod	42.0	42.0	42.3	1.000	1	0	
+fib	18.8	18.2	19.0	1.033	1	0	
+file_roundtrip	21.7	—	—		1	0	
+fn_val_sum	—	—	—		0	1	benchable=false
+gcd_sum	87.6	87.7	89.0	0.999	1	0	
+hanoi	1.6	68.8	69.5	0.023	1	1	
+heap_priority	18.8	17.7	18.5	1.062	1	0	
+hex_codec	9.7	10.7	10.6	0.915	1	0	
+hmac_pbkdf2	75.5	117.3	139.9	0.644	1	0	
+http_router_parse	36.2	29.7	34.5	1.219	1	0	
+huffman_coding	31.3	13.9	17.4	2.252	1	0	
+iface_sum	—	—	—		0	1	benchable=false
+image_sobel_blur	6.6	6.6	6.8	1.000	1	0	
+isqrt	12.3	14.5	12.4	0.992	1	0	
+josephus	37.5	36.9	37.2	1.016	1	0	
+json_tokenizer	3.3	3.4	3.6	0.971	1	0	
+kmeans_cluster	7.7	7.7	7.9	1.000	1	0	
+levenshtein_dp	19.6	16.6	38.6	1.181	1	1	
+loop_sum	7.9	7.9	8.2	1.000	1	0	
+lru_cache	23.8	22.9	24.2	1.039	1	0	
+lsm_compaction	56.5	—	—		1	1	
+lz4_block_codec	—	—	—		0	1	benchable=false
+lzw_codec	—	—	—		0	1	benchable=false
+map_ops	1.8	10.0	10.9	0.180	1	1	
+match_sum	—	—	—		0	1	benchable=false
+math_bits	—	—	—		0	1	benchable=false
+matmul	7.2	7.0	7.2	1.029	1	0	
+md5_chain	13.9	12.4	16.6	1.121	1	0	
+merge_sort	2.2	4.2	5.0	0.524	1	1	
+method_sum	—	—	—		0	1	benchable=false
+mlp_inference	16.2	—	—		1	1	
+mutual_recursion	16.9	14.5	16.4	1.166	1	0	
+myers_diff	—	—	—		0	1	benchable=false
+nested_loop	21.9	21.3	14.6	1.500	1	0	
+order_book_match	8.4	—	—		1	1	
+osprey_binarytrees	2.1	375.5	732.0	0.006	1	1	
+osprey_coprime	74.9	74.0	75.9	1.012	1	0	
+osprey_fib	1.6	28.2	28.6	0.057	1	1	
+osprey_listops	1.6	1.6	1.9	1.000	1	0	
+osprey_nestedloop	2.1	55.0	55.0	0.038	1	1	
+osprey_primes	8.7	8.9	9.4	0.978	1	0	
+osprey_quicksort	2.5	3.8	4.5	0.658	1	0	
+osprey_textstats	2.7	2.7	2.5	1.080	1	0	
+parallel_mapreduce	—	—	—		0	1	benchable=false
+pascal	1.6	35.0	35.4	0.046	1	1	
+physics_collision	24.6	—	—		1	1	
+plb2_bedcov	138.1	—	—		1	1	
+plb2_nqueen	1322.0	1308.8	1301.2	1.016	1	0	
+plb2_sudoku	21.6	—	—		1	1	
+powmod	5.9	30.2	30.3	0.195	1	1	
+protobuf_varint	—	—	—		0	1	benchable=false
+quicksort_hoare	35.1	32.0	32.9	1.097	1	0	
+raytrace_sphere	9.5	7.2	8.8	1.319	1	0	
+regex_nfa	8.8	8.7	10.1	1.011	1	1	
+regexp_log_ops	4665.7	—	—		1	1	
+regexp_search_cap	—	—	—		0	1	benchable=false
+ring_buffer	41.8	48.0	48.9	0.871	1	0	
+scan_dep	52.0	52.0	52.3	1.000	1	0	
+scimark_fft	5.3	—	—		1	1	
+scimark_lu	4.4	—	—		1	1	
+scimark_montecarlo	12.7	11.3	46.5	1.124	1	0	
+scimark_sor	14.2	11.3	14.6	1.257	1	0	
+scimark_sparse	17.7	—	—		1	1	
+sha256_chain	2.7	2.8	3.2	0.964	1	0	
+sieve_primes	4.1	6.6	10.4	0.621	1	0	
+skynet	1.5	—	—		1	0	
+slab_allocator	9.3	—	—		1	1	
+sort_lcg	2.4	9.0	3.2	0.750	1	0	
+sql_query_exec	34.4	—	—		1	1	
+sroa_vec3	11.2	11.3	11.5	0.991	1	0	
+startup	1.5	1.4	1.8	1.071	1	0	
+string_build	1.9	1.7	2.2	1.118	1	0	
+string_count	4.5	15.9	15.4	0.292	1	1	
+string_repeat	—	—	—		0	1	benchable=false
+strings_io	—	—	—		0	1	benchable=false
+tak	37.7	44.0	44.5	0.857	1	0	
+template_render	58.8	59.8	58.1	1.012	1	1	
+thread_ring	—	—	—		0	1	benchable=false
+timing_wheel	12.1	—	—		1	1	
+toml_config_parse	20.8	15.5	16.9	1.342	1	0	
+treap_ops	26.6	26.7	29.5	0.996	1	0	
+utf8_text_norm	29.9	25.3	25.7	1.182	1	0	
+w2_reverse_bytes	—	—	—		0	1	benchable=false
+w2_rotate_right	—	—	—		0	1	benchable=false
+wal_log_recovery	41.0	—	—		1	1	
+websocket_frame	65.0	—	—		1	1	
+word_frequency	1.8	5.3	7.6	0.340	1	0	
+x25519_dh	37.1	37.2	36.6	1.014	1	0	

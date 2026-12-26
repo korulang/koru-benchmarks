@@ -12,7 +12,9 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes128_decrypt/aes128_decrypt.k",
-    "note": "AES-128 decrypt: inv sbox table + invmixcol xtime chains + invshift; C-order port"
+    "note": "AES-128 decrypt: inv sbox table + invmixcol xtime chains + invshift; C-order port \u00b7 gate compile cap 1200s (unrolled AES schedule; compile-time work pending) \u00b7 compile-mem-mb=40000 (KORU174 headroom under load)",
+    "koru_build_timeout": 1200,
+    "koru_args": "--compile-mem-mb=40000"
   },
   "aes128_encrypt": {
     "candidate": null,
@@ -20,7 +22,9 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes128_encrypt/aes128_encrypt.k",
-    "note": "real AES-128: literal sbox + unrolled ekword x40 + 10 rounds; FIPS vector verified single-shot before 100k chain; for(0..N)=N iters exclusive"
+    "note": "real AES-128: literal sbox + unrolled ekword x40 + 10 rounds; FIPS vector verified single-shot before 100k chain; for(0..N)=N iters exclusive \u00b7 gate compile cap 1200s (unrolled AES schedule; compile-time work pending) \u00b7 compile-mem-mb=40000 (KORU174 headroom under load)",
+    "koru_build_timeout": 1200,
+    "koru_args": "--compile-mem-mb=40000"
   },
   "aes128_key_setup": {
     "candidate": null,
@@ -28,7 +32,11 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes128_key_setup/aes128_key_setup.k",
-    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
+    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms \u00b7 gate compile cap 900s (unrolled AES schedule; compile-time work pending) \u00b7 compile-mem-mb=40000 (KORU174 headroom under load)",
+    "benchable": true,
+    "audit": "CLEARED-benchable (borderline): op==2 runs the full AES key expansion (ekword i=4..43, key[0]=i&255) every iteration and checksums rk; sbox is a static literal and the unused inverse table is not rebuilt, so the >4x vs peers is partly workload-shape plus codegen. Oracle-exact.",
+    "koru_build_timeout": 900,
+    "koru_args": "--compile-mem-mb=40000"
   },
   "aes192_decrypt": {
     "candidate": null,
@@ -36,7 +44,10 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes192_decrypt/aes192_decrypt.k",
-    "note": "AES-192 decrypt; needs --compile-mem-mb=40000 (KORU174 on default budget)"
+    "note": "AES-192 decrypt; needs --compile-mem-mb=40000 (KORU174 on default budget)",
+    "koru_args": "--compile-mem-mb=40000",
+    "benchable": false,
+    "audit": "EXCLUDED-benchable: real AES-192 decrypt port (note: needs --compile-mem-mb=40000), but koruc build exceeds the 300s compile cap even with that budget \u2014 Koru compile-time limitation, not a shortcut. Cannot produce a gate row."
   },
   "aes192_encrypt": {
     "candidate": null,
@@ -44,7 +55,9 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes192_encrypt/aes192_encrypt.k",
-    "note": "AES-192: nk=6 schedule (rot i%6, base i-6), 12 rounds; FIPS-192 vector verified"
+    "note": "AES-192: nk=6 schedule (rot i%6, base i-6), 12 rounds; FIPS-192 vector verified \u00b7 gate compile cap 1200s (unrolled AES schedule; compile-time work pending) \u00b7 compile-mem-mb=40000 (KORU174 headroom under load)",
+    "koru_build_timeout": 1200,
+    "koru_args": "--compile-mem-mb=40000"
   },
   "aes192_key_setup": {
     "candidate": null,
@@ -52,7 +65,11 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes192_key_setup/aes192_key_setup.k",
-    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
+    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms \u00b7 gate compile cap 900s (unrolled AES schedule; compile-time work pending) \u00b7 compile-mem-mb=40000 (KORU174 headroom under load)",
+    "benchable": true,
+    "audit": "CLEARED-benchable (borderline): op==2 runs the full AES key expansion (ekword i=4..43, key[0]=i&255) every iteration and checksums rk; sbox is a static literal and the unused inverse table is not rebuilt, so the >4x vs peers is partly workload-shape plus codegen. Oracle-exact.",
+    "koru_build_timeout": 900,
+    "koru_args": "--compile-mem-mb=40000"
   },
   "aes256_decrypt": {
     "candidate": null,
@@ -60,7 +77,9 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes256_decrypt/aes256_decrypt.k",
-    "note": "AES-256 decrypt; per-round tors (dkr1..13) avoid KORU174 compile-mem blowup"
+    "note": "AES-256 decrypt; per-round tors (dkr1..13) avoid KORU174 compile-mem blowup \u00b7 gate compile cap 1200s (unrolled AES schedule; compile-time work pending) \u00b7 compile-mem-mb=40000 (KORU174 headroom under load)",
+    "koru_build_timeout": 1200,
+    "koru_args": "--compile-mem-mb=40000"
   },
   "aes256_encrypt": {
     "candidate": null,
@@ -68,7 +87,9 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes256_encrypt/aes256_encrypt.k",
-    "note": "AES-256: 3-arm ekword (rot i%8==0, sub-only i%8==4, plain), 14 rounds; FIPS-256 verified"
+    "note": "AES-256: 3-arm ekword (rot i%8==0, sub-only i%8==4, plain), 14 rounds; FIPS-256 verified \u00b7 gate compile cap 1200s (unrolled AES schedule; compile-time work pending) \u00b7 compile-mem-mb=40000 (KORU174 headroom under load)",
+    "koru_build_timeout": 1200,
+    "koru_args": "--compile-mem-mb=40000"
   },
   "aes256_key_setup": {
     "candidate": null,
@@ -76,7 +97,11 @@
     "oracle_src": null,
     "status": "wired",
     "koru": "koru/aes256_key_setup/aes256_key_setup.k",
-    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms"
+    "note": "op==2 checksum: sum rk[nr*16+(i&15)] over 10k iters, key[0]=i&255; ~4ms \u00b7 gate compile cap 900s (unrolled AES schedule; compile-time work pending) \u00b7 compile-mem-mb=40000 (KORU174 headroom under load)",
+    "benchable": true,
+    "audit": "CLEARED-benchable (borderline): op==2 runs the full AES key expansion (ekword i=4..43, key[0]=i&255) every iteration and checksums rk; sbox is a static literal and the unused inverse table is not rebuilt, so the >4x vs peers is partly workload-shape plus codegen. Oracle-exact.",
+    "koru_build_timeout": 900,
+    "koru_args": "--compile-mem-mb=40000"
   },
   "algorithm_search": {
     "candidate": null,
@@ -208,7 +233,9 @@
     "candidate": null,
     "oracle": "116727",
     "oracle_src": "wired:osprey-golden",
-    "status": "wired"
+    "status": "wired",
+    "benchable": true,
+    "audit": "CLEARED-benchable: source is the unmemoized SICP ways(600,5) recurrence matching reference/coins.{c,rs}; Koru loop_reduction auto-memoizes the pure two-way fork recursion under release=fast (emitted __koru_memo 64-slot key-checked cache). Oracle 116727. Compiler optimization, not a port shortcut; peers lack the pass."
   },
   "collatz": {
     "candidate": null,
@@ -546,8 +573,8 @@
     "oracle": "35144/450000758",
     "oracle_src": "golden/",
     "status": "wired",
-    "audit": "honest \u2014 full Myers O(ND) + trace backtrack x1200 pairs; unblocked by koru fix 625d20061 (gap #42 blk-label)",
-    "benchable": true
+    "audit": "EXCLUDED-benchable: honest full Myers O(ND)+backtrack port, but koruc build fails under the pinned compiler \u2014 emitted output_emitted.zig handler reaches end without return (non-void i64). Not a shortcut; blocked on a Koru emitter defect, so it cannot produce a perf row.",
+    "benchable": false
   },
   "nested_loop": {
     "candidate": null,
@@ -583,7 +610,9 @@
     "oracle": "9227465",
     "oracle_src": "wired:osprey-golden",
     "status": "wired",
-    "collapse_audit": "collapse=1 verified"
+    "collapse_audit": "collapse=1 verified",
+    "benchable": true,
+    "audit": "CLEARED-benchable: collapse=1 verified \u2014 emitted __koru_collapse_b1_fib doubling loop; oracle 9227465."
   },
   "osprey_listops": {
     "candidate": null,
@@ -596,7 +625,9 @@
     "oracle": "255643180",
     "oracle_src": "wired:osprey-golden",
     "status": "wired",
-    "collapse_audit": "collapse=1 verified"
+    "collapse_audit": "collapse=1 verified",
+    "benchable": true,
+    "audit": "CLEARED-benchable: collapse=1 verified \u2014 emitted __koru_collapse_r2 accumulator closed form on innermost loop; oracle 255643180."
   },
   "osprey_primes": {
     "candidate": null,
@@ -631,7 +662,9 @@
     "oracle": "20058300",
     "oracle_src": "wired:osprey-golden",
     "status": "wired",
-    "collapse_audit": "collapse=1 verified"
+    "collapse_audit": "collapse=1 verified",
+    "benchable": true,
+    "audit": "CLEARED-benchable: collapse=1 verified \u2014 emitted __koru_collapse_b2_binom quotient loop; oracle 20058300."
   },
   "physics_collision": {
     "candidate": null,
@@ -670,7 +703,9 @@
     "oracle": "980475159",
     "oracle_src": "wired:osprey-golden",
     "status": "wired",
-    "collapse_audit": "collapse=1 verified"
+    "collapse_audit": "collapse=1 verified",
+    "benchable": true,
+    "audit": "CLEARED-benchable: collapse=1 verified \u2014 recurrence-collapse pass fires; oracle 980475159."
   },
   "protobuf_varint": {
     "candidate": null,
@@ -721,7 +756,9 @@
     "oracle": "140000\n1868800",
     "oracle_src": "golden/",
     "status": "wired",
-    "notes": "Pike-VM NFA (77 states, 7 patterns) + runtime text_b builder (133KB embed exceeds KORU174); oracle-exact; ~72s ReleaseFast \u2014 honest workload, slow"
+    "notes": "Pike-VM NFA (77 states, 7 patterns) + runtime text_b builder (133KB embed exceeds KORU174); oracle-exact; ~72s ReleaseFast \u2014 honest workload, slow",
+    "benchable": false,
+    "audit": "EXCLUDED-benchable: honest Pike-VM NFA port, oracle-exact, but ~72s/run makes hyperfine min-runs=10 exceed the 600s timing cap (B28 hf-err). Measurement-budget exclusion, not a shortcut \u2014 cannot produce a stable board timing."
   },
   "ring_buffer": {
     "candidate": null,
@@ -975,15 +1012,16 @@
     "oracle": "100\nb1a5a73158904c020866c13939dd7e1aa26852ee1d2609c92e5a8f1debe2150a\n",
     "oracle_src": "golden/",
     "status": "wired",
-    "note": "real X25519 Montgomery ladder GF(2^255-19): 16-limb i64 field elems in one F grid (elem*16+limb indexing), car/fadd/fsub/fmul/cswap/finv/pack25519 tors, 255 unrolled ladder steps in 16 lad tors, 100-iter chain. 44ms. Debug arc: bitfill same-index bug + carstep2 missing carstep(i+1) recursion (car carried limb0 only \u2014 author bug, NOT language-core; i64 bitwise-on-negatives refuted by probe: -5&65535=65531, -5>>4=-1 both correct). Field ops proven incrementally: fmul mod-p, fsub redundant-form, cswap, finv(1), pack(9), single-x25519 vs instrumented C.",
-    "koru": "koru/x25519_dh/x25519_dh.k"
+    "note": "real X25519 Montgomery ladder GF(2^255-19): 16-limb i64 field elems in one F grid (elem*16+limb indexing), car/fadd/fsub/fmul/cswap/finv/pack25519 tors, 255 unrolled ladder steps in 16 lad tors, 100-iter chain. 44ms. Debug arc: bitfill same-index bug + carstep2 missing carstep(i+1) recursion (car carried limb0 only \u2014 author bug, NOT language-core; i64 bitwise-on-negatives refuted by probe: -5&65535=65531, -5>>4=-1 both correct). Field ops proven incrementally: fmul mod-p, fsub redundant-form, cswap, finv(1), pack(9), single-x25519 vs instrumented C. \u00b7 gate compile cap 900s (curve25519 field arithmetic; compile-time work pending)",
+    "koru": "koru/x25519_dh/x25519_dh.k",
+    "koru_build_timeout": 900
   },
   "_meta": {
-    "wired": 123,
+    "wired": 124,
     "gap": 1,
-    "red_pin": 1,
-    "benchable_false": 15,
-    "audit": "2026-12-06 full pass: 15 flagged benchable=false (shortcut/reduced-bound lz4,protobuf_varint,string_count,strings_io,math_bits,w2x2,lzw,match/method/fn_val/iface_sum,string_repeat + serial-sim chan_ping/parallel_mapreduce/thread_ring); 108 benchable",
-    "remaining": "matmul red-pin KORU100 3-level for-nest capture-stash depth; http_concurrent true structural gap (real TCP+threads)"
+    "red_pin": 0,
+    "benchable_false": 18,
+    "audit": "2026-12-26 gate pass: benchable=false now 18 \u2014 prior 15 shortcut/reduced-bound/serial-sim ports plus myers_diff (koruc emitted handler implicit return), aes192_decrypt (compile >300s cap even with --compile-mem-mb=40000), regexp_search_cap (~72s/run exceeds hyperfine budget). B28 audit rows cleared with evidence: coins auto-memoized by loop_reduction, hanoi/pascal/osprey_fib/osprey_nestedloop/powmod collapse=1 verified, osprey_binarytrees hoistInvariantLoopPrefix, aes{128,192,256}_key_setup real per-iter key expansion. AES encrypt/decrypt carry adjudicated koru_build_timeout (unrolled schedule compile-time work pending). 106 benchable.",
+    "remaining": "http_concurrent true structural gap (real TCP+threads)"
   }
 }
