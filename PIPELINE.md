@@ -99,6 +99,15 @@ and goes to the standard tier. Astra spend gets named in the contract so
 it's a decision, not an accident; `herdr-worker --model/--profile` exists
 because bare `codex` silently inherits the astra default.
 
+**Worker-death protocol (learned 2026-12-26, t1jm→t1jq):** SWE-2-Flash
+sessions can end silently mid-arc — no receipt, no commit, proof engine
+never on disk. Consequences: (a) briefs should demand *commit-early*
+discipline for multi-hour arcs, not just single-commit-at-end; (b) a
+successor inherits ONLY the committed tree — predecessor-incomplete is
+indistinguishable from foreign-active, so no hunk salvage; (c) the
+evidence chain being durable (attribution docs, specs) means a restart
+costs time, not knowledge. Watch the pattern fleet-wide.
+
 ## What "done" looks like this Christmas
 
 - Every BEHIND.md row either closed with a receipt or still open with an
