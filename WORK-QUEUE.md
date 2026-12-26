@@ -227,7 +227,8 @@ open):
 | ~~deslop census pin refresh~~ | **DONE 2026-12-26** — koru `08b7bc6b8`: all four src//koru_std baselines re-pinned to committed measurements at a3383a683 (48-tier 992/1120, 32-tier 2311/2986, stdlib 536/517, host 1610/1475); foreign WIP excluded per convention; gate green |
 | ~~xu huffman/levenshtein B12~~ | **DONE** — huffman 0.33→0.44× port-side (9f7d678); levenshtein honest hold = FIRST CLEAN ABI-RESIDUE PROOF: counted-for already, handlers inlined, folding +0% → residual is grid-access protocol (`__koru_at` bounds-check/read, struct-wrapped grids, i64 width) |
 | ~~grid-access ABI attribution~~ | **B13 DONE driver-side** — levenshtein inner loop 24 vs 13 instrs/cell, 3 bounds-check branches ≈25%, indices provable → spawned t1jm bounds-elision arc. `results/manual/b13-grid-access/` |
-| xu csv 0.69×, toml 0.72×, sobel 0.76× | port-shape rewrite candidates (fleet-sized) — all-tor-recursion ports; sobel ~300 lines counted-for-convertible stencil, csv parse scans, toml recursive-descent (may hold like levenshtein) |
+| xu csv 0.69× | **B15 commissioned** — counted-for rewrite of genrow/gensign/genval/genfrac byte-at-a-time emission (~2 checked store-ops/byte × ~3M) + digw/revp digit tori; oracle byte-exact vs expected.txt; spec sent to seat 2026-12-26 |
+| xu toml 0.72×, sobel 0.76× | port-shape rewrite candidates (fleet-sized) — toml recursive-descent may hold like levenshtein (data-dependent); sobel ~300 lines counted-for-convertible stencil. Queue behind B15 evidence |
 | xu nested_loop | reclassified parity-vs-C (rust-relative only) — no action |
 | xu heap_priority | CLOSED 2026-12-26 — 0.94× fixed-compiler, parity twice-measured |
 
