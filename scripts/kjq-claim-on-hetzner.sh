@@ -45,6 +45,15 @@ SSH_KEY="${SSH_KEY:-$HOME/.ssh/koru_bench}"
 [ -f "$SSH_KEY" ] || { echo "Local private key not found at $SSH_KEY." >&2; exit 2; }
 SSH="ssh -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 SSH_KEY_NAME="${HETZNER_SSH_KEY_NAME:-koru-bench}"
+# Resolve the key NAME to its numeric ID — the create call once returned
+# ssh_keys:[] for a name lookup (server 182972662, 2026-12-26), leaving a
+# running box nobody could reach. IDs are unambiguous.
+SSH_KEY_ID="$(auth "$API/ssh_keys" | python3 -c 'import json,sys
+want = sys.argv[1]
+for k in json.load(sys.stdin)["ssh_keys"]:
+    if k["name"] == want:
+        print(k["id"]); break' "$SSH_KEY_NAME")"
+[ -n "$SSH_KEY_ID" ] || { echo "SSH key '$SSH_KEY_NAME' not found on the Hetzner account" >&2; exit 2; }
 
 USERDATA="$(mktemp "${TMPDIR:-/tmp}/kjq-userdata.XXXXXX")"
 cat > "$USERDATA" <<EOF
@@ -85,7 +94,7 @@ EOF
 echo "▶ creating $SIZE server '$NAME' in $LOCATION (self-destruct at boot+$TTL) …"
 UD_JSON="$(python3 -c 'import json,sys; print(json.dumps(open(sys.argv[1]).read()))' "$USERDATA")"
 ID="$(curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-      -d "{\"name\":\"$NAME\",\"server_type\":\"$SIZE\",\"image\":\"docker-ce\",\"location\":\"$LOCATION\",\"ssh_keys\":[\"$SSH_KEY_NAME\"],\"user_data\":$UD_JSON,\"start_after_create\":true}" \
+      -d "{\"name\":\"$NAME\",\"server_type\":\"$SIZE\",\"image\":\"docker-ce\",\"location\":\"$LOCATION\",\"ssh_keys\":[$SSH_KEY_ID],\"user_data\":$UD_JSON,\"start_after_create\":true}" \
       "$API/servers" | python3 -c 'import json,sys; print(json.load(sys.stdin)["server"]["id"])')" || {
   echo "create failed for $SIZE in $LOCATION" >&2; rm -f "$USERDATA"; exit 1; }
 rm -f "$USERDATA"

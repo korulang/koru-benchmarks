@@ -47,8 +47,16 @@ SSH_KEY="${SSH_KEY:-$HOME/.ssh/koru_bench}"
 [ -f "$SSH_KEY" ] || { echo "Local private key not found at $SSH_KEY." >&2; exit 2; }
 SSH="ssh -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
 
-# The registered pubkey name on the account (id or name both work).
+# The registered pubkey name on the account. Resolved to its numeric ID
+# below — a name lookup once returned ssh_keys:[] and left an unreachable
+# running box (kjq-claim server 182972662, 2026-12-26).
 SSH_KEY_NAME="${HETZNER_SSH_KEY_NAME:-koru-bench}"
+SSH_KEY_ID="$(auth "$API/ssh_keys" | python3 -c 'import json,sys
+want = sys.argv[1]
+for k in json.load(sys.stdin)["ssh_keys"]:
+    if k["name"] == want:
+        print(k["id"]); break' "$SSH_KEY_NAME")"
+[ -n "$SSH_KEY_ID" ] || { echo "SSH key '$SSH_KEY_NAME' not found on the Hetzner account" >&2; exit 2; }
 
 USERDATA="$(mktemp "${TMPDIR:-/tmp}/bench-userdata.XXXXXX")"
 # Pure ASCII in this file — cloud-init YAML dies quietly on non-ASCII.
@@ -91,7 +99,7 @@ EOF
 echo "▶ creating $SIZE server '$NAME' in $LOCATION (koru=$KORU_REF, self-destruct at boot+$TTL) …"
 UD_JSON="$(python3 -c 'import json,sys; print(json.dumps(open(sys.argv[1]).read()))' "$USERDATA")"
 ID="$(curl -sf -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-      -d "{\"name\":\"$NAME\",\"server_type\":\"$SIZE\",\"image\":\"docker-ce\",\"location\":\"$LOCATION\",\"ssh_keys\":[\"$SSH_KEY_NAME\"],\"user_data\":$UD_JSON,\"start_after_create\":true}" \
+      -d "{\"name\":\"$NAME\",\"server_type\":\"$SIZE\",\"image\":\"docker-ce\",\"location\":\"$LOCATION\",\"ssh_keys\":[$SSH_KEY_ID],\"user_data\":$UD_JSON,\"start_after_create\":true}" \
       "$API/servers" | python3 -c 'import json,sys; print(json.load(sys.stdin)["server"]["id"])')" || {
   echo "create failed for $SIZE in $LOCATION" >&2; rm -f "$USERDATA"; exit 1; }
 rm -f "$USERDATA"

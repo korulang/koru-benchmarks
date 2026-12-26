@@ -1,3 +1,15 @@
+// levenshtein_dp — xu-crosslang port of tests/bench/levenshtein_dp.xu.
+// 400 rounds: LCG draws la,lb in [120,220); A filled random, B filled
+// random with ~1/5 copies of A; classic two-row DP over a 512 i64 grid;
+// prints sum_lev and rolling checksum.
+//
+// Shape notes: counted loops are `for(0..N)` + `! each` — fillA, fillB,
+// dpinit, icell, jrow and drv are counted loops, not recursion (same
+// shape as huffman_coding/matmul/sieve_primes). jcell/costc/min2 stay
+// tors: they are per-cell straight-line work, not loops. Loop vars are
+// cast @as(i64,@intCast(t)) before use; tor params stay visible inside
+// for-steps, so i/lb ride as params, never outer `each` bindings.
+
 import std/io
 import std/grid
 
@@ -24,59 +36,64 @@ pub tor rnd { d: i64 } -> i64
 rnd = lcg(d: 0): _
     |> idvi(v: ST[0].v): r -> r
 
-pub tor fillA { i: i64, la: i64 } -> i64
-fillA = if(i >= la)
-| then -> 0
-| else
-    |> rnd(d: 0): _
-    |> idvi(v: 97 + ((ST[0].v >> 16) & 7)): av
-    |> std/grid:stored { A[@as(usize, @intCast(i))].v: av }
-    |> fillA(i: i + 1, la): r -> r
+pub tor fillA { la: i64 } -> i64
+fillA = for(0..la)
+    ! each t
+        |> idvi(v: @as(i64, @intCast(t))): i
+        |> rnd(d: 0): _
+        |> idvi(v: 97 + ((ST[0].v >> 16) & 7)): av
+        |> std/grid:stored { A[@as(usize, @intCast(i))].v: av }
+    | done
+    |> ret0(): _ -> 0
 
-pub tor fillB { i: i64, la: i64, lb: i64 } -> i64
-fillB = if(i >= lb)
-| then -> 0
-| else
-    |> rnd(d: 0): _
-    |> idvi(v: @rem(ST[0].v, 5)): m
-    |> ifb(i, la, lb, m): r -> r
+pub tor fillB { la: i64, lb: i64 } -> i64
+fillB = for(0..lb)
+    ! each t
+        |> idvi(v: @as(i64, @intCast(t))): i
+        |> rnd(d: 0): _
+        |> idvi(v: @rem(ST[0].v, 5)): m
+        |> ifb(i, la, lb, m): _
+    | done
+    |> ret0(): _ -> 0
 
 pub tor ifb { i: i64, la: i64, lb: i64, m: i64 } -> i64
 ifb = if(i < la)
-| then
+|| then
     |> ifb2(i, la, lb, m): r -> r
-| else
+|| else
     |> ifb3(i, la, lb): r -> r
 
 pub tor ifb2 { i: i64, la: i64, lb: i64, m: i64 } -> i64
 ifb2 = if(m == 0)
-| then
+|| then
     |> std/grid:stored { BB[@as(usize, @intCast(i))].v: A[@as(usize, @intCast(i))].v }
-    |> fillB(i: i + 1, la, lb): r -> r
-| else
+    |> ret0(): _ -> 0
+|| else
     |> ifb4(i, la, lb): r -> r
 
 pub tor ifb3 { i: i64, la: i64, lb: i64 } -> i64
 ifb3 = idvi(v: 97 + ((ST[0].v >> 16) & 7)): bv
     |> std/grid:stored { BB[@as(usize, @intCast(i))].v: bv }
-    |> fillB(i: i + 1, la, lb): r -> r
+    |> ret0(): _ -> 0
 
 pub tor ifb4 { i: i64, la: i64, lb: i64 } -> i64
 ifb4 = idvi(v: 97 + ((ST[0].v >> 16) & 7)): bv
     |> std/grid:stored { BB[@as(usize, @intCast(i))].v: bv }
-    |> fillB(i: i + 1, la, lb): r -> r
+    |> ret0(): _ -> 0
 
-pub tor dpinit { j: i64, lb: i64 } -> i64
-dpinit = if(j > lb)
-| then -> 0
-| else
-    |> std/grid:stored { DP[@as(usize, @intCast(j))].v: j }
-    |> dpinit(j: j + 1, lb): r -> r
+pub tor dpinit { lb: i64 } -> i64
+dpinit = idvi(v: lb + 1): n
+    |> for(0..n)
+        ! each t
+            |> idvi(v: @as(i64, @intCast(t))): j
+            |> std/grid:stored { DP[@as(usize, @intCast(j))].v: j }
+        | done
+    |> ret0(): _ -> 0
 
 pub tor min2 { x: i64, y: i64 } -> i64
 min2 = if(x < y)
-| then -> x
-| else -> y
+|| then -> x
+|| else -> y
 
 pub tor jcell { i: i64, j: i64 } -> i64
 jcell = idvi(v: @rem(i, 2)): par
@@ -95,22 +112,24 @@ costc = idvi(v: @intFromBool(ST[5].v == BB[@as(usize, @intCast(j - 1))].v)): eq
     |> std/grid:stored { DP[@as(usize, @intCast(cur + j))].v: best }
     |> ret0(): _ -> 0
 
-pub tor jrow { i: i64, j: i64 } -> i64
-jrow = if(j > ST[4].v)
-| then -> 0
-| else
-    |> jcell(i, j): _
-    |> jrow(i, j: j + 1): r -> r
+pub tor jrow { i: i64, lb: i64 } -> i64
+jrow = for(0..lb)
+    ! each t
+        |> idvi(v: @as(i64, @intCast(t)) + 1): j
+        |> jcell(i, j): _
+    | done
+    |> ret0(): _ -> 0
 
-pub tor icell { i: i64 } -> i64
-icell = if(i > ST[3].v)
-| then -> 0
-| else
-    |> std/grid:stored { ST[5].v: A[@as(usize, @intCast(i - 1))].v }
-    |> idvi(v: @rem(i, 2) * 256): cur
-    |> std/grid:stored { DP[@as(usize, @intCast(cur))].v: i }
-    |> jrow(i, j: 1): _
-    |> icell(i: i + 1): r -> r
+pub tor icell { la: i64, lb: i64 } -> i64
+icell = for(0..la)
+    ! each t
+        |> idvi(v: @as(i64, @intCast(t)) + 1): i
+        |> std/grid:stored { ST[5].v: A[@as(usize, @intCast(i - 1))].v }
+        |> idvi(v: @rem(i, 2) * 256): cur
+        |> std/grid:stored { DP[@as(usize, @intCast(cur))].v: i }
+        |> jrow(i, lb): _
+    | done
+    |> ret0(): _ -> 0
 
 pub tor rnd2 { p: i64 } -> i64
 rnd2 = lcg(d: 0): _
@@ -119,10 +138,10 @@ rnd2 = lcg(d: 0): _
     |> lcg(d: 0): _
     |> idvi(v: 120 + @rem(ST[0].v, 100)): lb
     |> std/grid:stored { ST[4].v: lb }
-    |> fillA(i: 0, la): _
-    |> fillB(i: 0, la, lb): _
-    |> dpinit(j: 0, lb): _
-    |> icell(i: 1): _
+    |> fillA(la): _
+    |> fillB(la, lb): _
+    |> dpinit(lb): _
+    |> icell(la, lb): _
     |> fin(p): _
     |> ret0(): _ -> 0
 
@@ -135,14 +154,14 @@ fin = idvi(v: @rem(ST[3].v, 2) * 256 + ST[4].v): di
     |> std/grid:stored { ST[2].v: nc }
     |> ret0(): _ -> 0
 
-pub tor drv { p: i64 } -> i64
-drv = if(p >= 400)
-| then -> 0
-| else
-    |> rnd2(p): _
-    |> drv(p: p + 1): r -> r
+pub tor drv {} -> i64
+drv = for(0..400)
+    ! each t
+        |> rnd2(p: @as(i64, @intCast(t))): _
+    | done
+    |> ret0(): _ -> 0
 
 std/grid:stored { ST[1].v: 0, ST[2].v: 0 }
-drv(p: 0): _
+drv(): _
 |> std/io:print.ln("{{ ST[1].v:d }}")
 |> std/io:print.ln("{{ ST[2].v:d }}")
