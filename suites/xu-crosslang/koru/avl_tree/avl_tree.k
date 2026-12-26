@@ -13,7 +13,7 @@ ret0 -> 0
 pub tor idv { v: i64 } -> i64
 idv -> v
 
-// ST: 0=seed 1=i 2=ck 3=count 4=root 5=tmp 6=tmp2 7=tmp3 8=tmp4 9=cur(search) 10=val 11=hl 12=hr
+// ST: 0=seed 1=i 2=ck 3=count 4=root 5=tmp 6=tmp2 7=tmp3 8=tmp4 9=cur(search) 10=val 11=sactive
 
 // get_h{idx} -> height or 0
 pub tor geth { idx: i64 } -> i64
@@ -149,42 +149,48 @@ ifi5 = if(k > rk)
     |> std/grid:stored { RIGHT[@as(usize, @intCast(idx))].v: nr }
     |> rotl(x: idx): r -> r
 
-// search{key} -> val or 0, iterative->recursive via ST[9]
+// search{key} -> val or 0, counted descent via ST[9]/ST[11]
 pub tor srch { key: i64 } -> i64
-srch = idv(v: ST[9].v): cur
-    |> ifs1(key, cur): _
+srch = for(0..32, keep: ST[11].v == 1)
+! each _ |> sstep(key): _
+| done
     |> idv(v: ST[10].v): rr -> rr
 
-pub tor ifs1 { key: i64, cur: i64 } -> i64
-ifs1 = if(cur == -1)
+pub tor sstep { key: i64 } -> i64
+sstep = idv(v: ST[9].v): cur
+    |> snode(key, cur): _
+    |> ret0(): _ -> 0
+
+pub tor snode { key: i64, cur: i64 } -> i64
+snode = if(cur == -1)
 | then
-    |> std/grid:stored { ST[10].v: 0 }
+    |> std/grid:stored { ST[10].v: 0, ST[11].v: 0 }
     |> ret0(): _ -> 0
 | else
     |> idv(v: KEYS[@as(usize, @intCast(cur))].v): ki
-    |> ifs2(key, cur, ki): _
+    |> skey(key, cur, ki): _
     |> ret0(): _ -> 0
 
-pub tor ifs2 { key: i64, cur: i64, ki: i64 } -> i64
-ifs2 = if(key == ki)
+pub tor skey { key: i64, cur: i64, ki: i64 } -> i64
+skey = if(key == ki)
 | then
     |> idv(v: VALS[@as(usize, @intCast(cur))].v): r
-    |> std/grid:stored { ST[10].v: r }
+    |> std/grid:stored { ST[10].v: r, ST[11].v: 0 }
     |> ret0(): _ -> 0
 | else
-    |> ifs3(key, cur, ki): _
+    |> scmp(key, cur, ki): _
     |> ret0(): _ -> 0
 
-pub tor ifs3 { key: i64, cur: i64, ki: i64 } -> i64
-ifs3 = if(key < ki)
+pub tor scmp { key: i64, cur: i64, ki: i64 } -> i64
+scmp = if(key < ki)
 | then
     |> idv(v: LEFT[@as(usize, @intCast(cur))].v): nc
     |> std/grid:stored { ST[9].v: nc }
-    |> srch(key): r -> r
+    |> ret0(): _ -> 0
 | else
     |> idv(v: RIGHT[@as(usize, @intCast(cur))].v): nc
     |> std/grid:stored { ST[9].v: nc }
-    |> srch(key): r -> r
+    |> ret0(): _ -> 0
 
 // drivers: 80k inserts then 300k searches
 pub tor insloop { i: i64 } -> i64
@@ -207,7 +213,7 @@ srloop = if(i >= 300000)
     |> idv(v: (ST[0].v * 1103515245 + 12345) & 2147483647): ns
     |> std/grid:stored { ST[0].v: ns }
     |> idv(v: @rem(ns, 200000)): k
-    |> std/grid:stored { ST[9].v: ST[4].v }
+    |> std/grid:stored { ST[9].v: ST[4].v, ST[10].v: 0, ST[11].v: 1 }
     |> srch(key: k): val
     |> idv(v: @rem(ST[2].v * 31 + val, 1000000007)): nc
     |> std/grid:stored { ST[2].v: nc }
