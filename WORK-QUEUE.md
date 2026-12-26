@@ -47,6 +47,16 @@ receipt path is not done.
   per-round events. Separate item from A1a: one passing bench.sh receipt
   must not be allowed to imply the other two producers are covered.
   Acceptance: evidence from each of the three producers.
+  **2026-12-26 status:** producer 1 (bench.sh) DONE via A1a. Producer 2
+  (docker rig) VERIFIED-BY-CONSTRUCTION — `docker/Dockerfile:129`
+  `COPY . /bench` ships the same bench.sh; `bench-on-hetzner.sh` runs
+  `./bench.sh` in-container with `/root/kb/results` bind-mounted, so
+  `machine_context()` executes on the rig's Linux env and its fields
+  (`loadavg_start`, `cpu_freq_limit`, cpu, ncpu) land in the pulled
+  `results/droplet/*.json` archive. First quiet-rig run doubles as the
+  live receipt. Remaining scope: producer 3 — the Koru board host's
+  per-round UDP event schema needs context fields; a .k program change,
+  fleet-scale.
 - [ ] **[R] A2 — Stream the full field, localhost rehearsal.** Freeze the
   expected field first (write it down: which columns, which statuses),
   then stream ≥10 measured columns on one kernel and diff spectator
