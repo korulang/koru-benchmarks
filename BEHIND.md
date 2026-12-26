@@ -106,22 +106,27 @@ under a stricter <1.00 rule — keep source verdicts authoritative.)
 
 LOSS rows (koru ms vs best peer ms):
 
-| bench | koru | clang | rust | worst ratio |
-|---|---:|---:|---:|---:|
-| huffman_coding | 47.3 | 16.5 | 20.3 | 0.35 |
-| md5_chain | 51.0 | 19.3 | 19.7 | 0.38 |
-| levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 |
-| scimark_montecarlo | 32.5 | 12.2 | 48.9 | 0.38 |
-| avl_tree | 90.5 | 46.6 | 74.4 | 0.51 |
-| string_build | 6.8 | 2.1 | 2.5 | 0.31 |
-| image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 |
-| hex_codec | 18.3 | 11.9 | 12.6 | 0.65 |
-| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 |
-| toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 |
-| array_ops | 14.4 | 8.7 | 10.5 | 0.60 |
-| digitsum | 11.6 | 8.5 | 9.4 | 0.73 |
-| heap_priority | 28.9 | 23.0 | 24.4 | 0.80 |
-| nested_loop | 23.1 | 22.6 | 16.4 | 0.71 |
+| bench | koru | clang | rust | worst ratio | 2026-12-26 recheck |
+|---|---:|---:|---:|---:|---|
+| huffman_coding | 47.3 | 16.5 | 20.3 | 0.35 | 0.32 — real; tor-chain inner loop, re-port candidate (B5) |
+| ~~md5_chain~~ | 51.0 | 19.3 | 19.7 | 0.38 | **CLOSED — fresh 0.89 parity; board was stale** |
+| levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | 0.44 — real; same tor-chain class (B5) |
+| scimark_montecarlo | 32.5 | 12.2 | 48.9 | 0.38 | 0.39 — real; same class (B5). rust 46.7 also loses to koru 29.4 — gap is clang-specific |
+| avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | not re-measured |
+| string_build | 6.8 | 2.1 | 2.5 | 0.31 | 0.27 — real; **port-fidelity gap** (i64 grid vs char buffer), needs bytes port (B6) |
+| image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | not re-measured |
+| hex_codec | 18.3 | 11.9 | 12.6 | 0.65 | not re-measured |
+| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | not re-measured |
+| toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | not re-measured |
+| array_ops | 14.4 | 8.7 | 10.5 | 0.60 | not re-measured |
+| digitsum | 11.6 | 8.5 | 9.4 | 0.73 | not re-measured |
+| heap_priority | 28.9 | 23.0 | 24.4 | 0.80 | not re-measured |
+| nested_loop | 23.1 | 22.6 | 16.4 | 0.71 | not re-measured |
+
+Recheck receipt: `results/manual/b2-xu-recheck-20261226T031804Z.log` +
+attribution `results/manual/b2-xu-attribution-20261226.md` — cluster
+splits into one closed-as-stale, three counted-for re-port candidates
+(B5), one bytes-port job (B6).
 
 The 15 excluded rows are shortcut-audit exclusions (serial sims of
 concurrency workloads, port-time shortcuts) — they are not losses, they
@@ -131,6 +136,13 @@ cap).
 
 ## Closed
 
-*(empty — first closable targets: wordfreq vs `cmap` like-for-like,
-binarytrees vs `carena`, then the cexpert-tier rows factorial/primes/
-binarytrees which are algorithm-or-codegen gaps, not measurement noise.)*
+- **wordfreq (osprey) 2026-12-26** — exploratory recheck: koru 1.8 ms vs
+  like-for-like cmap 3.0 ms = **1.67× win**; koru-fold 1.6 ms beats all
+  columns. Receipt `results/manual/b1-wordfreq-20261226T031102Z`.
+- **md5_chain (xu) 2026-12-26** — fresh measure 13.7 vs clang 12.2 =
+  0.89× parity; Dec-6 board row was stale-toolchain noise. Receipt
+  `results/manual/b2-xu-recheck-20261226T031804Z.log`.
+
+*(first closable targets remaining: binarytrees vs `carena`, then the
+cexpert-tier rows factorial/primes/binarytrees which are
+algorithm-or-codegen gaps, not measurement noise.)*

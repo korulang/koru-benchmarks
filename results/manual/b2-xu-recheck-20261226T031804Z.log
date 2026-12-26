@@ -1,0 +1,48 @@
+# B2 xu string/codec cluster re-measure — Sat Dec 26 03:18:04 UTC 2026
+# machine: Apple M2 Pro loadavg={ 5.97 6.17 6.05 }
+# koru_commit: 8fa5ce685 tier: exploratory
+=== huffman_coding ===
+Machine: Darwin arm64 · koruc: /Users/larsde/src/koru-benchmarks/suites/xu-crosslang/../../../koru/zig-out/bin/koruc
+Toolchains: koru=present  clang=present  rust=present
+bench                        koru      clang       rust
+---------------------- ---------- ---------- ----------
+huffman_coding               43.0       13.9       17.2
+ms = mean wall-clock ms (hyperfine -N, warmup 3, min-runs 10).
+WRONG = built but failed oracle (excluded) · UNVER = ReleaseFast not proven · — = absent/build-failed.
+Rows: /var/folders/9k/sprb5df11_79lbnlyttj6sfm0000gn/T/tmp.MPPdaB4WTB/rows.tsv
+=== md5_chain ===
+Machine: Darwin arm64 · koruc: /Users/larsde/src/koru-benchmarks/suites/xu-crosslang/../../../koru/zig-out/bin/koruc
+Toolchains: koru=present  clang=present  rust=present
+bench                        koru      clang       rust
+---------------------- ---------- ---------- ----------
+md5_chain                    13.7       12.2       16.7
+ms = mean wall-clock ms (hyperfine -N, warmup 3, min-runs 10).
+WRONG = built but failed oracle (excluded) · UNVER = ReleaseFast not proven · — = absent/build-failed.
+Rows: /var/folders/9k/sprb5df11_79lbnlyttj6sfm0000gn/T/tmp.gttphLokfM/rows.tsv
+=== scimark_montecarlo ===
+Machine: Darwin arm64 · koruc: /Users/larsde/src/koru-benchmarks/suites/xu-crosslang/../../../koru/zig-out/bin/koruc
+Toolchains: koru=present  clang=present  rust=present
+bench                        koru      clang       rust
+---------------------- ---------- ---------- ----------
+scimark_montecarlo           29.4       11.4       46.7
+ms = mean wall-clock ms (hyperfine -N, warmup 3, min-runs 10).
+WRONG = built but failed oracle (excluded) · UNVER = ReleaseFast not proven · — = absent/build-failed.
+Rows: /var/folders/9k/sprb5df11_79lbnlyttj6sfm0000gn/T/tmp.dre4dAij57/rows.tsv
+=== string_build ===
+Machine: Darwin arm64 · koruc: /Users/larsde/src/koru-benchmarks/suites/xu-crosslang/../../../koru/zig-out/bin/koruc
+Toolchains: koru=present  clang=present  rust=present
+bench                        koru      clang       rust
+---------------------- ---------- ---------- ----------
+string_build                  6.2        1.7        2.2
+ms = mean wall-clock ms (hyperfine -N, warmup 3, min-runs 10).
+WRONG = built but failed oracle (excluded) · UNVER = ReleaseFast not proven · — = absent/build-failed.
+Rows: /var/folders/9k/sprb5df11_79lbnlyttj6sfm0000gn/T/tmp.TE6NXB0U83/rows.tsv
+=== levenshtein_dp ===
+Machine: Darwin arm64 · koruc: /Users/larsde/src/koru-benchmarks/suites/xu-crosslang/../../../koru/zig-out/bin/koruc
+Toolchains: koru=present  clang=present  rust=present
+bench                        koru      clang       rust
+---------------------- ---------- ---------- ----------
+levenshtein_dp               37.5       16.4       38.3
+ms = mean wall-clock ms (hyperfine -N, warmup 3, min-runs 10).
+WRONG = built but failed oracle (excluded) · UNVER = ReleaseFast not proven · — = absent/build-failed.
+Rows: /var/folders/9k/sprb5df11_79lbnlyttj6sfm0000gn/T/tmp.Ihbt9Ovc9W/rows.tsv

@@ -74,13 +74,27 @@ receipt path is not done.
   all**. BEHIND.md row closed. Uniform ~4× speedup vs Dec-23 receipt is
   machine-state (that run was load-133) + rebuilt koruc; ratios are the
   signal.
-- [ ] **[K] B2 — xu string/codec cluster attribution (capped).**
-  huffman_coding 0.35×, md5_chain 0.38×, scimark_montecarlo 0.38×,
-  string_build 0.31×, levenshtein_dp 0.44× — profile **at most two** of
-  them and allow the deliverable to be "inconclusive, causes differ".
-  Compare `huffman_coding.perf_audit` against `scimark_montecarlo.note`
-  first (heap ops vs random+circle tests — possibly *not* one shared
-  cause). Only if a shared cause is named does a fix get commissioned.
+- [x] **[K] B2 — xu string/codec cluster attribution — DONE 2026-12-26
+  (driver).** Receipt `results/manual/b2-xu-attribution-20261226.md` +
+  recheck log. Verdict: NOT one shared cause — md5_chain closed as
+  stale-board (fresh 0.89×); string_build is a port-fidelity gap (i64
+  grid vs C's char buffer — spawned B6); huffman/scimark/levenshtein
+  share the tor-chain inner-loop class with a proven fix shape —
+  counted `for(0..N) ! each` (spawned B5). Deliverable allowed
+  "inconclusive" per spec; it landed "decomposed."
+- [ ] **[K] B5 — Re-port tor-chain inner loops to counted-for (3 benches).**
+  huffman_coding, scimark_montecarlo, levenshtein_dp: move hot inner
+  loops from self-recursive tor chains to the `for(0..N) ! each` shape
+  huffman already proves (huffman_coding.k:152,232,244,251). One bench
+  at a time, oracle-exact required, fresh `bench_xu.sh <name>` receipt
+  per port. Order: levenshtein_dp (simplest DP) → scimark_montecarlo →
+  huffman_coding (most complex). Lane K.
+- [ ] **[K] B6 — string_build bytes port.** The C reference builds a
+  1 MB char buffer via memcpy+realloc; the Koru port fills an i64 grid —
+  8× the memory protocol for the same answer. First check whether
+  `koru_std/bits.*` (alloc/read/step) expresses a byte buffer; if yes,
+  re-port at their terms; if no, this becomes a koru_std gap report
+  (koru-intake), not a workaround port. Lane K.
 - [ ] **[K] B3 — binarytrees 0.08× vs cexpert — flagship gap (attribution
   only).** 2572 ms vs 205 ms. Bounded first step: where does the time go
   (per-node malloc/free vs cexpert layout? arena? codegen?). Record
