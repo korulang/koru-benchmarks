@@ -118,18 +118,18 @@ LOSS rows (koru ms vs best peer ms):
 
 | bench | koru | clang | rust | worst ratio | 2026-12-26 recheck |
 |---|---:|---:|---:|---:|---|
-| huffman_coding | 47.3 | 16.5 | 20.3 | 0.35 | 0.44 post-B12 portquant (commit 9f7d678, iterative rewrite) — port debt confirmed; residual likely grid-access ABI |
-| levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | **ABI-RESIDUE PROOF (B12 honest hold)**: already counted-for, handlers inlined, folding +0% — residual = `__koru_at` bounds-check per read + struct-wrapped grids vs C flat arrays + i64 width. THE compiler-debt benchmark |
+| huffman_coding | 47.3 | 16.5 | 20.3 | 0.35 | 0.45 post-B12 + **bounds-elision honest null** (data-dependent indices correctly KEEP checks — negative pin held, 7b01eabf8 re-measure 31.0/13.8) |
+| ~~levenshtein_dp~~ | 40.9 | 17.9 | 48.0 | 0.44 | **CLOSED 0.86 — bounds-elision arc 7b01eabf8**: inner loop now 13 instrs/cell = clang census exactly, 19.5 vs 16.7ms (was 37.8). Whole-program range fixpoint in stdlib (grid.range.kz). B13 priced it, t1jq collected |
 | ~~md5_chain~~ | 51.0 | 19.3 | 19.7 | 0.38 | **CLOSED — fresh 0.89 parity; board was stale** |
 | ~~scimark_montecarlo~~ | 32.5 | 12.2 | 48.9 | 0.38 | **CLOSED — 12.8 vs clang 11.5 = 0.90 parity on a89cdd3f8** (was 0.39; if-conversion removed the branch) |
-| avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | 0.89 post-portquant (t1jj, bc7d0db — iterative descent rewrite, 63.8→39.0ms); residue ~4.3ms = ABI/memory protocol + insert-side recursion |
+| avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | 0.90 post-arc (39.0/35.1) — holds; residue = store-calls + insert recursion | (t1jj, bc7d0db — iterative descent rewrite, 63.8→39.0ms); residue ~4.3ms = ABI/memory protocol + insert-side recursion |
 | ~~string_build~~ | 6.8 | 2.1 | 2.5 | 0.31 | **CLOSED — B8 attribution: gap was per-element `@rem` (port-spec asymmetry, koru≈clang at same work 5.5v5.6); B9 port aligned to reference → 2.2 vs clang 2.0 = 0.91 parity** |
-| ~~image_sobel_blur~~ | 13.1 | 10.4 | 9.3 | 0.71 | **CLOSED — PARITY 6.5 vs clang 6.4 (B17, 5d8c5d4), beats rust** |
+| ~~image_sobel_blur~~ | 13.1 | 10.4 | 9.3 | 0.71 | **CLOSED — PARITY holds post-arc: 6.5 vs 6.4 (7b01eabf8)** |
 | ~~hex_codec~~ | 18.3 | 11.9 | 12.6 | 0.65 | **CLOSED — u8-grid port fix: 9.4 vs clang 10.7/rust 10.5 = 1.12× WIN** (i64 cells forced 2-lane NEON vs clang's 16-lane; attribution `results/manual/b10-hex-codec/`) |
-| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | **0.80 post-B15** (f7ed7a5, 22.9ms — counted-for gen chain, beats rust; residue = data-dependent hashn/pval/probe/keyeq correctly kept tor) |
-| toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | 0.72 fixed-compiler (22.9/16.5/18.2) — unchanged |
+| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | **0.80 post-B15 + bounds-elision (22.9/18.3 unchanged)** (f7ed7a5, 22.9ms — counted-for gen chain, beats rust; residue = data-dependent hashn/pval/probe/keyeq correctly kept tor) |
+| toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | 0.70 post-bounds-elision (22.0/15.4) — honest null as predicted: residue is STORE-CELL protocol, one layer over grid bounds → follow-on arc scope |
 | ~~array_ops~~ | 14.4 | 8.7 | 10.5 | 0.60 | **CLOSED — port fix: tor-recursion→counted-for + dead `@rem(…,1e9+7)` removal + `&7`: 3.7 vs clang 4.1/rust 6.3 = 1.11× WIN** (was 0.54; attribution `results/manual/b10-array-ops/`) |
-| digitsum | 11.6 | 8.5 | 9.4 | 0.73 | **0.84 fresh (8.1/6.8/7.0, a3383a683)** — B14: recursion fully deforestationd to iterative loop, instr-count ≈ clang; residual = multi-entry CFG shape, NOT ABI tax (`results/manual/b14-digitsum/`) |
+| digitsum | 11.6 | 8.5 | 9.4 | 0.73 | **0.81 post-arc (8.0/6.5) — noise floor holds**; prior 0.84 fresh (8.1/6.8/7.0, a3383a683)** — B14: recursion fully deforestationd to iterative loop, instr-count ≈ clang; residual = multi-entry CFG shape, NOT ABI tax (`results/manual/b14-digitsum/`) |
 | ~~heap_priority~~ | 28.9 | 23.0 | 24.4 | 0.80 | **CLOSED — 0.94 fixed-compiler (21.8/20.5/25.2), parity band twice-measured** |
 | nested_loop | 23.1 | 22.6 | 16.4 | 0.71 | **NOT a C-gap** — asm-identical inner loops to clang (~8 instr/2elem unrolled, @mod→`and` correct); koru≈clang parity, row is rust-relative only (rust vectorizes the reduction). Reclassify: parity-vs-C, watch rust |
 
