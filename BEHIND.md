@@ -41,7 +41,7 @@ below. Rivals shown = fastest measured column per kernel.
 | ~~listops~~ | 2.12 | 1.89 | cclang | 0.89 | **CLOSED — fresh parity 1.6 vs 1.6** (stale 0.83 was load) |
 | mutual | 24.32 | 22.95 | c | 0.94 | near-parity |
 | josephus | 49.86 | 47.17 | cclang | 0.95 | near-parity |
-| digitsum | 12.17 | 11.71 | cexpert | 0.96 | **fresh vs `c`: 8.1 vs 6.7 = 0.83 — same kernel as xu B14, noise-floor/CFG class confirmed cross-suite** |
+| digitsum | 12.17 | 11.71 | cexpert | 0.96 | **fresh vs `c`: 8.1 vs 6.7 = 0.83 — same kernel as xu, B14 attribution applies cross-suite (noise-floor/CFG)** |
 | exprtree | 8.02 | 7.68 | cexpert | 0.96 | C column is `memory-lifecycle-artifact` (never frees) |
 
 Ahead on the same run (for contrast): hanoi 18.3×, nestedloop 12.4×,
@@ -75,6 +75,16 @@ Behind vs `c` (ratio = c ÷ koru, <1.00 = behind):
 | listops | 2.10 | 1.74 | 0.83 |
 | digitsum | 10.80 | 9.14 | 0.85 |
 | collatz | 23.87 | 20.85 | 0.87 |
+
+**OSPREY SWEEP COMPLETE 2026-12-26** (fresh quiet-machine re-measure,
+22-variant board): listops CLOSED to parity; the four survivors all
+attributed — binarytrees 0.76 (B18: optional-ptr tag + allocator ABI),
+collatz 0.81 (B19: arithmetic if-conversion), digitsum 0.83 (B14
+cross-suite noise floor). The exploratory-table disasters
+(factorial 0.28, primes 0.36, coins 0.46, textstats 0.61) were
+load-133 + expert-tier comparator artifacts — vs `c` they are
+parity-or-ahead (factorial 1.04). **Every osprey row now has a
+disposition.**
 
 Near-parity vs `c`: josephus 1.00, primes 0.99, mutual 0.97, gcdsum 0.96,
 coprime 0.98, factorial 1.04 (koru ahead). Everything else ahead —
