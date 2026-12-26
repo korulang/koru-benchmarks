@@ -27,3 +27,13 @@ shape: incremental re-analysis changed which writes qualify for
 direct-store emission. t1k1 owns restore: keep hang fix, restore
 inlining, don't unfuse correct fusion, don't reintroduce discharged
 checks. Worktrees: /tmp/koru-{7b01eab,a63acfa,0144ed6,parampromo,rangestate}.
+
+## RESOLVED — fc750d10d (verified driver-side)
+
+Root cause: decl memo cached POINTERS into program.items; transform
+runner rebuilds items per stored site -> from 2nd site on, hits
+dangled -> interprocedural proofs died silently -> writes rerouted
+through event handlers. Fix scopes memo per-analyze ctx.
+Verified: 19.4ms vs bounds-elision parent 19.5ms, __koru_at back to 5.
+B20 compile win preserved (203s vs 174s honest residual, watchdog ok).
+Pin 697_036 RED-on-regressed/GREEN-on-fix.
