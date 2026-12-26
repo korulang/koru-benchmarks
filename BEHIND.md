@@ -112,16 +112,16 @@ LOSS rows (koru ms vs best peer ms):
 | ~~md5_chain~~ | 51.0 | 19.3 | 19.7 | 0.38 | **CLOSED — fresh 0.89 parity; board was stale** |
 | levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | 0.44 on fixed compiler: 37.8 vs clang 16.6, beats rust 38.9 — same computed-index residual (t1jg) |
 | ~~scimark_montecarlo~~ | 32.5 | 12.2 | 48.9 | 0.38 | **CLOSED — 12.8 vs clang 11.5 = 0.90 parity on a89cdd3f8** (was 0.39; if-conversion removed the branch) |
-| avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | not re-measured |
+| avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | 0.46 fixed-compiler (96.7/44.6/72.0) — real loss, needs own attribution |
 | ~~string_build~~ | 6.8 | 2.1 | 2.5 | 0.31 | **CLOSED — B8 attribution: gap was per-element `@rem` (port-spec asymmetry, koru≈clang at same work 5.5v5.6); B9 port aligned to reference → 2.2 vs clang 2.0 = 0.91 parity** |
-| image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | not re-measured |
-| hex_codec | 18.3 | 11.9 | 12.6 | 0.65 | not re-measured |
-| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | not re-measured |
-| toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | not re-measured |
-| array_ops | 14.4 | 8.7 | 10.5 | 0.60 | not re-measured |
-| digitsum | 11.6 | 8.5 | 9.4 | 0.73 | not re-measured |
-| heap_priority | 28.9 | 23.0 | 24.4 | 0.80 | not re-measured |
-| nested_loop | 23.1 | 22.6 | 16.4 | 0.71 | not re-measured |
+| image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | 0.76 fixed-compiler (9.2/7.0/7.8) — borderline, still sub-0.8 |
+| hex_codec | 18.3 | 11.9 | 12.6 | 0.65 | 0.58 fixed-compiler (23.8/14.6/13.9, best=rust) — real loss |
+| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | 0.67 fixed-compiler (29.2/19.7/26.1) — real loss |
+| toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | 0.72 fixed-compiler (22.9/16.5/18.2) — unchanged |
+| array_ops | 14.4 | 8.7 | 10.5 | 0.60 | 0.54 fixed-compiler (11.1/6.0/7.9) — real loss, worse |
+| digitsum | 11.6 | 8.5 | 9.4 | 0.73 | 0.79 fixed-compiler (13.7/10.8/11.0) — at parity boundary |
+| ~~heap_priority~~ | 28.9 | 23.0 | 24.4 | 0.80 | **CLOSED — 0.94 fixed-compiler (21.8/20.5/25.2), parity band twice-measured** |
+| nested_loop | 23.1 | 22.6 | 16.4 | 0.71 | 0.75 fixed-compiler (24.8/25.5/18.6, best=rust) — borderline loss |
 
 Recheck receipt: `results/manual/b2-xu-recheck-20261226T031804Z.log` +
 attribution `results/manual/b2-xu-attribution-20261226.md` — cluster
@@ -133,6 +133,14 @@ koruc @ `a89cdd3f8` — if-conversion landed): scimark 12.8/cl 11.5,
 huffman 41.9/cl 13.8, levenshtein 37.8/cl 16.6, string_build 5.5/cl 1.8.
 One cluster row closed outright; the other three residuals are the
 computed-index bounds-proof arc (fleet worker t1jg in flight).
+
+Full LOSS-row sweep same day (loadavg ~9, exploratory tier — ratios
+indicative, absolutes inflated): avl_tree 0.46, hex_codec 0.58,
+csv_aggregate 0.67, toml_config_parse 0.72, array_ops 0.54,
+digitsum 0.79, heap_priority 0.94→CLOSED, image_sobel_blur 0.76,
+nested_loop 0.75. If-conversion moved none of these — they are
+different mechanisms, each needing its own attribution arc or a
+port-level fix like B9.
 
 The 15 excluded rows are shortcut-audit exclusions (serial sims of
 concurrency workloads, port-time shortcuts) — they are not losses, they
@@ -159,6 +167,10 @@ cap).
   koru's 5.5 ms — **no compiler gap**. B9 port fix (plain accumulate,
   rem provably dead for this input space) → bench_xu 2.2 vs clang 2.0
   = 0.91× parity; controlled same-session run 2.1 vs 2.1.
+- **heap_priority (xu) 2026-12-26** — full LOSS-row sweep on
+  `a89cdd3f8` (bench_xu.sh filtered runs, loadavg ~9 exploratory
+  tier): 21.8 vs clang 20.5 = 0.94× — parity band, second
+  measurement also ≥0.80. Closed.
 
 *(first closable targets remaining: binarytrees vs `carena`, then the
 cexpert-tier rows factorial/primes/binarytrees which are

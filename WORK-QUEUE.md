@@ -218,8 +218,10 @@ open):
 | osprey collatz/gcdsum/listops/josephus/digitsum/exprtree/mutual/copn ~0.85–0.95 | near-parity band — fold into B2's attribution sweep if a shared cause emerges; no separate items |
 | osprey factorial/primes | B4a / B4b |
 | osprey binarytrees, wordfreq | B3 / B1 |
-| xu huffman/md5/scimark-mc/string_build/levenshtein | B2 cluster |
-| xu avl_tree 0.51×, string_build-adjacent, hex_codec 0.65×, csv_aggregate 0.70×, toml_config_parse 0.71×, array_ops 0.60×, digitsum 0.73×, heap_priority 0.80×, image_sobel_blur 0.71×, nested_loop, scimark_sparse | deferred — second wave after B2 reports; several may share B2's cause |
+| xu huffman/md5/scimark-mc/string_build/levenshtein | B2 cluster — md5+scimark+string_build CLOSED; huffman/levenshtein → t1jg computed-index arc |
+| xu avl_tree 0.46×, hex_codec 0.58×, array_ops 0.54× (fresh, fixed-compiler) | **B10 candidates** — worst remaining xu losses post-sweep; each needs B7-method attribution (emitted-zig diff + clang control) before any fix commission |
+| xu csv_aggregate 0.67×, toml_config_parse 0.72×, image_sobel_blur 0.76×, nested_loop 0.75×, digitsum 0.79× | borderline band — attribution only if B10 finds a shared mechanism; digitsum at 0.79 parity edge |
+| xu heap_priority | CLOSED 2026-12-26 — 0.94× fixed-compiler, parity twice-measured |
 
 ## Reporting loop
 
