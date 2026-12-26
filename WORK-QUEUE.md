@@ -90,15 +90,16 @@ receipt path is not done.
   0.32×. The cluster's real class is the audits' "generic
   loop/codegen overhead + @rem" — compiler-side, spawned as B7.
   Worker reaped by seat.
-- [ ] **[K] B6 — string_build bytes port — FEASIBILITY CONFIRMED
-  2026-12-26 (driver).** `std/grid` element types are width-typed:
-  `{ b: 0[u8] }` u8-grids already ship in md5_chain/aes*/strings_io
-  ports — a u8 grid IS the byte buffer (1M cells = 1MB, matching C's
-  char buffer). `std/bits` is the bit-packed alternative (1/8 traffic)
-  but unnecessary here. Remaining work is a straight re-port: u8 grid +
-  counted-for fill (`s[i]='0'+i%10`) and byte-sum, oracle-exact, fresh
-  `bench_xu.sh string_build` receipt. Same shape class as B5 — can share
-  a worker wave.
+- [x] **[K] B6 — string_build bytes port — DONE 2026-12-26 (worker
+  t1jc, commit 0e4713e, seat-audited).** u8-grid port landed
+  oracle-byte-exact; memory protocol fixed 8×→1× as designed. Honest
+  bench: koru 6.4→5.6 ms (~12% real, small) — still ~3× behind clang.
+  Worker residual endorsed by seat: at 8 MB the grid fits cache, so
+  width was never the bottleneck; the trailing gap is emitted-code
+  loop overhead = exactly B7's target. Feasibility note retained:
+  `std/grid` element types are width-typed — `{ b: 0[u8] }` u8-grids
+  already ship in md5_chain/aes*/strings_io ports; `std/bits` is the
+  bit-packed alternative, unnecessary here.
 - [ ] **[K] B7 — Emitted-Zig attribution: name the generic overhead.**
   B5's cancellation leaves huffman 0.32× / scimark 0.39× /
   levenshtein 0.44× unexplained at the mechanism level. Take

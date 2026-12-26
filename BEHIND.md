@@ -113,7 +113,7 @@ LOSS rows (koru ms vs best peer ms):
 | levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | 0.44 — real; same tor-chain class (B5) |
 | scimark_montecarlo | 32.5 | 12.2 | 48.9 | 0.38 | 0.39 — real; same class (B5). rust 46.7 also loses to koru 29.4 — gap is clang-specific |
 | avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | not re-measured |
-| string_build | 6.8 | 2.1 | 2.5 | 0.31 | 0.27 — real; **port-fidelity gap** (i64 grid vs char buffer), needs bytes port (B6) |
+| string_build | 6.8 | 2.1 | 2.5 | 0.31 | 0.27→B6 port landed (0e4713e): 5.6ms, ~12% gain, still ~3× — residual is emitted-code overhead (B7) |
 | image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | not re-measured |
 | hex_codec | 18.3 | 11.9 | 12.6 | 0.65 | not re-measured |
 | csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | not re-measured |
