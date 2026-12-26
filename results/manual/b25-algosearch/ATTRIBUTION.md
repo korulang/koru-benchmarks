@@ -39,3 +39,11 @@ Range-analysis extension candidate (frame-field dataflow) OR accept
 as dispatch-class residue. Cheapest test: hand-prove by rewriting
 lb iteratively (port-side) — if port collapses to C shape and hits
 parity, confirms compiler-side; if still 0.8, deeper mechanism.
+
+## scimark_sor 0.82 — same family, quick read
+
+Port uses size-1 grids as mutable cells (J0/J1/JS/KD/II/JJ) — every
+PRNG step and stencil op pays cell RMW. SOR kernel = 5-point stencil
+over grid + boundary clamps. Cell-state traffic per element =
+dispatch/cell class; range-through-state arc helps index proofs
+(J0/JJ-derived M[] indices) but not the RMW itself.
