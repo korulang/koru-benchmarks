@@ -36,7 +36,7 @@ below. Rivals shown = fastest measured column per kernel.
 | coins | 162.18 | 74.51 | bend-idiomatic | 0.46 | |
 | wordfreq | 7.99 | 4.77 | c | 0.60 | **RESOLVED 2026-12-26 (exploratory recheck, `results/manual/b1-wordfreq-20261226T031102Z`)**: fresh filtered run on idle-ish M2 Pro — koru 1.8, koru-fold 1.6, c 1.9, **cmap 3.0**. Like-for-like cmap ratio = 3.0/1.8 = **1.67× koru WIN**; koru-fold beats all columns. The 0.60× was artifact-label + stale toolchain + load-133 noise. Row closed; watch on next quiet-rig board |
 | textstats | 12.40 | 7.52 | blood | 0.61 | |
-| collatz | 21.42 | 18.66 | cexpert | 0.87 | **fresh vs `c`: 15.5 vs 12.7 = 0.81 real** |
+| collatz | 21.42 | 18.66 | cexpert | 0.87 | **B19 ATTRIBUTED** (`results/manual/b19-collatz/`): 0.81 = branchy 3n+1 select (tbnz ~25% mispredict) vs clang branchless csinc — arithmetic-select if-conversion gap, 4th ABI-family mechanism |
 | gcdsum | 126.70 | 108.24 | blood | 0.85 | |
 | ~~listops~~ | 2.12 | 1.89 | cclang | 0.89 | **CLOSED — fresh parity 1.6 vs 1.6** (stale 0.83 was load) |
 | mutual | 24.32 | 22.95 | c | 0.94 | near-parity |
