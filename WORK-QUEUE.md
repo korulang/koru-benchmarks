@@ -79,7 +79,26 @@ seal a receipt, report the row back here or in `BEHIND.md`.
   don't cover — memory-bound, image-shaped, and it already has four
   reference implementations incl. Blood. Porting it means: Koru radix.kujo
   + rust/c/blood reference columns + oracle (restored pixels). Scope it
-  before commissioning; it is a suite, not a nudge.
+  before commissioning; it is a suite, not a nudge. Full intake:
+  `EXTERNAL.md`.
+
+## E · External raises — reproduce claims at their own terms
+
+From `EXTERNAL.md`. These enter the queue *behind* the measured behinds —
+they spread the board outward, they don't outrank closing known losses.
+
+- [ ] **E1 · kjq-38 with our bjq.** kovalang-org/kjq benchmarks jq
+  implementations on 38 public cases (jaq/zq/blood harness,
+  `bench/build_vs_run` in kovalang-org/kova); bjq is already a contestant
+  at 32/38 correct, ≥3.51× behind kjq. Bounded worker item: fetch the
+  harness, build our bjq, run all 38, seal per-test CPU times + conformance
+  count. Receipt answers both "is their 7× real" and "where does Blood's
+  jq actually stand" — a public claim our ecosystem is already inside.
+- [ ] **E2 · slopbench koru column.** knopp/dl_region_slopbench: 2D integer
+  region algebra, Rust/Dart/TS, same seeded inputs + shared correctness
+  suite. Add a `koru/` implementation at their terms (their harness, their
+  inputs, their checker). Allocation/integer-heavy — a workload class our
+  boards lack. Queue behind D1.
 
 ## Reporting loop
 
