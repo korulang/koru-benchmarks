@@ -118,7 +118,7 @@ LOSS rows (koru ms vs best peer ms):
 | ~~hex_codec~~ | 18.3 | 11.9 | 12.6 | 0.65 | **CLOSED — u8-grid port fix: 9.4 vs clang 10.7/rust 10.5 = 1.12× WIN** (i64 cells forced 2-lane NEON vs clang's 16-lane; attribution `results/manual/b10-hex-codec/`) |
 | csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | 0.69 post-u8-port (26.5/18.3/23.3) — strict improvement kept; residual = recursive-scan ABI tax (B11 sweep, `results/manual/b11-u8-sweep/`) |
 | toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | 0.72 fixed-compiler (22.9/16.5/18.2) — unchanged |
-| array_ops | 14.4 | 8.7 | 10.5 | 0.60 | 0.54 fixed-compiler (11.1/6.0/7.9) — real loss, worse |
+| ~~array_ops~~ | 14.4 | 8.7 | 10.5 | 0.60 | **CLOSED — port fix: tor-recursion→counted-for + dead `@rem(…,1e9+7)` removal + `&7`: 3.7 vs clang 4.1/rust 6.3 = 1.11× WIN** (was 0.54; attribution `results/manual/b10-array-ops/`) |
 | digitsum | 11.6 | 8.5 | 9.4 | 0.73 | 0.79 fixed-compiler (13.7/10.8/11.0) — at parity boundary |
 | ~~heap_priority~~ | 28.9 | 23.0 | 24.4 | 0.80 | **CLOSED — 0.94 fixed-compiler (21.8/20.5/25.2), parity band twice-measured** |
 | nested_loop | 23.1 | 22.6 | 16.4 | 0.71 | 0.75 fixed-compiler (24.8/25.5/18.6, best=rust) — borderline loss |

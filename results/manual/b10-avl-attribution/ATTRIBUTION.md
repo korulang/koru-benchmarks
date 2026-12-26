@@ -81,6 +81,18 @@ bounds proofs alone.
 - **Do NOT chase**: bounds-check removal on data-dependent indices —
   correctly refused, would need relational proofs at checker tier.
 
+## ⚠️ CORRECTION 2026-12-26 (t1jj portquant receipt, commit bc7d0db)
+
+This attribution overstated the compiler share. The port-quant
+experiment rewrote the descent iteratively and recovered **85% of
+the gap port-side** (63.8→39.0ms, 0.54→0.89). The tor-recursion was
+a port-shape CHOICE, not compiler-mandatory — counted-for/iteration
+was expressible all along. True ABI residue ≈ 4.3ms + insert-side
+recursion (which cannot be iterativized without an explicit stack).
+Mechanisms 1–3 above are real but mostly *avoidable*; the
+compiler-mandatory remainder is the global-store return protocol +
+scalar-cell trapping on genuinely recursive shapes.
+
 ## Artifacts
 
 `a.out` (koru binary), `koru.asm` (974 lines — 5 handler impls +
