@@ -145,8 +145,10 @@ mkdir -p bench/out
 # Their documented run, jq suite only — untimed gates then 3 timed repeats.
 # kova_at.py builds the pinned kova toolchain inside this same container
 # (/var/tmp/kova-base), exactly like their README's podman invocation.
+# v0.2.0 is kjq's kova-version pin — HEAD's `c fn` C-ABI rejects the
+# pinned kjq's `export fn` (error[export-place], measured 2026-12-26).
 docker run --rm -v /root/kova:/kova -w /kova kova-bvr-lld \
-  sh -c 'python3 bench/build_vs_run/run.py bench/out/kjq-claim --kova "$(tools/kova_at.py --release-exact HEAD)/bin/kova" --only jq'
+  sh -c 'python3 bench/build_vs_run/run.py bench/out/kjq-claim --kova "$(tools/kova_at.py --release-exact v0.2.0)/bin/kova" --only jq'
 EOF
 
 STAMP="$(date +%Y-%m-%d)_hetzner_${LOCATION}_${SIZE}_kjq-claim"
