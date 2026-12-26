@@ -100,16 +100,20 @@ receipt path is not done.
   `std/grid` element types are width-typed — `{ b: 0[u8] }` u8-grids
   already ship in md5_chain/aes*/strings_io ports; `std/bits` is the
   bit-packed alternative, unnecessary here.
-- [ ] **[K] B7 — Emitted-Zig attribution: name the generic overhead.**
-  B5's cancellation leaves huffman 0.32× / scimark 0.39× /
-  levenshtein 0.44× unexplained at the mechanism level. Take
-  scimark_montecarlo (cleanest RNG+math inner loop): compile the .k,
-  read the emitted Zig inner loop, diff against what clang -O3 produces
-  for reference/scimark_montecarlo.c. NAME the overhead — bounds
-  checks, @rem lowering, event-handler residue, spills, missed
-  vectorization — with file:line evidence on both sides. Investigation
-  only: no fix commissioned until the mechanism has a name; a real
-  koru compiler defect routes to ~/src/koru per standing law.
+- [x] **[K] B7 — Emitted-Zig attribution → COMPILER FIX LANDED
+  2026-12-26.** Attribution named the mechanism (conditional grid store
+  through address-taken global → per-iteration branch, ~21% mispredict =
+  94% of the 2.6× gap; branchless parity 11.6 vs 11.4 ms proved it).
+  Evidence packet: `results/manual/b7-scimark-attribution/`. Seat-minted
+  worker shipped the emitter fix — **koru commit `a89cdd3f8`**,
+  audit-verified: scimark 32.5→12.8 ms vs clang 11.5 (branch gone —
+  csel+unconditional str), oracle-exact, 20 filtered regressions + new
+  pin 697_027 green. HONEST PARTIAL: huffman 47.3→41.9, levenshtein
+  40.9→37.7 — modest because their hot writes use computed indices the
+  bounds proof correctly refuses. **Next arc (named by seat): multi-entry
+  stored blocks + computed-index bounds proofs** — where the remaining
+  cluster gap lives. Re-bench all four cluster benches on the fixed
+  compiler before writing new ratios into BEHIND.md.
 - [ ] **[K] B3 — binarytrees 0.08× vs cexpert — flagship gap (attribution
   only).** 2572 ms vs 205 ms. Bounded first step: where does the time go
   (per-node malloc/free vs cexpert layout? arena? codegen?). Record
@@ -161,15 +165,16 @@ receipt path is not done.
 From `EXTERNAL.md`. These enter the queue *behind* the measured behinds —
 they spread the board outward, they don't outrank closing known losses.
 
-- [ ] **[B] E1 — kjq-38 claim check (matched runs required).**
-  kovalang-org/kjq claims 7× vs jq on 38 benchmarks
-  (`bench/build_vs_run` in kovalang-org/kova). To test *the claim*, bjq
-  alone is not enough — need **matched kjq AND jq runs** under their
-  harness with the same failure scoring (wrong answer = slowest) and
-  aggregation. Keep the 38-case performance table separate from the
-  879-case conformance suite (kjq 879 vs bjq 831 is a second, distinct
-  receipt). Receipt: per-test CPU times for all three + conformance
-  counts, harness revision pinned.
+- [x] **[B] E1 — kjq-38 claim check — DONE 2026-12-26, CLAIM CONFIRMED.**
+  Full pipeline on ccx23 (their Containerfile + lld layer, kova@v0.2.0
+  release, kjq@78e87e7 after the published pin `1987b0ec` proved gc'd
+  upstream — disclosed deviation). Receipt:
+  `results/external/kjq-38-2026-12-26_hetzner_fsn1_ccx23_kjq-claim/`
+  (CLAIM-CHECK.md + raw kjq.json/release.json/machine.json). kjq **6.96×**
+  vs jq geomean (claim ~7×); correctness column exact 38/32/37/37/38;
+  bjq 32/38 and ~2.4×+ behind kjq — Blood wins the zq/blood file-query
+  rows, loses jaq-suite compute. Reproducibility note filed for kjq
+  authors (pin gc'd + HEAD c-fn ABI drift).
 - [ ] **[K] E2 — slopbench koru column.** knopp/dl_region_slopbench:
   seeded integer rectangle-set union/intersection/hit-testing (the
   uncovered slice — `physics_collision`/`raytrace_sphere` already cover

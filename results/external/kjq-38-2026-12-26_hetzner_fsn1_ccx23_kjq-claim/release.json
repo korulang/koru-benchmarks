@@ -1,0 +1,59 @@
+{
+  "_": "2026-12-26, median of three repeats. Blood 0.0.19, cc (GCC) 15.3.1 20260722 (Red Hat 15.3.1-1), Go 1.27.5, kova 0.2.0 (commit e68bff360cee), Rust 1.100.1. Cold release build and release runs. x = C CPU time / program CPU time. run_limited marks a 120 s cap.",
+  "kjq": {
+    "title": "JSON filtering",
+    "baseline": "jq",
+    "rows": [
+      {
+        "language": "C",
+        "program": "jq",
+        "build_s": 17.47,
+        "build_x": 1.0,
+        "run_s": 0.4569,
+        "run_x": 1.0,
+        "run_limited": false,
+        "build_memory_mb": 96.3
+      },
+      {
+        "language": "Rust",
+        "program": "jaq",
+        "build_s": 94.23,
+        "build_x": 0.1854,
+        "run_s": 0.2217,
+        "run_x": 2.061,
+        "run_limited": false,
+        "build_memory_mb": 426.9
+      },
+      {
+        "language": "Go",
+        "program": "gojq",
+        "build_s": 5.93,
+        "build_x": 2.947,
+        "run_s": 0.4789,
+        "run_x": 0.9539,
+        "run_limited": true,
+        "build_memory_mb": 197.1
+      },
+      {
+        "language": "Blood",
+        "program": "bjq",
+        "build_s": 70.34,
+        "build_x": 0.2484,
+        "run_s": 0.2268,
+        "run_x": 2.014,
+        "run_limited": true,
+        "build_memory_mb": 665.3
+      },
+      {
+        "language": "Kova",
+        "program": "kjq",
+        "build_s": 0.4484,
+        "build_x": 38.96,
+        "run_s": 0.0656,
+        "run_x": 6.964,
+        "run_limited": false,
+        "build_memory_mb": 109.7
+      }
+    ]
+  }
+}
