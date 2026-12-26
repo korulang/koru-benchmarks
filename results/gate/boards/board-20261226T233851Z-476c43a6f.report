@@ -1,0 +1,2 @@
+verdict=BLOCK benches=1 benchable=1 blocks=1 reviews=0 audits=0
+BLOCK	toml_config_parse	BLOCK:missing-or-build-failed

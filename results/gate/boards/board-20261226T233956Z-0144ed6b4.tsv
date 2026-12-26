@@ -1,0 +1,2 @@
+bench	koru	clang	rust	ratio	benchable	marked	flags
+levenshtein_dp	38.5	16.8	38.9	2.292	1	1	REVIEW:delta-+96%

@@ -1,0 +1,9 @@
+aes128_decrypt	1200
+aes128_encrypt	1200
+aes128_key_setup	900
+aes192_encrypt	1200
+aes192_key_setup	900
+aes256_decrypt	1200
+aes256_encrypt	1200
+aes256_key_setup	900
+x25519_dh	900

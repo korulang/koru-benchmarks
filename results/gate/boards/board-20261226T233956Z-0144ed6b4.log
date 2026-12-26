@@ -1,0 +1,10 @@
+Machine: Darwin arm64 · koruc: /var/folders/9k/sprb5df11_79lbnlyttj6sfm0000gn/T//koru-gate-20261226T233956Z-0144ed6b4/zig-out/bin/koruc
+Toolchains: koru=present  clang=present  rust=present
+
+bench                        koru      clang       rust
+---------------------- ---------- ---------- ----------
+levenshtein_dp               38.5       16.8       38.9
+
+ms = mean wall-clock ms (hyperfine -N, warmup 3, min-runs 10).
+WRONG = built but failed oracle (excluded) · UNVER = ReleaseFast not proven · TIMEOUT = killed by cap · — = absent/build-failed.
+Rows: /var/folders/9k/sprb5df11_79lbnlyttj6sfm0000gn/T/tmp.rxneCdapuK/rows.tsv
