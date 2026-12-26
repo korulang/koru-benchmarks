@@ -82,13 +82,14 @@ receipt path is not done.
   share the tor-chain inner-loop class with a proven fix shape —
   counted `for(0..N) ! each` (spawned B5). Deliverable allowed
   "inconclusive" per spec; it landed "decomposed."
-- [ ] **[K] B5 — Re-port tor-chain inner loops to counted-for (3 benches).**
-  huffman_coding, scimark_montecarlo, levenshtein_dp: move hot inner
-  loops from self-recursive tor chains to the `for(0..N) ! each` shape
-  huffman already proves (huffman_coding.k:152,232,244,251). One bench
-  at a time, oracle-exact required, fresh `bench_xu.sh <name>` receipt
-  per port. Order: levenshtein_dp (simplest DP) → scimark_montecarlo →
-  huffman_coding (most complex). Lane K.
+- [x] **[K] B5 — Re-port tor-chain inner loops — CANCELLED 2026-12-26
+  (driver call on seat receipt).** Leg 1 (levenshtein_dp → counted-for)
+  came back oracle-exact but perf-neutral: 38.2→37.5 ms = noise at
+  loadavg ~4–5, clang control flat. Hypothesis dead on two independent
+  nulls — huffman already runs counted-for hot loops and still loses
+  0.32×. The cluster's real class is the audits' "generic
+  loop/codegen overhead + @rem" — compiler-side, spawned as B7.
+  Worker reaped by seat.
 - [ ] **[K] B6 — string_build bytes port — FEASIBILITY CONFIRMED
   2026-12-26 (driver).** `std/grid` element types are width-typed:
   `{ b: 0[u8] }` u8-grids already ship in md5_chain/aes*/strings_io
@@ -98,6 +99,16 @@ receipt path is not done.
   counted-for fill (`s[i]='0'+i%10`) and byte-sum, oracle-exact, fresh
   `bench_xu.sh string_build` receipt. Same shape class as B5 — can share
   a worker wave.
+- [ ] **[K] B7 — Emitted-Zig attribution: name the generic overhead.**
+  B5's cancellation leaves huffman 0.32× / scimark 0.39× /
+  levenshtein 0.44× unexplained at the mechanism level. Take
+  scimark_montecarlo (cleanest RNG+math inner loop): compile the .k,
+  read the emitted Zig inner loop, diff against what clang -O3 produces
+  for reference/scimark_montecarlo.c. NAME the overhead — bounds
+  checks, @rem lowering, event-handler residue, spills, missed
+  vectorization — with file:line evidence on both sides. Investigation
+  only: no fix commissioned until the mechanism has a name; a real
+  koru compiler defect routes to ~/src/koru per standing law.
 - [ ] **[K] B3 — binarytrees 0.08× vs cexpert — flagship gap (attribution
   only).** 2572 ms vs 205 ms. Bounded first step: where does the time go
   (per-node malloc/free vs cexpert layout? arena? codegen?). Record
