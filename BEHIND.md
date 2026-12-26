@@ -108,12 +108,12 @@ LOSS rows (koru ms vs best peer ms):
 
 | bench | koru | clang | rust | worst ratio | 2026-12-26 recheck |
 |---|---:|---:|---:|---:|---|
-| huffman_coding | 47.3 | 16.5 | 20.3 | 0.35 | 0.32 — real; tor-chain inner loop, re-port candidate (B5) |
+| huffman_coding | 47.3 | 16.5 | 20.3 | 0.35 | 0.33 on fixed compiler (koru@a89cdd3f8, 2026-12-26): 41.9 vs clang 13.8 — if-conversion neutral; hot writes use computed indices → t1jg arc |
 | ~~md5_chain~~ | 51.0 | 19.3 | 19.7 | 0.38 | **CLOSED — fresh 0.89 parity; board was stale** |
-| levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | 0.44 — real; same tor-chain class (B5) |
-| scimark_montecarlo | 32.5 | 12.2 | 48.9 | 0.38 | 0.39 — real; same class (B5). rust 46.7 also loses to koru 29.4 — gap is clang-specific |
+| levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | 0.44 on fixed compiler: 37.8 vs clang 16.6, beats rust 38.9 — same computed-index residual (t1jg) |
+| ~~scimark_montecarlo~~ | 32.5 | 12.2 | 48.9 | 0.38 | **CLOSED — 12.8 vs clang 11.5 = 0.90 parity on a89cdd3f8** (was 0.39; if-conversion removed the branch) |
 | avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | not re-measured |
-| string_build | 6.8 | 2.1 | 2.5 | 0.31 | 0.27→B6 port landed (0e4713e): 5.6ms, ~12% gain, still ~3× — residual is emitted-code overhead (B7) |
+| string_build | 6.8 | 2.1 | 2.5 | 0.31 | 0.33 on fixed compiler: 5.5 vs clang 1.8 — B6 port + if-conversion both neutral; residual is NOT conditional stores, needs own attribution |
 | image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | not re-measured |
 | hex_codec | 18.3 | 11.9 | 12.6 | 0.65 | not re-measured |
 | csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | not re-measured |
@@ -127,6 +127,12 @@ Recheck receipt: `results/manual/b2-xu-recheck-20261226T031804Z.log` +
 attribution `results/manual/b2-xu-attribution-20261226.md` — cluster
 splits into one closed-as-stale, three counted-for re-port candidates
 (B5), one bytes-port job (B6).
+
+Post-fix recheck 2026-12-26 (bench_xu.sh filtered runs, clean-worktree
+koruc @ `a89cdd3f8` — if-conversion landed): scimark 12.8/cl 11.5,
+huffman 41.9/cl 13.8, levenshtein 37.8/cl 16.6, string_build 5.5/cl 1.8.
+One cluster row closed outright; the other three residuals are the
+computed-index bounds-proof arc (fleet worker t1jg in flight).
 
 The 15 excluded rows are shortcut-audit exclusions (serial sims of
 concurrency workloads, port-time shortcuts) — they are not losses, they
@@ -142,6 +148,10 @@ cap).
 - **md5_chain (xu) 2026-12-26** — fresh measure 13.7 vs clang 12.2 =
   0.89× parity; Dec-6 board row was stale-toolchain noise. Receipt
   `results/manual/b2-xu-recheck-20261226T031804Z.log`.
+- **scimark_montecarlo (xu) 2026-12-26** — 32.5→12.8 ms after koru
+  `a89cdd3f8` (emitter if-conversion for conditional grid stores;
+  attribution `results/manual/b7-scimark-attribution/`). Now 0.90× vs
+  clang — parity band. bench_xu.sh filtered run, worktree koruc.
 
 *(first closable targets remaining: binarytrees vs `carena`, then the
 cexpert-tier rows factorial/primes/binarytrees which are

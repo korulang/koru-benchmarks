@@ -113,7 +113,17 @@ receipt path is not done.
   bounds proof correctly refuses. **Next arc (named by seat): multi-entry
   stored blocks + computed-index bounds proofs** — where the remaining
   cluster gap lives. Re-bench all four cluster benches on the fixed
-  compiler before writing new ratios into BEHIND.md.
+  compiler before writing new ratios into BEHIND.md. **Re-bench DONE
+  2026-12-26** (clean-worktree koruc @ a89cdd3f8): scimark 12.8/cl 11.5
+  = 0.90 parity → CLOSED; huffman 41.9/cl 13.8 = 0.33, levenshtein
+  37.8/cl 16.6 = 0.44, string_build 5.5/cl 1.8 = 0.33 — residuals
+  unchanged, owned by t1jg computed-index arc.
+- [ ] **[K] B8 — string_build residual attribution (round 2).** Post-B6
+  + post-if-conversion the bench sits at 0.33× (5.5 vs clang 1.8) with
+  BOTH known mechanisms cleared — memory protocol fixed, conditional
+  stores ruled out. Bounded: emitted-Zig diff of the inner loop vs
+  clang -O3, name the next mechanism (vectorization? loop overhead?
+  call residue?) before any fix. Same method as B7.
 - [ ] **[K] B3 — binarytrees 0.08× vs cexpert — flagship gap (attribution
   only).** 2572 ms vs 205 ms. Bounded first step: where does the time go
   (per-node malloc/free vs cexpert layout? arena? codegen?). Record
