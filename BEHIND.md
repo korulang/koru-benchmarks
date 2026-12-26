@@ -115,7 +115,7 @@ LOSS rows (koru ms vs best peer ms):
 | avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | 0.46 fixed-compiler (96.7/44.6/72.0) — real loss, needs own attribution |
 | ~~string_build~~ | 6.8 | 2.1 | 2.5 | 0.31 | **CLOSED — B8 attribution: gap was per-element `@rem` (port-spec asymmetry, koru≈clang at same work 5.5v5.6); B9 port aligned to reference → 2.2 vs clang 2.0 = 0.91 parity** |
 | image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | 0.76 fixed-compiler (9.2/7.0/7.8) — borderline, still sub-0.8 |
-| hex_codec | 18.3 | 11.9 | 12.6 | 0.65 | 0.58 fixed-compiler (23.8/14.6/13.9, best=rust) — real loss |
+| ~~hex_codec~~ | 18.3 | 11.9 | 12.6 | 0.65 | **CLOSED — u8-grid port fix: 9.4 vs clang 10.7/rust 10.5 = 1.12× WIN** (i64 cells forced 2-lane NEON vs clang's 16-lane; attribution `results/manual/b10-hex-codec/`) |
 | csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | 0.67 fixed-compiler (29.2/19.7/26.1) — real loss |
 | toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | 0.72 fixed-compiler (22.9/16.5/18.2) — unchanged |
 | array_ops | 14.4 | 8.7 | 10.5 | 0.60 | 0.54 fixed-compiler (11.1/6.0/7.9) — real loss, worse |
