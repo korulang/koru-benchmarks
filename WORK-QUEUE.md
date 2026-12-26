@@ -221,9 +221,13 @@ open):
 | xu huffman/md5/scimark-mc/string_build/levenshtein | B2 cluster — md5+scimark+string_build CLOSED; huffman/levenshtein → t1jg computed-index arc |
 | xu avl_tree 0.46× | **B10 round-1 DONE** — attribution `results/manual/b10-avl-attribution/`: event-ABI tax (real calls/level, no TCO via global-store returns). Feeds t1jh ABI arc |
 | xu hex_codec | **CLOSED 2026-12-26** — u8-grid port fix, 1.12× win (`results/manual/b10-hex-codec/`) |
-| xu array_ops 0.54× | B10 candidate — but `a` is 2M×i64 numeric data, i64 is CORRECT width; needs real attribution |
+| ~~xu array_ops 0.54×~~ | **CLOSED 2026-12-26** — counted-for + dead-rem + `&7` port fix: 1.11× win (`results/manual/b10-array-ops/`) |
 | ~~xu csv/sobel/toml u8 sweep~~ | **B11 DONE** — width lever exhausted: only hex_codec's ref used narrow storage; csv u8 kept as strict improvement (0.69×); sobel/toml i64 is ref-faithful. ALL remaining xu losses now point at event-ABI on non-counted-for shapes → t1jh arc |
-| xu nested_loop 0.75×, digitsum 0.79× | borderline band — attribution only if a shared mechanism emerges; digitsum at 0.79 parity edge |
+| xu digitsum 0.79× | genuine-recursion ABI residue — prices t1jh's remaining tax; small bounded attribution |
+| ~~deslop census pin refresh~~ | **DONE 2026-12-26** — koru `08b7bc6b8`: all four src//koru_std baselines re-pinned to committed measurements at a3383a683 (48-tier 992/1120, 32-tier 2311/2986, stdlib 536/517, host 1610/1475); foreign WIP excluded per convention; gate green |
+| xu huffman 0.33×, levenshtein 0.44× | **B12 port-quant-2** — apply t1jj method (iterative-rewrite experiment) before more compiler work; hot indices are data-dependent per t1jg honest zeros, but descent/scan shapes may be expressible iteratively like avl was |
+| xu csv 0.69×, toml 0.72×, sobel 0.76× | port-shape rewrite candidates (fleet-sized) — all-tor-recursion ports; sobel ~300 lines, csv parse scans, toml recursive-descent. Queue behind B12 evidence |
+| xu nested_loop | reclassified parity-vs-C (rust-relative only) — no action |
 | xu heap_priority | CLOSED 2026-12-26 — 0.94× fixed-compiler, parity twice-measured |
 
 ## Reporting loop
