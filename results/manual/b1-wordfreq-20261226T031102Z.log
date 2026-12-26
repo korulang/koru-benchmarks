@@ -1,0 +1,9 @@
+Machine: Darwin arm64 · koruc: /Users/larsde/src/koru-benchmarks/../koru/zig-out/bin/koruc
+Toolchains: koru=present  c=present  cgcc3=ABSENT  cclang=present  cmap=present  carena=present  rust=present  haskell=present  ocaml=ABSENT  osprey=present  c3=present  odin=present  blood=present  mojo=present  bend=present
+
+kernel            koru  koru-aos  koru-soa koru-fold  koru-par         c     cgcc3    cclang      cmap    carena   cexpert      rust   haskell     ocaml    osprey        c3      odin     blood      mojo      bend  bend-parbend-idiomatic
+------          ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------    ------
+wordfreq            1.8    NOT-RUN    NOT-RUN        1.6    NOT-RUN        1.9    NOT-RUN    NOT-RUN        3.0    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN    NOT-RUN
+
+Values are mean wall-clock milliseconds (hyperfine -N, warmup 3, min-runs 10) on this machine.
+'—' = toolchain/source absent or build failed · 'WRONG' = built but failed the oracle (excluded) · 'UNVER' = build mode not proven by binary inspection (excluded, never timed) · 'NOT-RUN' = outside the compiled-contender field (KORU_BENCH_FIELD).

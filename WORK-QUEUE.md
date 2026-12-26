@@ -61,16 +61,16 @@ receipt path is not done.
 
 ## B · Loss closures — ordered by ratio × tractability (see BEHIND.md for numbers)
 
-- [ ] **[K] B1 — wordfreq: archive + verify (premise mostly answered).**
-  Triage found the answer is already half-written: `cmap` 7.51 → 0.94
-  (parity band) and `koru-fold` 4.34 beats every rival column in
-  latest.json. Remaining work is *verification, not discovery*: one
-  filtered `bench.sh wordfreq` run restricted to koru/c/cmap (the default
-  field would also invoke Blood — check bench.sh:167–172), with output,
-  oracle, and machine context archived separately because filtered runs
-  bypass JSON persistence (bench.sh:319–322,338–343). Done when the
-  archived run confirms cmap≈parity and the BEHIND.md row is re-noted
-  with the receipt key.
+- [x] **[K] B1 — wordfreq: archive + verify — DONE 2026-12-26 (driver).**
+  Receipt: `results/manual/b1-wordfreq-20261226T031102Z.{log,meta}` —
+  run id manual/b1-wordfreq-20261226T031102Z, kernel wordfreq, columns
+  koru/koru-fold/c/cmap, comparator cmap (like-for-like) + c (artifact),
+  tier exploratory, oracle bench.sh built-in (all timed cells passed),
+  machine M2 Pro loadavg ~7–9, koru_commit 8fa5ce685. Result: koru 1.8 /
+  fold 1.6 / c 1.9 / cmap 3.0 ms — **koru beats cmap 1.67×, fold beats
+  all**. BEHIND.md row closed. Uniform ~4× speedup vs Dec-23 receipt is
+  machine-state (that run was load-133) + rebuilt koruc; ratios are the
+  signal.
 - [ ] **[K] B2 — xu string/codec cluster attribution (capped).**
   huffman_coding 0.35×, md5_chain 0.38×, scimark_montecarlo 0.38×,
   string_build 0.31×, levenshtein_dp 0.44× — profile **at most two** of

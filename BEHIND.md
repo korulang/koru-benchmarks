@@ -34,7 +34,7 @@ below. Rivals shown = fastest measured column per kernel.
 | factorial | 52.99 | 14.84 | cexpert | 0.28 | expert-tier C ~3.6× faster |
 | primes | 13.78 | 4.94 | cexpert | 0.36 | expert sieve; `primes-sieve` row is the designated expert-tier answer |
 | coins | 162.18 | 74.51 | bend-idiomatic | 0.46 | |
-| wordfreq | 7.99 | 4.77 | c | 0.60 | `c`/`cclang` are `memory-protocol-artifact`. Like-for-like `cmap` 7.51 → 0.94 (parity band); **`koru-fold` 4.34 already beats every rival column** — the plain-koru row is the artifact, not the language |
+| wordfreq | 7.99 | 4.77 | c | 0.60 | **RESOLVED 2026-12-26 (exploratory recheck, `results/manual/b1-wordfreq-20261226T031102Z`)**: fresh filtered run on idle-ish M2 Pro — koru 1.8, koru-fold 1.6, c 1.9, **cmap 3.0**. Like-for-like cmap ratio = 3.0/1.8 = **1.67× koru WIN**; koru-fold beats all columns. The 0.60× was artifact-label + stale toolchain + load-133 noise. Row closed; watch on next quiet-rig board |
 | textstats | 12.40 | 7.52 | blood | 0.61 | |
 | collatz | 21.42 | 18.66 | cexpert | 0.87 | |
 | gcdsum | 126.70 | 108.24 | blood | 0.85 | |

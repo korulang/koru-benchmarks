@@ -1,0 +1,8 @@
+cpu: Apple M2 Pro
+loadavg: { 9.26 7.30 6.03 }
+ncpu: 12
+koru_commit: 8fa5ce685
+koru_dirty:  M .gitignore
+field: koru koru-fold c cmap
+tier: exploratory (workstation)
+item: B1 wordfreq like-for-like recheck
