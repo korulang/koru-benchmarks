@@ -47,3 +47,9 @@ PRNG step and stencil op pays cell RMW. SOR kernel = 5-point stencil
 over grid + boundary clamps. Cell-state traffic per element =
 dispatch/cell class; range-through-state arc helps index proofs
 (J0/JJ-derived M[] indices) but not the RMW itself.
+
+## http_router_parse 0.81 — dispatch class confirmed
+
+188 pub tori + router tables (neh/npar/nwild grids) + reqbuf
+400000x i64. Parser = per-token tor dispatch; cell/grid table
+lookups with computed indices. Dispatch/cell-traffic family.
