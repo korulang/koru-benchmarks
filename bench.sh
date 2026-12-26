@@ -83,6 +83,33 @@ printf 'Toolchains: koru=present  c=%s  cgcc3=%s  cclang=%s  cmap=%s  carena=%s 
   "$(command -v blood >/dev/null 2>&1 || [ -x "$HOME/.blood/bin/blood" ] && echo present || echo ABSENT)" \
   "$(mojo_ok && echo present || echo ABSENT)" "$(bend_ok && echo present || echo ABSENT)"
 
+# Machine context — captured once at run start (A1a). Printed so even
+# filtered runs, which never reach the JSON persist below, carry throttle
+# and load context in their log. Folded into latest.json for full runs.
+machine_context() {
+  case "$(uname -s)" in
+    Darwin)
+      MC_CPU="$(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo unknown)"
+      MC_LOAD="$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | awk '{print $1, $2, $3}')"
+      MC_NCPU="$(sysctl -n hw.ncpu 2>/dev/null || echo '?')"
+      MC_FREQ="$(pmset -g therm 2>/dev/null | awk -F= '/CPU_Speed_Limit/{gsub(/[ \t]/,"",$2); print $2}')"
+      MC_FREQ="${MC_FREQ:-unavailable}" ;;
+    Linux)
+      MC_CPU="$(grep -m1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2- | sed 's/^ //')"
+      MC_LOAD="$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)"
+      MC_NCPU="$(nproc 2>/dev/null || echo '?')"
+      _cur="$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null)"
+      _max="$(cat /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq 2>/dev/null)"
+      if [ -n "$_cur" ] && [ -n "$_max" ]; then MC_FREQ="$(( _cur / 1000 ))/$(( _max / 1000 ))MHz"; else MC_FREQ="unavailable"; fi ;;
+    *)
+      MC_CPU="$(uname -s)"; MC_LOAD="unavailable"; MC_NCPU="?"; MC_FREQ="unavailable" ;;
+  esac
+}
+machine_context
+echo "Context: cpu=\"$MC_CPU\" loadavg=[$MC_LOAD] ncpu=$MC_NCPU cpu_freq_limit=${MC_FREQ}"
+
+mono_now() { python3 -c 'import time; print(time.monotonic())'; }
+
 # build_lang <lang> <name> <out>  -> 0 on success (binary at <out>), 1 otherwise
 build_lang() {
   local lang="$1" name="$2" out="$3"
@@ -282,8 +309,23 @@ for casedir in "$SUITE"/reference/cases/*/; do
       fi
       actual="$("$bin" <"$STDIN0" 2>/dev/null | tr -d '[:space:]')"
       if [ "$actual" = "$oracle" ]; then
+        clk0="$(mono_now)"
         if hyperfine -N --input "$STDIN0" --warmup "$WARMUP" --min-runs "$MINRUNS" \
              --export-json "$TMP/hf.json" "$bin" >/dev/null 2>&1; then
+          clk1="$(mono_now)"
+          # Clock sanity (A1a): the monotonic clock must not step backward
+          # across the timed window — a stepped clock silently corrupts every
+          # sample hyperfine took. A faulted cell is flagged clock-fault and
+          # excluded from timing, never averaged. BENCH_FAKE_CLOCK_STEP=1 is
+          # the test hook that proves this reject path fires.
+          clock_fault=0
+          awk -v a="$clk0" -v b="$clk1" 'BEGIN{exit !(b>=a)}' || clock_fault=1
+          [ "${BENCH_FAKE_CLOCK_STEP:-0}" = "1" ] && clock_fault=1
+          if [ "$clock_fault" = 1 ]; then
+            ms[$lang]="CLOCK"
+            printf '%s\t%s\tclock-fault\t\t\t%s\t%s\n' "$name" "$lang" "$bm" "$bev" >> "$ROWS"
+            continue
+          fi
           mean_ms=""; std_ms=""
           # hyperfine 1.x puts mean/stddev at results[0] top level; 2.x nests
           # them under summary.time_wall_clock. Accept either schema.
@@ -343,7 +385,7 @@ if [ -z "$FILTER" ]; then
   ROWS_FILE="$ROWS" OUT_FILE="$ROOT/results/latest.json" ARCHIVE_FILE="$ARCHIVE_FILE" \
   BOARD_CLASS="${BOARD_CLASS:-local-workstation}" \
   GENERATED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" OS="$(uname -s)" ARCH="$(uname -m)" CPU="$cpu" \
-  LOADAVG="$loadavg" NCPU="$ncpu" \
+  LOADAVG="$loadavg" NCPU="$ncpu" LOADAVG_START="$MC_LOAD" CPU_FREQ_LIMIT="$MC_FREQ" \
   KORU_COMMIT="$koru_commit" KORU_DIRTY="$koru_dirty" WARMUP="$WARMUP" MINRUNS="$MINRUNS" \
   CC_VERSION="$(cc --version 2>/dev/null | head -1 || echo ABSENT)" \
   GCC_VERSION="$(gcc_ok && gcc --version 2>/dev/null | head -1 || echo ABSENT)" \
@@ -404,6 +446,9 @@ out = {
     "machine": {
         "os": os.environ["OS"], "arch": os.environ["ARCH"], "cpu": os.environ["CPU"],
         "load_avg": os.environ.get("LOADAVG", "").strip(),   # 1/5/15-min load at persist time
+        "load_avg_start": os.environ.get("LOADAVG_START", "").strip(),  # at run start (A1a)
+        "cpu_freq_limit": os.environ.get("CPU_FREQ_LIMIT", "").strip(), # throttle signal or 'unavailable'
+        "clock_check": "monotonic bracket around every hyperfine window; backward step => status=clock-fault, excluded from timing",
         "ncpu": int(os.environ["NCPU"]) if os.environ.get("NCPU", "").strip().isdigit() else None,
         # "Same machine" has to be answerable from the artifact alone: a stable
         # id over the hardware tuple, never the hostname (which rotates on the

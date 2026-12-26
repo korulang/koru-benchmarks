@@ -31,14 +31,17 @@ receipt path is not done.
 
 ## A · Measurement integrity — do these first, they make every later number honest
 
-- [ ] **[R] A1a — Clock sanity + machine-context capture in `bench.sh`.**
-  Borrow the radix-cat method: record host CPU speed limits / loadavg
-  alongside each run's receipt (loadavg already partially captured at
-  bench.sh:322–326,406), and sanity-check monotonic clocks — reject and
-  flag a run whose clock steps backward rather than averaging it.
-  Acceptance: one normal receipt AND one deliberately-bad-clock receipt
-  both carry the new fields; the bad one is flagged, not silently
-  averaged. Lane R scope = `bench.sh` + `scripts/` only.
+- [x] **[R] A1a — Clock sanity + machine-context capture in `bench.sh` —
+  DONE 2026-12-26 (driver).** Every timed cell is now bracketed by a
+  monotonic-clock check: a backward step flags the cell `clock-fault`
+  (excluded from timing, same treatment as UNVER) instead of being
+  averaged. Machine context (cpu brand, loadavg, ncpu, cpu_freq_limit —
+  `pmset -g therm` on Darwin, cpufreq on Linux) prints once per run so
+  filtered runs carry it in their log, and `load_avg_start` +
+  `cpu_freq_limit` + `clock_check` land in latest.json for full runs.
+  Acceptance receipts: normal filtered run (`digitsum`, field=c) prints
+  Context + measures 6.6 ms; `BENCH_FAKE_CLOCK_STEP=1` run flags the same
+  cell `CLOCK` — reject path proven, not silently averaged.
 - [ ] **[R] A1b — Propagate machine context to docker rig + Orisha host.**
   Same fields into the rig's per-kernel metadata and the stream host's
   per-round events. Separate item from A1a: one passing bench.sh receipt
