@@ -58,17 +58,17 @@ fillB = for(0..lb)
 
 pub tor ifb { i: i64, la: i64, lb: i64, m: i64 } -> i64
 ifb = if(i < la)
-|| then
+| then
     |> ifb2(i, la, lb, m): r -> r
-|| else
+| else
     |> ifb3(i, la, lb): r -> r
 
 pub tor ifb2 { i: i64, la: i64, lb: i64, m: i64 } -> i64
 ifb2 = if(m == 0)
-|| then
+| then
     |> std/grid:stored { BB[@as(usize, @intCast(i))].v: A[@as(usize, @intCast(i))].v }
     |> ret0(): _ -> 0
-|| else
+| else
     |> ifb4(i, la, lb): r -> r
 
 pub tor ifb3 { i: i64, la: i64, lb: i64 } -> i64
@@ -82,18 +82,18 @@ ifb4 = idvi(v: 97 + ((ST[0].v >> 16) & 7)): bv
     |> ret0(): _ -> 0
 
 pub tor dpinit { lb: i64 } -> i64
-dpinit = idvi(v: lb + 1): n
-    |> for(0..n)
-        ! each t
-            |> idvi(v: @as(i64, @intCast(t))): j
-            |> std/grid:stored { DP[@as(usize, @intCast(j))].v: j }
-        | done
+dpinit = for(0..lb)
+    ! each t
+        |> idvi(v: @as(i64, @intCast(t))): j
+        |> std/grid:stored { DP[@as(usize, @intCast(j))].v: j }
+    | done
+    |> std/grid:stored { DP[@as(usize, @intCast(lb))].v: lb }
     |> ret0(): _ -> 0
 
 pub tor min2 { x: i64, y: i64 } -> i64
 min2 = if(x < y)
-|| then -> x
-|| else -> y
+| then -> x
+| else -> y
 
 pub tor jcell { i: i64, j: i64 } -> i64
 jcell = idvi(v: @rem(i, 2)): par

@@ -45,7 +45,11 @@ esac
 
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/koru_bench}"
 [ -f "$SSH_KEY" ] || { echo "Local private key not found at $SSH_KEY." >&2; exit 2; }
-SSH="ssh -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+# Per-run known_hosts: Hetzner recycles IPs across destroyed servers, and a
+# stale host key fails StrictHostKeyChecking even with accept-new.
+KNOWN_HOSTS="$(mktemp "${TMPDIR:-/tmp}/bench-known-hosts.XXXXXX")"
+SSH="ssh -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$KNOWN_HOSTS"
+SCP="scp -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$KNOWN_HOSTS"
 
 # The registered pubkey name on the account. Resolved to its numeric ID
 # below — a name lookup once returned ssh_keys:[] and left an unreachable
@@ -152,9 +156,9 @@ EOF
 
 STAMP="$(date +%Y-%m-%d)_hetzner_${LOCATION}_${SIZE}_koru-${KORU_REF}"
 mkdir -p "$ROOT/results/droplet"
-scp -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "root@$IP:/root/kb/results/latest.json" "$ROOT/results/droplet/${STAMP}.json"
+$SCP "root@$IP:/root/kb/results/latest.json" "$ROOT/results/droplet/${STAMP}.json"
 mkdir -p "$ROOT/results/runs"
-if ! scp -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "root@$IP:/root/kb/results/runs/*.json" "$ROOT/results/runs/"; then
+if ! $SCP "root@$IP:/root/kb/results/runs/*.json" "$ROOT/results/runs/"; then
   echo "!! per-run archive NOT pulled — only the droplet snapshot was copied." >&2
   echo "!! the board is still publishable, but its provenance chain is shorter." >&2
 fi

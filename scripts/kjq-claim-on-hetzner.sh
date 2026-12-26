@@ -43,7 +43,12 @@ esac
 
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/koru_bench}"
 [ -f "$SSH_KEY" ] || { echo "Local private key not found at $SSH_KEY." >&2; exit 2; }
-SSH="ssh -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+# Per-run known_hosts: Hetzner recycles IPs across destroyed servers, and a
+# stale host key fails StrictHostKeyChecking even with accept-new (burned
+# 2026-12-26 — three "SSH never came up" aborts on a healthy box).
+KNOWN_HOSTS="$(mktemp "${TMPDIR:-/tmp}/kjq-known-hosts.XXXXXX")"
+SSH="ssh -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$KNOWN_HOSTS"
+SCP="scp -i $SSH_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$KNOWN_HOSTS"
 SSH_KEY_NAME="${HETZNER_SSH_KEY_NAME:-koru-bench}"
 # Resolve the key NAME to its numeric ID — the create call once returned
 # ssh_keys:[] for a name lookup (server 182972662, 2026-12-26), leaving a
@@ -146,8 +151,8 @@ EOF
 
 STAMP="$(date +%Y-%m-%d)_hetzner_${LOCATION}_${SIZE}_kjq-claim"
 mkdir -p "$ROOT/results/external"
-$SSH -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new "root@$IP" \
+$SSH -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$KNOWN_HOSTS" "root@$IP" \
   'cd /root/kova/bench/out/kjq-claim && tar czf - .' | tar xzf - -C "$ROOT/results/external" --one-top-level="kjq-38-$STAMP" \
   || { mkdir -p "$ROOT/results/external/kjq-38-$STAMP"; \
-       scp -i "$SSH_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -r "root@$IP:/root/kova/bench/out/kjq-claim/." "$ROOT/results/external/kjq-38-$STAMP/"; }
+       $SCP -r "root@$IP:/root/kova/bench/out/kjq-claim/." "$ROOT/results/external/kjq-38-$STAMP/"; }
 echo "✓ results → results/external/kjq-38-$STAMP/  (x86_64 quiet-rig receipt — E1)"
