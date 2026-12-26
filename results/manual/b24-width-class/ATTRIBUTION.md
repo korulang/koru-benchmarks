@@ -25,3 +25,14 @@ SoA f64 grids already (CX..SB[16], RT[24]); inner sphere-test loop
 asm shows dense NEON f64 (fmul.2d/faddp/fsqrt/fdiv) — vectorized.
 Gap is distributed: per-pixel setup + 3-bounce structure + shadow-ray
 second pass. Needs perf-level attribution = worker item.
+
+## utf8_text_norm — width NULL confirmed at asm level (2026-12-26)
+
+Seat worker: u8 port honest null (RSS -36%, wall unmoved, byte ops
+5->29, no vectorization). My asm check on param-promo compiler
+confirms the mechanism: per-character loop does ST-grid store-cell
+RMW (`str x23,[x12,#0xca8]` every iter) + OUT grid store + SRC reads
++ `lsr/cmp/b.hs` guard — store-cell/dispatch protocol per byte, NOT
+width. Joins http_router_parse/toml residue family: the dispatch-
+bound class is now the largest unattributed mechanism group
+(utf8 0.84, http_router 0.81, algorithm_search 0.82?, csv kept-tori).
