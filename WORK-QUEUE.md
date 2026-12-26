@@ -228,7 +228,8 @@ open):
 | ~~xu huffman/levenshtein B12~~ | **DONE** — huffman 0.33→0.44× port-side (9f7d678); levenshtein honest hold = FIRST CLEAN ABI-RESIDUE PROOF: counted-for already, handlers inlined, folding +0% → residual is grid-access protocol (`__koru_at` bounds-check/read, struct-wrapped grids, i64 width) |
 | ~~grid-access ABI attribution~~ | **B13 DONE driver-side** — levenshtein inner loop 24 vs 13 instrs/cell, 3 bounds-check branches ≈25%, indices provable → spawned t1jm bounds-elision arc. `results/manual/b13-grid-access/` |
 | xu csv 0.69× | **B15 commissioned** — counted-for rewrite of genrow/gensign/genval/genfrac byte-at-a-time emission (~2 checked store-ops/byte × ~3M) + digw/revp digit tori; oracle byte-exact vs expected.txt; spec sent to seat 2026-12-26 |
-| xu toml 0.72×, sobel 0.76× | port-shape rewrite candidates (fleet-sized) — toml recursive-descent may hold like levenshtein (data-dependent); sobel ~300 lines counted-for-convertible stencil. Queue behind B15 evidence |
+| ~~xu toml 0.72×~~ | **B16 triaged — NOT a port candidate**: byte-scans already iterative in asm; residual = store-cell parser state + per-token dispatch = ABI residue (t1jm-extension territory). `results/manual/b16-toml-attribution/` |
+| xu sobel 0.76× | LAST port-rewrite candidate standing — ~300-line all-tor stencil, counted-for-convertible in principle; commission after B15-method check or driver attempt |
 | xu nested_loop | reclassified parity-vs-C (rust-relative only) — no action |
 | xu heap_priority | CLOSED 2026-12-26 — 0.94× fixed-compiler, parity twice-measured |
 

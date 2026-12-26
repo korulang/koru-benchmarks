@@ -116,7 +116,7 @@ LOSS rows (koru ms vs best peer ms):
 | ~~string_build~~ | 6.8 | 2.1 | 2.5 | 0.31 | **CLOSED — B8 attribution: gap was per-element `@rem` (port-spec asymmetry, koru≈clang at same work 5.5v5.6); B9 port aligned to reference → 2.2 vs clang 2.0 = 0.91 parity** |
 | image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | 0.76 fixed-compiler (9.2/7.0/7.8) — borderline, still sub-0.8 |
 | ~~hex_codec~~ | 18.3 | 11.9 | 12.6 | 0.65 | **CLOSED — u8-grid port fix: 9.4 vs clang 10.7/rust 10.5 = 1.12× WIN** (i64 cells forced 2-lane NEON vs clang's 16-lane; attribution `results/manual/b10-hex-codec/`) |
-| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | 0.69 post-u8-port (26.5/18.3/23.3) — strict improvement kept; residual = recursive-scan ABI tax (B11 sweep, `results/manual/b11-u8-sweep/`) |
+| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | **0.80 post-B15** (f7ed7a5, 22.9ms — counted-for gen chain, beats rust; residue = data-dependent hashn/pval/probe/keyeq correctly kept tor) |
 | toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | 0.72 fixed-compiler (22.9/16.5/18.2) — unchanged |
 | ~~array_ops~~ | 14.4 | 8.7 | 10.5 | 0.60 | **CLOSED — port fix: tor-recursion→counted-for + dead `@rem(…,1e9+7)` removal + `&7`: 3.7 vs clang 4.1/rust 6.3 = 1.11× WIN** (was 0.54; attribution `results/manual/b10-array-ops/`) |
 | digitsum | 11.6 | 8.5 | 9.4 | 0.73 | **0.84 fresh (8.1/6.8/7.0, a3383a683)** — B14: recursion fully deforestationd to iterative loop, instr-count ≈ clang; residual = multi-entry CFG shape, NOT ABI tax (`results/manual/b14-digitsum/`) |
