@@ -132,12 +132,21 @@ echo "▶ cloning kova + building their Containerfile + running the jq suite (lo
 $SSH "root@$IP" bash -s <<'EOF'
 set -euo pipefail
 cloud-init status --wait || true
-# The v0.2.0 tag IS the published configuration: harness + compiler +
-# pinned apps (kjq@1987b0ec) all from the release they measured. HEAD's
-# `c fn` ABI rejects the pinned kjq's `export fn` — version drift, not a
-# kjq defect (error[export-place], measured 2026-12-26).
+# Clone at the v0.2.0 tag — kjq's kova-version pin (its kova-version file
+# says 0.2.0). HEAD's `c fn` ABI rejects kjq's `export fn` — version
+# drift, not a kjq defect (error[export-place], measured 2026-12-26).
 git clone --depth 1 --branch v0.2.0 https://github.com/kovalang-org/kova /root/kova
 cd /root/kova
+# v0.2.0's sources.json pins kjq@1987b0ec — gc'd from upstream (history
+# rewrite; "not our ref" measured 2026-12-26). kjq@78e87e7 is its current
+# HEAD and declares kova-version 0.2.0 — the consistent surviving pair.
+python3 - <<'PY'
+import json
+p = 'bench/build_vs_run/sources.json'
+d = json.load(open(p))
+d['kjq'][1] = '78e87e75ca5d8719a857439f37249139fc09e627'
+json.dump(d, open(p, 'w'), indent=2)
+PY
 docker build -t kova-bvr -f bench/build_vs_run/Containerfile bench/build_vs_run
 # kova_at.py's release-seed gate digests /usr/bin/{clang,ar,wasm-ld}
 # (tools/gate/native_assets.py) — their Containerfile ships clang but not
