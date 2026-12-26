@@ -108,18 +108,18 @@ LOSS rows (koru ms vs best peer ms):
 
 | bench | koru | clang | rust | worst ratio | 2026-12-26 recheck |
 |---|---:|---:|---:|---:|---|
-| huffman_coding | 47.3 | 16.5 | 20.3 | 0.35 | 0.33 on fixed compiler (koru@a89cdd3f8, 2026-12-26): 41.9 vs clang 13.8 — if-conversion neutral; hot writes use computed indices → t1jg arc |
+| huffman_coding | 47.3 | 16.5 | 20.3 | 0.35 | 0.44 post-B12 portquant (commit 9f7d678, iterative rewrite) — port debt confirmed; residual likely grid-access ABI |
+| levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | **ABI-RESIDUE PROOF (B12 honest hold)**: already counted-for, handlers inlined, folding +0% — residual = `__koru_at` bounds-check per read + struct-wrapped grids vs C flat arrays + i64 width. THE compiler-debt benchmark |
 | ~~md5_chain~~ | 51.0 | 19.3 | 19.7 | 0.38 | **CLOSED — fresh 0.89 parity; board was stale** |
-| levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | 0.44 on fixed compiler: 37.8 vs clang 16.6, beats rust 38.9 — same computed-index residual (t1jg) |
 | ~~scimark_montecarlo~~ | 32.5 | 12.2 | 48.9 | 0.38 | **CLOSED — 12.8 vs clang 11.5 = 0.90 parity on a89cdd3f8** (was 0.39; if-conversion removed the branch) |
-| avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | 0.46 fixed-compiler (96.7/44.6/72.0) — real loss, needs own attribution |
+| avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | 0.89 post-portquant (t1jj, bc7d0db — iterative descent rewrite, 63.8→39.0ms); residue ~4.3ms = ABI/memory protocol + insert-side recursion |
 | ~~string_build~~ | 6.8 | 2.1 | 2.5 | 0.31 | **CLOSED — B8 attribution: gap was per-element `@rem` (port-spec asymmetry, koru≈clang at same work 5.5v5.6); B9 port aligned to reference → 2.2 vs clang 2.0 = 0.91 parity** |
 | image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | 0.76 fixed-compiler (9.2/7.0/7.8) — borderline, still sub-0.8 |
 | ~~hex_codec~~ | 18.3 | 11.9 | 12.6 | 0.65 | **CLOSED — u8-grid port fix: 9.4 vs clang 10.7/rust 10.5 = 1.12× WIN** (i64 cells forced 2-lane NEON vs clang's 16-lane; attribution `results/manual/b10-hex-codec/`) |
 | csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | 0.69 post-u8-port (26.5/18.3/23.3) — strict improvement kept; residual = recursive-scan ABI tax (B11 sweep, `results/manual/b11-u8-sweep/`) |
 | toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 | 0.72 fixed-compiler (22.9/16.5/18.2) — unchanged |
 | ~~array_ops~~ | 14.4 | 8.7 | 10.5 | 0.60 | **CLOSED — port fix: tor-recursion→counted-for + dead `@rem(…,1e9+7)` removal + `&7`: 3.7 vs clang 4.1/rust 6.3 = 1.11× WIN** (was 0.54; attribution `results/manual/b10-array-ops/`) |
-| digitsum | 11.6 | 8.5 | 9.4 | 0.73 | 0.79 fixed-compiler (13.7/10.8/11.0) — at parity boundary |
+| digitsum | 11.6 | 8.5 | 9.4 | 0.73 | **0.84 fresh (8.1/6.8/7.0, a3383a683)** — B14: recursion fully deforestationd to iterative loop, instr-count ≈ clang; residual = multi-entry CFG shape, NOT ABI tax (`results/manual/b14-digitsum/`) |
 | ~~heap_priority~~ | 28.9 | 23.0 | 24.4 | 0.80 | **CLOSED — 0.94 fixed-compiler (21.8/20.5/25.2), parity band twice-measured** |
 | nested_loop | 23.1 | 22.6 | 16.4 | 0.71 | **NOT a C-gap** — asm-identical inner loops to clang (~8 instr/2elem unrolled, @mod→`and` correct); koru≈clang parity, row is rust-relative only (rust vectorizes the reduction). Reclassify: parity-vs-C, watch rust |
 

@@ -225,8 +225,9 @@ open):
 | ~~xu csv/sobel/toml u8 sweep~~ | **B11 DONE** — width lever exhausted: only hex_codec's ref used narrow storage; csv u8 kept as strict improvement (0.69×); sobel/toml i64 is ref-faithful. ALL remaining xu losses now point at event-ABI on non-counted-for shapes → t1jh arc |
 | xu digitsum 0.79× | genuine-recursion ABI residue — prices t1jh's remaining tax; small bounded attribution |
 | ~~deslop census pin refresh~~ | **DONE 2026-12-26** — koru `08b7bc6b8`: all four src//koru_std baselines re-pinned to committed measurements at a3383a683 (48-tier 992/1120, 32-tier 2311/2986, stdlib 536/517, host 1610/1475); foreign WIP excluded per convention; gate green |
-| xu huffman 0.33×, levenshtein 0.44× | **B12 port-quant-2** — apply t1jj method (iterative-rewrite experiment) before more compiler work; hot indices are data-dependent per t1jg honest zeros, but descent/scan shapes may be expressible iteratively like avl was |
-| xu csv 0.69×, toml 0.72×, sobel 0.76× | port-shape rewrite candidates (fleet-sized) — all-tor-recursion ports; sobel ~300 lines, csv parse scans, toml recursive-descent. Queue behind B12 evidence |
+| ~~xu huffman/levenshtein B12~~ | **DONE** — huffman 0.33→0.44× port-side (9f7d678); levenshtein honest hold = FIRST CLEAN ABI-RESIDUE PROOF: counted-for already, handlers inlined, folding +0% → residual is grid-access protocol (`__koru_at` bounds-check/read, struct-wrapped grids, i64 width) |
+| **grid-access ABI attribution** | **B13** — price the levenshtein residue precisely: asm-diff inner loop vs C (count `__koru_at` calls/checks per access, struct-indirection loads), bound the prize before any compiler arc. This is now THE compiler question — broader than call shape |
+| xu csv 0.69×, toml 0.72×, sobel 0.76× | port-shape rewrite candidates (fleet-sized) — all-tor-recursion ports; sobel ~300 lines counted-for-convertible stencil, csv parse scans, toml recursive-descent (may hold like levenshtein) |
 | xu nested_loop | reclassified parity-vs-C (rust-relative only) — no action |
 | xu heap_priority | CLOSED 2026-12-26 — 0.94× fixed-compiler, parity twice-measured |
 

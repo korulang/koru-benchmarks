@@ -1,0 +1,45 @@
+dig_c:
+(__TEXT,__text) section
+_main:
+100000460:	08 00 80 d2	mov	x8, #0x0
+100000464:	29 00 80 52	mov	w9, #0x1
+100000468:	2a 90 90 52	mov	w10, #0x8481
+10000046c:	ca 03 a0 72	movk	w10, #0x1e, lsl #16
+100000470:	ab 99 99 52	mov	w11, #0xcccd
+100000474:	8b 99 b9 72	movk	w11, #0xcccc, lsl #16
+100000478:	4c 01 80 52	mov	w12, #0xa
+10000047c:	07 00 00 14	b	0x100000498
+100000480:	0d 00 80 d2	mov	x13, #0x0
+100000484:	a8 01 08 8b	add	x8, x13, x8
+100000488:	08 01 09 8b	add	x8, x8, x9
+10000048c:	29 05 00 91	add	x9, x9, #0x1
+100000490:	3f 01 0a eb	cmp	x9, x10
+100000494:	40 02 00 54	b.eq	0x1000004dc
+100000498:	3f 29 00 f1	cmp	x9, #0xa
+10000049c:	23 ff ff 54	b.lo	0x100000480
+1000004a0:	0d 00 80 d2	mov	x13, #0x0
+1000004a4:	ee 03 09 aa	mov	x14, x9
+1000004a8:	ef 03 0e aa	mov	x15, x14
+1000004ac:	ce 7d ab 9b	umull	x14, w14, w11
+1000004b0:	ce fd 63 d3	lsr	x14, x14, #35
+1000004b4:	d0 bd 0c 1b	msub	w16, w14, w12, w15
+1000004b8:	ad 01 10 8b	add	x13, x13, x16
+1000004bc:	ff 8d 01 71	cmp	w15, #0x63
+1000004c0:	48 ff ff 54	b.hi	0x1000004a8
+1000004c4:	ee 03 0e 2a	mov	w14, w14
+1000004c8:	a8 01 08 8b	add	x8, x13, x8
+1000004cc:	08 01 0e 8b	add	x8, x8, x14
+1000004d0:	29 05 00 91	add	x9, x9, #0x1
+1000004d4:	3f 01 0a eb	cmp	x9, x10
+1000004d8:	01 fe ff 54	b.ne	0x100000498
+1000004dc:	ff 83 00 d1	sub	sp, sp, #0x20
+1000004e0:	fd 7b 01 a9	stp	x29, x30, [sp, #0x10]
+1000004e4:	fd 43 00 91	add	x29, sp, #0x10
+1000004e8:	e8 03 00 f9	str	x8, [sp]
+1000004ec:	00 00 00 90	adrp	x0, 0 ; 0x100000000
+1000004f0:	00 50 14 91	add	x0, x0, #0x514 ; literal pool for: "%lld\n"
+1000004f4:	05 00 00 94	bl	0x100000508 ; symbol stub for: _printf
+1000004f8:	00 00 80 52	mov	w0, #0x0
+1000004fc:	fd 7b 41 a9	ldp	x29, x30, [sp, #0x10]
+100000500:	ff 83 00 91	add	sp, sp, #0x20
+100000504:	c0 03 5f d6	ret
