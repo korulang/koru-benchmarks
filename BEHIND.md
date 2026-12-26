@@ -79,8 +79,8 @@ Behind vs `c` (ratio = c ÷ koru, <1.00 = behind):
 **OSPREY SWEEP COMPLETE 2026-12-26** (fresh quiet-machine re-measure,
 22-variant board): listops CLOSED to parity; the four survivors all
 attributed — binarytrees 0.76 (B18: optional-ptr tag + allocator ABI),
-collatz 0.81 (B19: arithmetic if-conversion), digitsum 0.83 (B14
-cross-suite noise floor). The exploratory-table disasters
+collatz CLOSED 1.21x (B19: value-domain ifconv landed 476c43a6f),
+digitsum 0.83 (B14 cross-suite noise floor). The exploratory-table disasters
 (factorial 0.28, primes 0.36, coins 0.46, textstats 0.61) were
 load-133 + expert-tier comparator artifacts — vs `c` they are
 parity-or-ahead (factorial 1.04). **Every osprey row now has a
