@@ -1,41 +1,30 @@
-# B21 — xu dispatch-cluster attribution (2026-12-26, full-board discovery)
+# B21 — CORRECTED: "dispatch cluster" was already-audited shortcut ports
 
-Fresh full-board on `7b01eabf8` surfaced the suite's REAL worst losses —
-never in the Dec-6 behind set, invisible until the whole board re-ran:
+**Status: attribution RETRACTED 2026-12-26 (same-day self-correction).**
 
-| bench | koru | clang | rust | vsC |
-|---|---:|---:|---:|---:|
-| math_bits | 95.6 | 8.1 | 8.3 | **0.08** |
-| method_sum | 29.1 | 2.7 | 3.0 | **0.09** |
-| fn_val_sum | 32.1 | 3.0 | 3.2 | **0.09** |
-| match_sum | 83.5 | 13.5 | 6.1 | **0.16** |
-| matmul | 22.4 | 6.8 | 7.1 | 0.30 |
-| iface_sum | 31.7 | 15.4 | 15.8 | 0.49 |
+The fresh full-board surfaced math_bits 0.08 / method_sum 0.09 /
+fn_val_sum 0.09 / match_sum 0.16 / iface_sum 0.49 as the suite's worst
+ratios. Initial read: shared store-cell+dispatch skeleton = param-
+promotion acceptance suite. **cases.json audit says otherwise:**
 
-## Shared shape (the four *_sum + match_sum + iface_sum)
+- match_sum/method_sum/fn_val_sum/iface_sum: CONFIRMED port-time
+  shortcuts — Xu runs real dispatch (8-way match, indirect calls,
+  method calls, vtable dispatch); Koru ports COLLAPSED it to arithmetic
+  or a single grid read. benchable=false — the two sides measure
+  DIFFERENT work, ratios are meaningless.
+- math_bits: workload-UNDERSTATED (5M→smaller bound). benchable=false.
+- lzw_codec: timeout-slow excluded; WRONG verdict = 120s oracle cap,
+  both compilers' binaries run 7min+ (verified old koruc too).
 
-Identical skeleton: `std/store` cells `{s,i}` + 3 trivial tori
-(`ret0`, `idv`, dispatcher) + `for(0..8000000)` — **8M iterations**,
-each paying: 2 event dispatches (idv + ret0 calls) + 2 store-cell
-read-modify-write round-trips + @rem arithmetic. C does the same in
-~5 register ops.
+Residual truth in the numbers: even the COLLAPSED ports pay ~10x
+per-iter protocol overhead vs C — consistent with the ABI-residue
+family — but these rows cannot serve as arc acceptance tests.
 
-Per-iter cost model: ~40 instrs event+store protocol vs ~5 C = the
-~10x gap. **This is the param-promotion/call-boundary prize made
-visible** — the parked large-ticket item now has its proving benches.
+## What IS real from the board
 
-## math_bits (different sub-mechanism)
-
-19 tori + lookup tables (65536-entry xtab, pow2/rev8 tables):
-computed table indices → bounds checks correctly REFUSED by
-7b01eabf8 (data-dependent), plus store-cell traffic. Same family,
-different slice — likely needs the relational-proof tier or
-lookup-table specialization.
-
-## Disposition
-
-B21 = the param-promotion arc's acceptance suite. When t1jt-family
-param-promotion lands, THESE rows are the delta to watch — potential
-0.08→0.5+ movement, bigger than anything bounds-elision moved.
-matmul 0.30 and raytrace 0.71 likely grid-aliasing/vectorization
-residue — separate attribution if param-promotion doesn't move them.
+- **matmul 0.30** — benchable:true, flat i-k-j port, REAL unswept loss
+- **raytrace_sphere 0.71** — wired, f64 grid math, REAL
+- **scimark_sor 0.82, algorithm_search 0.82, sieve_primes 0.85,
+  mutual_recursion 0.85, utf8_text_norm 0.84, http_router_parse 0.81,
+  toml 0.70** — benchable losses needing attribution
+- **B20 fixpoint hangs** (regexp_search_cap, x25519_dh) — real defect
