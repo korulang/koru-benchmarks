@@ -113,7 +113,7 @@ LOSS rows (koru ms vs best peer ms):
 | levenshtein_dp | 40.9 | 17.9 | 48.0 | 0.44 | 0.44 on fixed compiler: 37.8 vs clang 16.6, beats rust 38.9 — same computed-index residual (t1jg) |
 | ~~scimark_montecarlo~~ | 32.5 | 12.2 | 48.9 | 0.38 | **CLOSED — 12.8 vs clang 11.5 = 0.90 parity on a89cdd3f8** (was 0.39; if-conversion removed the branch) |
 | avl_tree | 90.5 | 46.6 | 74.4 | 0.51 | not re-measured |
-| string_build | 6.8 | 2.1 | 2.5 | 0.31 | 0.33 on fixed compiler: 5.5 vs clang 1.8 — B6 port + if-conversion both neutral; residual is NOT conditional stores, needs own attribution |
+| ~~string_build~~ | 6.8 | 2.1 | 2.5 | 0.31 | **CLOSED — B8 attribution: gap was per-element `@rem` (port-spec asymmetry, koru≈clang at same work 5.5v5.6); B9 port aligned to reference → 2.2 vs clang 2.0 = 0.91 parity** |
 | image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 | not re-measured |
 | hex_codec | 18.3 | 11.9 | 12.6 | 0.65 | not re-measured |
 | csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 | not re-measured |
@@ -152,6 +152,13 @@ cap).
   `a89cdd3f8` (emitter if-conversion for conditional grid stores;
   attribution `results/manual/b7-scimark-attribution/`). Now 0.90× vs
   clang — parity band. bench_xu.sh filtered run, worktree koruc.
+- **string_build (xu) 2026-12-26** — B8 attribution
+  (`results/manual/b8-string-build-attribution/`): the residual was a
+  per-element `@rem(…,1e9+7)` in `csum` — ~64% of runtime, serial
+  magic-divide chain. Clang control at identical semantics: 5.6 ms ≈
+  koru's 5.5 ms — **no compiler gap**. B9 port fix (plain accumulate,
+  rem provably dead for this input space) → bench_xu 2.2 vs clang 2.0
+  = 0.91× parity; controlled same-session run 2.1 vs 2.1.
 
 *(first closable targets remaining: binarytrees vs `carena`, then the
 cexpert-tier rows factorial/primes/binarytrees which are

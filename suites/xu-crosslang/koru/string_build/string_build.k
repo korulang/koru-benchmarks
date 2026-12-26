@@ -21,7 +21,7 @@ pub tor csum { i: i64 } -> i64
 csum = if(i >= 1000000)
 | then -> 0
 | else
-    |> idv2(v: @rem(st.c + @as(i64, @intCast(s[@as(usize, @intCast(i))].b)), 1000000007)): nc
+    |> idv2(v: st.c + @as(i64, @intCast(s[@as(usize, @intCast(i))].b))): nc
     |> std/store:stored { st.c: nc }
     |> csum(i: i + 1): q -> q
 

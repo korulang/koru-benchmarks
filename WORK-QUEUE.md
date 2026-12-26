@@ -118,12 +118,16 @@ receipt path is not done.
   = 0.90 parity → CLOSED; huffman 41.9/cl 13.8 = 0.33, levenshtein
   37.8/cl 16.6 = 0.44, string_build 5.5/cl 1.8 = 0.33 — residuals
   unchanged, owned by t1jg computed-index arc.
-- [ ] **[K] B8 — string_build residual attribution (round 2).** Post-B6
-  + post-if-conversion the bench sits at 0.33× (5.5 vs clang 1.8) with
-  BOTH known mechanisms cleared — memory protocol fixed, conditional
-  stores ruled out. Bounded: emitted-Zig diff of the inner loop vs
-  clang -O3, name the next mechanism (vectorization? loop overhead?
-  call residue?) before any fix. Same method as B7.
+- [x] **[K] B8+B9 — string_build attribution + port fix — DONE
+  2026-12-26 (driver-run).** Attribution
+  `results/manual/b8-string-build-attribution/`: residual was a
+  per-element `@rem` in csum — clang control at identical semantics
+  measured 5.6 ms ≈ koru 5.5 ms, so NO compiler gap (does not feed
+  t1jg's arc). Port aligned to reference semantics (plain accumulate;
+  rem provably dead: sum ≤5.7e7 < modulus ∀ inputs) → bench_xu 2.2 vs
+  clang 2.0 = 0.91× parity, row CLOSED in BEHIND.md. Methodology note
+  in packet: phase-isolated micro-binaries can DCE the loop under
+  measurement — check disasm before trusting timers.
 - [ ] **[K] B3 — binarytrees 0.08× vs cexpert — flagship gap (attribution
   only).** 2572 ms vs 205 ms. Bounded first step: where does the time go
   (per-node malloc/free vs cexpert layout? arena? codegen?). Record
