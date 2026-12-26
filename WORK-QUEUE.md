@@ -229,7 +229,7 @@ open):
 | ~~grid-access ABI attribution~~ | **B13 DONE driver-side** — levenshtein inner loop 24 vs 13 instrs/cell, 3 bounds-check branches ≈25%, indices provable → spawned t1jm bounds-elision arc. `results/manual/b13-grid-access/` |
 | ~~xu csv 0.69×~~ | **B15 DONE — 0.80** (f7ed7a5, 22.9ms beats rust; residue = kept data-dependent hashn/pval/probe/keyeq tori) |
 | ~~xu toml 0.72×~~ | **B16 triaged — NOT a port candidate**: byte-scans already iterative in asm; residual = store-cell parser state + per-token dispatch = ABI residue (t1jm-extension territory). `results/manual/b16-toml-attribution/` |
-| xu sobel 0.76× | **B17 commissioned** — counted-for rewrite of geny/genx (262K pixel nested recursion) + stencil passes with clamp-replaced border chain; LAST standing port-rewrite row; spec sent to seat 2026-12-26 |
+| ~~xu sobel 0.76×~~ | **B17 DONE — 1.0× parity** (5d8c5d4): counted-for rewrite, oracle byte-exact, official board koru 6.5ms vs clang 6.4 / rust 6.7 (was ~9.2). Trap recorded in commit: slice-cell counter blocked vectorization, ST[].v field access fixed it. **ALL xu port rows closed** |
 | xu nested_loop | reclassified parity-vs-C (rust-relative only) — no action |
 | xu heap_priority | CLOSED 2026-12-26 — 0.94× fixed-compiler, parity twice-measured |
 
