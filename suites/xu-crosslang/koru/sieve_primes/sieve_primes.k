@@ -17,13 +17,13 @@
 import std/io
 import std/grid
 
-std/grid:new(is_prime, size: 2000001) { v: 1[i64] }
+std/grid:new(is_prime, size: 2000001) { v: 1[u8] }
 
-std/grid:stored { is_prime[0].v: 0, is_prime[1].v: 0 }: _
+std/grid:stored { is_prime[0].v: @as(u8,0), is_prime[1].v: @as(u8,0) }: _
 
 pub tor cnt-of { p: i64 } -> i64
 
-cnt-of = if(is_prime[@as(usize, @intCast(p))].v == 1)
+cnt-of = if(is_prime[@as(usize, @intCast(p))].v == @as(u8,1))
 | then -> @divTrunc(2000000 - p * p, p) + 1
 | else -> 0
 
@@ -32,13 +32,13 @@ capture { pc: 0[i64] }
     ! each p |> captured { pc: @as(i64, @intCast(p)) }
         |> cnt-of(p: c.pc): cn
         |> for(0..@as(usize, @intCast(cn)))
-            ! each t |> std/grid:stored { is_prime[@as(usize, @intCast(c.pc * c.pc + @as(i64, @intCast(t)) * c.pc))].v: 0 }: _
+            ! each t |> std/grid:stored { is_prime[@as(usize, @intCast(c.pc * c.pc + @as(i64, @intCast(t)) * c.pc))].v: @as(u8,0) }: _
 
 capture { cnt: 0[i64], tot: 0[i64] }
 ! as c2 |> for(2..2000001)
     ! each k |> captured {
-        cnt: c2.cnt + @as(i64, @intFromBool(is_prime[@as(usize, @intCast(k))].v == 1)),
-        tot: c2.tot + if(is_prime[@as(usize, @intCast(k))].v == 1) @as(i64, @intCast(k)) else 0
+        cnt: c2.cnt + @as(i64, @intFromBool(is_prime[@as(usize, @intCast(k))].v == @as(u8,1))),
+        tot: c2.tot + if(is_prime[@as(usize, @intCast(k))].v == @as(u8,1)) @as(i64, @intCast(k)) else 0
     }
 | captured r |> std/io:print.blk {
     {{ r.cnt:d }}
