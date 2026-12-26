@@ -222,7 +222,7 @@ open):
 | xu avl_tree 0.46× | **B10 round-1 DONE** — attribution `results/manual/b10-avl-attribution/`: event-ABI tax (real calls/level, no TCO via global-store returns). Feeds t1jh ABI arc |
 | xu hex_codec | **CLOSED 2026-12-26** — u8-grid port fix, 1.12× win (`results/manual/b10-hex-codec/`) |
 | xu array_ops 0.54× | B10 candidate — but `a` is 2M×i64 numeric data, i64 is CORRECT width; needs real attribution |
-| xu csv_aggregate 0.67×, image_sobel_blur 0.76×, toml_config_parse 0.72× | **B11 u8-grid sweep** — all three carry byte-data grids in i64 cells (csv `buf` 1.5M, sobel IMG/BLU/EDG 262K, toml `doc` 40K); same fix class as hex_codec, expected large wins |
+| ~~xu csv/sobel/toml u8 sweep~~ | **B11 DONE** — width lever exhausted: only hex_codec's ref used narrow storage; csv u8 kept as strict improvement (0.69×); sobel/toml i64 is ref-faithful. ALL remaining xu losses now point at event-ABI on non-counted-for shapes → t1jh arc |
 | xu nested_loop 0.75×, digitsum 0.79× | borderline band — attribution only if a shared mechanism emerges; digitsum at 0.79 parity edge |
 | xu heap_priority | CLOSED 2026-12-26 — 0.94× fixed-compiler, parity twice-measured |
 

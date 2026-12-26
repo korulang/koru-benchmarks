@@ -28,14 +28,14 @@ import std/io
 import std/grid
 import std/store
 
-std/grid:new(pt, size: 96) { b: 0[i64] }
+std/grid:new(pt, size: 96) { b: 0[u8] }
 std/grid:new(poff, size: 16) { v: 0[i64] }
 std/grid:new(plen, size: 16) { v: 0[i64] }
-std/grid:new(sb, size: 600) { b: 0[i64] }
+std/grid:new(sb, size: 600) { b: 0[u8] }
 std/grid:new(so, size: 64) { v: 0[i64] }
 std/grid:new(sl, size: 64) { v: 0[i64] }
-std/grid:new(buf, size: 1500000) { b: 0[i64] }
-std/grid:new(dg, size: 16) { v: 0[i64] }
+std/grid:new(buf, size: 1500000) { b: 0[u8] }
+std/grid:new(dg, size: 16) { v: 0[u8] }
 std/grid:new(ks, size: 256) { v: 0[i64] }
 std/grid:new(kl, size: 256) { v: 0[i64] }
 std/grid:new(smn, size: 256) { v: 0[i64] }
@@ -79,7 +79,7 @@ genname = if(i < 64)
     |> idv(v: poff[@as(usize, @intCast(pi))].v): ps
     |> idv(v: plen[@as(usize, @intCast(pi))].v): pl
     |> copyn(d: st.spos, s: ps, k: pl): _
-    |> std/grid:stored { sb[@as(usize, @intCast(st.spos + pl))].b: 95, sb[@as(usize, @intCast(st.spos + pl + 1))].b: 48 + @divTrunc(i, 10), sb[@as(usize, @intCast(st.spos + pl + 2))].b: 48 + @rem(i, 10) }
+    |> std/grid:stored { sb[@as(usize, @intCast(st.spos + pl))].b: 95, sb[@as(usize, @intCast(st.spos + pl + 1))].b: @as(u8, @intCast(48 + @divTrunc(i, 10))), sb[@as(usize, @intCast(st.spos + pl + 2))].b: @as(u8, @intCast(48 + @rem(i, 10))) }
     |> std/grid:stored { so[@as(usize, @intCast(i))].v: st.spos, sl[@as(usize, @intCast(i))].v: pl + 3 }
     |> std/store:stored { st.spos: st.spos + pl + 3 }
     |> genname(i: i + 1): r -> r
@@ -89,7 +89,7 @@ genname = if(i < 64)
 // digw — dg[dc]=48+w%10 LSB-first while w>0; returns dc.
 pub tor digw { w: i64, dc: i64 } -> i64
 digw = if(w > 0)
-| then |> std/grid:stored { dg[@as(usize, @intCast(dc))].v: 48 + @rem(w, 10) }
+| then |> std/grid:stored { dg[@as(usize, @intCast(dc))].v: @as(u8, @intCast(48 + @rem(w, 10))) }
     |> digw(w: @divTrunc(w, 10), dc: dc + 1): r -> r
 | else -> dc
 
@@ -150,7 +150,7 @@ pub tor genfrac { ri: i64, r2: i64 } -> i64
 genfrac = ret0(): _
     |> std/grid:stored { buf[@as(usize, @intCast(st.wp))].b: 46 }
     |> std/store:stored { st.wp: st.wp + 1 }
-    |> std/grid:stored { buf[@as(usize, @intCast(st.wp))].b: 48 + @rem(st.av, 10) }
+    |> std/grid:stored { buf[@as(usize, @intCast(st.wp))].b: @as(u8, @intCast(48 + @rem(st.av, 10))) }
     |> std/store:stored { st.wp: st.wp + 1 }
     |> std/grid:stored { buf[@as(usize, @intCast(st.wp))].b: 10 }
     |> std/store:stored { st.wp: st.wp + 1 }
@@ -168,9 +168,9 @@ hashn = if(buf[@as(usize, @intCast(p))].b != 59)
 // pint — int digits until '.', then frac digit, negate, store v/ppos.
 pub tor pint { p: i64, v: i64, neg: i64 } -> i64
 pint = if(buf[@as(usize, @intCast(p))].b != 46)
-| then |> pint(p: p + 1, v: v * 10 + (buf[@as(usize, @intCast(p))].b - 48), neg): r -> r
+| then |> pint(p: p + 1, v: v * 10 + (@as(i64, @intCast(buf[@as(usize, @intCast(p))].b)) - 48), neg): r -> r
 | else
-    |> std/store:stored { st.v: (v * 10 + (buf[@as(usize, @intCast(p + 1))].b - 48)) * (1 - neg * 2), st.ppos: p + 2 }
+    |> std/store:stored { st.v: (v * 10 + (@as(i64, @intCast(buf[@as(usize, @intCast(p + 1))].b)) - 48)) * (1 - neg * 2), st.ppos: p + 2 }
     |> ret0(): _ -> 0
 
 // pval — entry: optional '-' then pint.
@@ -296,7 +296,7 @@ ckf = if(i < st.occ_len)
 pub tor rounds { rd: i64, totrows: i64, totck: i64 } -> i64
 rounds = if(rd < 10)
 | then
-    |> std/grid:stored { buf[@as(usize, @intCast(st.firstdot + 1))].b: 48 + @rem(st.origfrac + rd, 10) }
+    |> std/grid:stored { buf[@as(usize, @intCast(st.firstdot + 1))].b: @as(u8, @intCast(48 + @rem(st.origfrac + rd, 10))) }
     |> for(0..256)
         ! each i2 |> std/grid:stored { ks[i2].v: -1 }
     | done
@@ -326,14 +326,14 @@ pub tor firstdot { p: i64 } -> i64
 firstdot = if(buf[@as(usize, @intCast(p))].b != 46)
 | then |> firstdot(p: p + 1): r -> r
 | else
-    |> std/store:stored { st.firstdot: p, st.origfrac: buf[@as(usize, @intCast(p + 1))].b - 48 }
+    |> std/store:stored { st.firstdot: p, st.origfrac: @as(i64, @intCast(buf[@as(usize, @intCast(p + 1))].b)) - 48 }
     |> ret0(): _ -> 0
 
 // ---- driver ----
 // pt = concat of 16 prefixes; poff/plen index it.
 for("tokyooslolimacairoparisromezurichseoulbergenkyotomilanviennapraguedublinlisbonathens")
 ! each ch
-    |> std/grid:stored { pt[@as(usize, @intCast(st.pti))].b: @as(i64, @intCast(ch)) }
+    |> std/grid:stored { pt[@as(usize, @intCast(st.pti))].b: @as(u8, @intCast(ch)) }
     |> std/store:stored { st.pti: st.pti + 1 }
 | done
 // poff/plen tables (prefix concat offsets/lengths).
