@@ -14,17 +14,23 @@ INGRESS ──▶ TRIAGE ──▶ STAGE ──▶ COMMISSION ──▶ EXECUTE 
    └────────────────────────── next nudge picks top unchecked per lane ───────┘
 ```
 
-1. **INGRESS** — three doors, all cheap:
+1. **INGRESS** — four doors, all cheap:
    - External claims → `EXTERNAL.md` intake row (URL + one-line claim).
-   - Measured behinds → `BEHIND.md` rows (auto-created by any bench run).
-   - Worker discoveries → reported back on the item's receipt.
+   - Measured behinds → `BEHIND.md` rows (created by any bench run *or*
+     worker discovery — a worker finding a loss reports it on its receipt
+     and the driver triages it into `BEHIND.md` the same turn).
+   - Infrastructure/decision work (stream rehearsals, rig runs, rulings)
+     → `WORK-QUEUE.md` directly — it skips EXTERNAL because it was never
+     an external claim.
    Nothing executes straight from ingress.
 
 2. **TRIAGE** — one agent-pass, no builds:
    - Claims get a funnel verdict (`EXTERNAL.md`: COVERED / RAISE / WATCH /
      DISMISS-with-evidence).
    - Behind rows are RAISE by definition — a measured loss *is* a work
-     item; triage only ranks it.
+     item; triage only ranks it and assigns a disposition (active item,
+     deferred-with-reason, or near-parity fold-in). Every `BEHIND.md` row
+     must carry a disposition — no orphan losses.
 
 3. **STAGE** — verdict + lane + position in `WORK-QUEUE.md`. Section order
    is the staging: A integrity → B behind-closures → C gated publishable
@@ -33,20 +39,30 @@ INGRESS ──▶ TRIAGE ──▶ STAGE ──▶ COMMISSION ──▶ EXECUTE 
 
 4. **COMMISSION** — the driver picks the top unchecked item *per free
    lane*, writes a bounded contract (scope, pick-up point, return
-   receipt), spawns via `herdr-worker`/`hc`. One item per lane at a time.
+   receipt), spawns via `herdr-worker`/`hc`, and marks the item
+   `claimed:<worker>` so a checked box never has to guess whether it's
+   waiting or running. Lane priority orders items *within* a lane; hard
+   prerequisites (e.g. Q1→C1, A1a→C1, D1-scoping→D1) block across lanes.
+   One item per lane at a time.
 
 5. **EXECUTE** — worker in scratch/worktree per repo rules (never edit
    `koru/src` or `koru_std` while a suite is live; `pgrep -fl
    "run_regression|zig build"` first).
 
-6. **RECEIPT** — sealed artifact: numbers, measurement tier, machine
-   context (A1 makes throttle/load capture automatic), oracle status.
-   Exploratory-tier receipts are honest but labeled — they guide work,
-   they don't publish.
+6. **RECEIPT** — sealed artifact carrying its **comparison key**: run
+   id, kernel/workload, variant column, comparator column, measurement
+   tier, oracle status. A number without its comparison key cannot close
+   a `BEHIND.md` row — this is the rule the first triage added after
+   finding stream ratios computed against the wrong cells. Exploratory-
+   tier receipts are honest but labeled — they guide work, they don't
+   publish.
 
-7. **LEDGER** — same turn as the receipt: `BEHIND.md` rows opened/closed,
-   `EXTERNAL.md` verdicts revised if evidence changed, `WORK-QUEUE.md`
-   checkbox flipped with receipt path noted. The loop closes here.
+7. **LEDGER** — same turn as the receipt: `BEHIND.md` rows opened/closed
+   *only against a receipt carrying the full comparison key* (a `cmap`
+   result cannot prove parity against artifact-labeled `c`; a profile can
+   finish attribution while the loss stays open), `EXTERNAL.md` verdicts
+   revised if evidence changed, `WORK-QUEUE.md` status flipped with
+   receipt path noted. The loop closes here.
 
 ## The lanes — why the queue is not one line
 

@@ -1,6 +1,9 @@
 # WORK-QUEUE — benchmark drive, nudge by nudge
 
 The inventory that makes "drive the benchmarking forward" mechanical.
+Revised after the first Astra triage (`TRIAGE-REVIEW.md`, 2026-12-26) —
+items now carry explicit acceptance tests and status fields.
+
 Every item is bounded enough for one worker. Pick-up contract: read the
 item, do the work in a scratch/worktree where the repo rules require it,
 seal a receipt, report the row back here or in `BEHIND.md`.
@@ -19,89 +22,149 @@ seal a receipt, report the row back here or in `BEHIND.md`.
   GitHub `main`, so rig runs currently measure *older* koru than local.
   Item Q1 owns that decision.
 
+**Receipt key (required to close any loss)** — every receipt must let a
+reader reproduce the verdict: run id, kernel/workload, variant column,
+comparator column, measurement tier, oracle status. A number without its
+comparison key cannot close a `BEHIND.md` row. Statuses: `queued` →
+`claimed:<worker>` → `done` (receipt path) — a checked box without a
+receipt path is not done.
+
 ## A · Measurement integrity — do these first, they make every later number honest
 
-- [ ] **[R] A1 — Clock + throttle discipline in the harness.** Borrow the
-  radix-cat method: record host CPU speed limits / loadavg alongside each
-  run's receipt, and sanity-check monotonic clocks (they rejected an entire
-  run when the wall clock stepped backward). Touch points: `bench.sh`
-  receipt fields, `docker/` rig env capture, and the Orisha stream host's
-  per-round metadata. Done when a receipt carries machine-throttle
-  context and a bad-clock run is flagged, not silently averaged.
-- [ ] **[R] A2 — Stream the full field, not the Mac subset.** The Dec 24 live
-  proof streamed only koru/c/blood (+2 absent). The show should field the
-  same columns the rig does — koru-par, koru-fold, koru-aos/soa, rust,
-  odin, blood, bend(+variants), osprey, c3, mojo, haskell, ocaml — so the
-  audience sees the real board. Done when a localhost rehearsal streams
-  ≥10 measured columns on a kernel and the spectator tables match
-  `results/latest.json` cell-for-cell.
-- [ ] **[R] A3 — `koru-par` column in the show.** primes-sieve's honest number
-  is koru-par 7.8 ms; the stream showed plain `koru` at 37.5 ms. Field the
-  variant columns (or at minimum koru-par on kernels that have them) so
-  the live board doesn't undersell the language. Receipt: streamed cell ==
-  bench.sh cell for the same variant.
+- [ ] **[R] A1a — Clock sanity + machine-context capture in `bench.sh`.**
+  Borrow the radix-cat method: record host CPU speed limits / loadavg
+  alongside each run's receipt (loadavg already partially captured at
+  bench.sh:322–326,406), and sanity-check monotonic clocks — reject and
+  flag a run whose clock steps backward rather than averaging it.
+  Acceptance: one normal receipt AND one deliberately-bad-clock receipt
+  both carry the new fields; the bad one is flagged, not silently
+  averaged. Lane R scope = `bench.sh` + `scripts/` only.
+- [ ] **[R] A1b — Propagate machine context to docker rig + Orisha host.**
+  Same fields into the rig's per-kernel metadata and the stream host's
+  per-round events. Separate item from A1a: one passing bench.sh receipt
+  must not be allowed to imply the other two producers are covered.
+  Acceptance: evidence from each of the three producers.
+- [ ] **[R] A2 — Stream the full field, localhost rehearsal.** Freeze the
+  expected field first (write it down: which columns, which statuses),
+  then stream ≥10 measured columns on one kernel and diff spectator
+  tables cell-for-cell against `results/latest.json` — same-run statuses
+  AND values, not just "a stream happened". The Dec 24 proof covered
+  koru/c/blood(+2 absent); the rig's full set is koru-par, koru-fold,
+  koru-aos/soa, rust, odin, blood, bend(+variants), osprey, c3, mojo,
+  haskell, ocaml.
+- [ ] **[R] A3 — `koru-par` column in the show.** primes-sieve's honest
+  number is koru-par 7.80 ms (plain `koru` 37.30 ms). Field variant
+  columns so the live board doesn't undersell the language. Dedup with
+  A2: if A2's frozen field already includes koru-par, this closes as a
+  note on A2's receipt, not a second run. Receipt: streamed cell ==
+  bench.sh cell for the same variant, same run.
 
 ## B · Loss closures — ordered by ratio × tractability (see BEHIND.md for numbers)
 
-- [ ] **[K] B1 — wordfreq like-for-like recheck.** The `c` cell is labeled
-  `memory-protocol-artifact`; the honest comparator is `cmap`. One
-  filtered `bench.sh wordfreq` run answers whether 0.60× is real or a
-  labeling artifact. Cheapest item on the board — do it first.
-- [ ] **[K] B2 — xu string/codec cluster attribution.** huffman_coding 0.35×,
-  md5_chain 0.38×, scimark_montecarlo 0.38×, string_build 0.31×,
-  levenshtein_dp 0.44× — five losses in one neighborhood smells like one
-  shared codegen gap (bounds checks? byte-loop shape? allocation?).
-  First deliverable is attribution: profile two of them, name the shared
-  cause, *then* fix once. Do not commission five separate fixes blind.
-- [ ] **[K] B3 — binarytrees 0.08× vs cexpert — flagship gap.** 2572 ms vs
-  205 ms is an order of magnitude, not noise. Bounded first step:
-  attribute where the time goes (per-node malloc/free protocol vs
-  cexpert's layout? GC/arena behavior? codegen?). Seal the attribution
-  before any fix attempt.
-- [ ] **[K] B4 — expert-tier algorithm rows.** factorial 0.28×, primes 0.36×
-  vs cexpert — these are hand-optimized C comparators; closing them is
-  algorithm work in the Koru ports, not compiler work. Queue behind B3.
+- [ ] **[K] B1 — wordfreq: archive + verify (premise mostly answered).**
+  Triage found the answer is already half-written: `cmap` 7.51 → 0.94
+  (parity band) and `koru-fold` 4.34 beats every rival column in
+  latest.json. Remaining work is *verification, not discovery*: one
+  filtered `bench.sh wordfreq` run restricted to koru/c/cmap (the default
+  field would also invoke Blood — check bench.sh:167–172), with output,
+  oracle, and machine context archived separately because filtered runs
+  bypass JSON persistence (bench.sh:319–322,338–343). Done when the
+  archived run confirms cmap≈parity and the BEHIND.md row is re-noted
+  with the receipt key.
+- [ ] **[K] B2 — xu string/codec cluster attribution (capped).**
+  huffman_coding 0.35×, md5_chain 0.38×, scimark_montecarlo 0.38×,
+  string_build 0.31×, levenshtein_dp 0.44× — profile **at most two** of
+  them and allow the deliverable to be "inconclusive, causes differ".
+  Compare `huffman_coding.perf_audit` against `scimark_montecarlo.note`
+  first (heap ops vs random+circle tests — possibly *not* one shared
+  cause). Only if a shared cause is named does a fix get commissioned.
+- [ ] **[K] B3 — binarytrees 0.08× vs cexpert — flagship gap (attribution
+  only).** 2572 ms vs 205 ms. Bounded first step: where does the time go
+  (per-node malloc/free vs cexpert layout? arena? codegen?). Record
+  allocation and traversal evidence. **Comparator check required before
+  closure**: today's Koru port allocates/frees nodes
+  (koru/binarytrees/binarytrees.kz:16–39,53) while `carena`/`cexpert`
+  comparators may use a different memory protocol — an old timing alone
+  cannot establish protocol equivalence. Seal attribution; fix is a
+  separate item.
+- [ ] **[K] B4a — factorial 0.28× vs cexpert.** Split from B4: one kernel,
+  preserve the original baseline, record before/after against the same
+  expert variant. Algorithm work in the Koru port, not compiler work.
+- [ ] **[K] B4b — primes 0.36× vs cexpert.** Same shape as B4a. Note:
+  `primes-sieve` (7.8 ms koru-par) is the designated expert-tier answer —
+  B4b is about the plain `primes` kernel's algorithm, a different row.
 
 ## C · The publishable run — gated on a decision, not work
 
 - [ ] **[L] Q1 — koru `main` push ruling (Lars).** 5 unpushed transition-audit
-  commits + 61 dirty files. The rig measures GitHub `main`; until this is
-  ruled, every quiet-rig number describes last week's koru. Options:
-  push main, or accept rig = origin/main and label receipts accordingly.
-- [ ] **[R] C1 — Quiet-rig Christmas run.** `SRC=local ./scripts/bench-on-hetzner.sh`
-  once Q1 lands and A1 is in — 23 kernels × full column set, self-destruct
-  box, receipt pulled back. This is the board everything else feeds.
+  commits + 61 dirty files. The rig measures GitHub `main`; until ruled,
+  every quiet-rig number describes last week's koru. Options: push main,
+  or accept rig = origin/main and label receipts accordingly. **Receipt
+  for this item is the ruling itself** — record the decision, the
+  intended remote revision, and the label scheme for downstream receipts.
+- [ ] **[R] C1 — Quiet-rig Christmas run (blocked: Q1 + A1a).**
+  `SRC=local ./scripts/bench-on-hetzner.sh` — but the command alone does
+  not guarantee main or the full field: the script derives the branch
+  from the sibling checkout and the default FIELD omits c3, mojo,
+  haskell, ocaml, bend-par (bench.sh:167–172). Before firing: resolve
+  and record the compiler commit the rig will clone, freeze the expected
+  column matrix, and know which cells will read absent. Then: self-destruct
+  box, receipt pulled back, archive verified against the frozen matrix
+  *before* anyone quotes a number.
 
 ## D · New surface — bigger, scope later
 
-- [ ] **[K] D1 — radix-cat suite.** The kujolang/kujo benchmark (1M-pixel
-  image restore via two stable radix passes) is a real workload our boards
-  don't cover — memory-bound, image-shaped, and it already has four
-  reference implementations incl. Blood. Porting it means: Koru radix.kujo
-  + rust/c/blood reference columns + oracle (restored pixels). Scope it
-  before commissioning; it is a suite, not a nudge. Full intake:
-  `EXTERNAL.md`.
+- [ ] **[K] D1 — radix-cat suite (unready — needs scoping first).**
+  Triage corrected the gap: radix-sort-of-integers is NOT uncovered
+  (`sort_lcg` already does two stable LSD passes); the uncovered workload
+  is shuffled-pixel permutation + image-restore oracle. Split into three
+  bounded sub-items when scoped: (a) fixture + oracle (1M-pixel golden
+  retriever, shuffled stream, restored-pixel equality gate), (b) Koru
+  port at their terms, (c) reference columns verified against the same
+  oracle. Blood reference work follows blood-benchmarks conventions —
+  coordinate, don't duplicate. Full intake: `EXTERNAL.md`.
 
 ## E · External raises — reproduce claims at their own terms
 
 From `EXTERNAL.md`. These enter the queue *behind* the measured behinds —
 they spread the board outward, they don't outrank closing known losses.
 
-- [ ] **[B] E1 — kjq-38 with our bjq.** kovalang-org/kjq benchmarks jq
-  implementations on 38 public cases (jaq/zq/blood harness,
-  `bench/build_vs_run` in kovalang-org/kova); bjq is already a contestant
-  at 32/38 correct, ≥3.51× behind kjq. Bounded worker item: fetch the
-  harness, build our bjq, run all 38, seal per-test CPU times + conformance
-  count. Receipt answers both "is their 7× real" and "where does Blood's
-  jq actually stand" — a public claim our ecosystem is already inside.
-- [ ] **[K] E2 — slopbench koru column.** knopp/dl_region_slopbench: 2D integer
-  region algebra, Rust/Dart/TS, same seeded inputs + shared correctness
-  suite. Add a `koru/` implementation at their terms (their harness, their
-  inputs, their checker). Allocation/integer-heavy — a workload class our
-  boards lack. Queue behind D1.
+- [ ] **[B] E1 — kjq-38 claim check (matched runs required).**
+  kovalang-org/kjq claims 7× vs jq on 38 benchmarks
+  (`bench/build_vs_run` in kovalang-org/kova). To test *the claim*, bjq
+  alone is not enough — need **matched kjq AND jq runs** under their
+  harness with the same failure scoring (wrong answer = slowest) and
+  aggregation. Keep the 38-case performance table separate from the
+  879-case conformance suite (kjq 879 vs bjq 831 is a second, distinct
+  receipt). Receipt: per-test CPU times for all three + conformance
+  counts, harness revision pinned.
+- [ ] **[K] E2 — slopbench koru column.** knopp/dl_region_slopbench:
+  seeded integer rectangle-set union/intersection/hit-testing (the
+  uncovered slice — `physics_collision`/`raytrace_sphere` already cover
+  geometry generally). Receipt must name: harness revision, seeds,
+  checker results, per-operation medians vs the same Rust/Dart/TS peers.
+  Queue behind D1.
+
+## Coverage check — every measured behind has a disposition
+
+Triage flagged that B-items covered only 4 of 13 Osprey rows and 5 of 14
+Xu losses. Dispositions for the rest (all exploratory-tier, all still
+open):
+
+| row | disposition |
+|---|---|
+| osprey coins 0.46×, textstats 0.61× | deferred — queue behind B4; revisit after B2 attribution names (or clears) a shared cause |
+| osprey collatz/gcdsum/listops/josephus/digitsum/exprtree/mutual/copn ~0.85–0.95 | near-parity band — fold into B2's attribution sweep if a shared cause emerges; no separate items |
+| osprey factorial/primes | B4a / B4b |
+| osprey binarytrees, wordfreq | B3 / B1 |
+| xu huffman/md5/scimark-mc/string_build/levenshtein | B2 cluster |
+| xu avl_tree 0.51×, string_build-adjacent, hex_codec 0.65×, csv_aggregate 0.70×, toml_config_parse 0.71×, array_ops 0.60×, digitsum 0.73×, heap_priority 0.80×, image_sobel_blur 0.71×, nested_loop, scimark_sparse | deferred — second wave after B2 reports; several may share B2's cause |
 
 ## Reporting loop
 
-After every item: update `BEHIND.md` (close or add rows), note the receipt
-path here, and the next nudge picks the top unchecked item. The seat or
-this session commissions; workers never self-assign from this file.
+After every item: update `BEHIND.md` (close or add rows **with the
+receipt key**), note the receipt path + status here, and the next nudge
+picks the top unchecked item *whose prerequisites are met*. Lane
+priority is per-lane; hard prerequisites (Q1→C1, A1a→C1, D1-scoping→D1)
+block regardless of lane. The seat or this session commissions; workers
+never self-assign from this file.

@@ -34,7 +34,7 @@ below. Rivals shown = fastest measured column per kernel.
 | factorial | 52.99 | 14.84 | cexpert | 0.28 | expert-tier C ~3.6× faster |
 | primes | 13.78 | 4.94 | cexpert | 0.36 | expert sieve; `primes-sieve` row is the designated expert-tier answer |
 | coins | 162.18 | 74.51 | bend-idiomatic | 0.46 | |
-| wordfreq | 7.99 | 4.77 | c | 0.60 | `c` is `memory-protocol-artifact` — like-for-like is `cmap`; re-check vs cmap before treating as real |
+| wordfreq | 7.99 | 4.77 | c | 0.60 | `c`/`cclang` are `memory-protocol-artifact`. Like-for-like `cmap` 7.51 → 0.94 (parity band); **`koru-fold` 4.34 already beats every rival column** — the plain-koru row is the artifact, not the language |
 | textstats | 12.40 | 7.52 | blood | 0.61 | |
 | collatz | 21.42 | 18.66 | cexpert | 0.87 | |
 | gcdsum | 126.70 | 108.24 | blood | 0.85 | |
@@ -59,23 +59,50 @@ race on the board.
 
 ## Streamed show field — Orisha/UDP live run, 2026-12-24
 
-Source: `~/koru-christmas-proof-20261224-65920/full-live.Sfi0rR2J/`
-(`live.jsonl`, 372 events, 23 kernels × reduced Mac field
-**koru / c / cgcc3 / cmap / blood** — the docker rig's full column set was
-not present; 23 cells absent-toolchain, 22 absent-source).
+Source: `~/koru-christmas-proof-20261224-65920/full-live.Sfi0rR2J/live.jsonl`
+(372 events, round 1798150421645, Mac local — **exploratory tier**).
+Measured cells: koru, c, blood on all 23 kernels; `cmap` measured on
+wordfreq only; cgcc3/cmap absent elsewhere (23 missing-toolchain, 22
+missing-source cells). All ratios below recomputed from `cell` events
+2026-12-26 — an earlier version of this table carried wrong numbers.
 
-Behind vs `c` on that field: **wordfreq 0.50×** (3.85 vs 1.91 — worst),
-**binarytrees 0.77×**, **digitsum 0.82×**, **collatz 0.83×**; listops/primes
-within noise of parity. Behind vs `blood`: binarytrees 0.93×,
-wordfreq 0.72×. Everything else ahead or parity — ackermann 5.7×,
-fib 19.6×, hanoi 46.6×, nestedloop 28.6×, pascal 16.3×, primes-sieve
-11.8× (plain `koru` column; the show should field `koru-par` at 7.8 ms).
+Behind vs `c` (ratio = c ÷ koru, <1.00 = behind):
+
+| kernel | koru ms | c ms | ratio |
+|---|---:|---:|---:|
+| wordfreq | 7.64 | 4.80 | 0.63 |
+| binarytrees | 815.46 | 651.95 | 0.80 |
+| listops | 2.10 | 1.74 | 0.83 |
+| digitsum | 10.80 | 9.14 | 0.85 |
+| collatz | 23.87 | 20.85 | 0.87 |
+
+Near-parity vs `c`: josephus 1.00, primes 0.99, mutual 0.97, gcdsum 0.96,
+coprime 0.98, factorial 1.04 (koru ahead). Everything else ahead —
+fib 15.6×, hanoi 36.8×, nestedloop 25.3×, pascal 20.9×, ackermann 5.8×,
+primes-sieve 11.5× (plain `koru` 37.30 ms; koru-par 7.8 ms is the row the
+show should field), powmod 5.3×, exprtree 1.6×, tak 1.2×, isqrt 1.3×,
+textstats 1.2×.
+
+Behind vs `blood`: wordfreq 0.77 (5.89/7.64), listops 0.90 (1.89/2.10).
+binarytrees is **parity** vs blood (816.76/815.46 = 1.002) — an earlier
+version of this table called it a loss. wordfreq vs `cmap` (the
+like-for-like comparator): 0.84 (6.44/7.64).
 
 ## xu-crosslang — 124-workload board
 
 Source of truth: `suites/xu-crosslang/BOARD.md` (regen 2026-12-06,
 arm64 workstation, hyperfine -N warmup 3 min-runs 10, whole-program wall).
-Tally: **32 WIN / 45 parity / 14 LOSS / 15 excluded / 34 n/a**.
+**Exploratory tier** (workstation, shared load).
+
+Row-counted tally (verified against BOARD.md rows, 2026-12-26 triage):
+**16 WIN / 45 parity / 14 LOSS / 15 excluded / 34 n/a**. The BOARD.md
+header's "32 WIN" is stale — it sums to 140 against 124 rows. Trust row
+counts, not the header.
+
+Verdict bands per BOARD.md: WIN/LOSS vs best peer at 0.8×/1.25×;
+parity between; n/a = missing peer. (Note: `algorithm_search` at
+216.3/268.9 = 0.804 is parity on the board but would read as a loss
+under a stricter <1.00 rule — keep source verdicts authoritative.)
 
 LOSS rows (koru ms vs best peer ms):
 
@@ -89,7 +116,7 @@ LOSS rows (koru ms vs best peer ms):
 | string_build | 6.8 | 2.1 | 2.5 | 0.31 |
 | image_sobel_blur | 13.1 | 10.4 | 9.3 | 0.71 |
 | hex_codec | 18.3 | 11.9 | 12.6 | 0.65 |
-| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.69 |
+| csv_aggregate | 39.4 | 27.4 | 35.1 | 0.70 |
 | toml_config_parse | 23.2 | 16.4 | 17.8 | 0.71 |
 | array_ops | 14.4 | 8.7 | 10.5 | 0.60 |
 | digitsum | 11.6 | 8.5 | 9.4 | 0.73 |

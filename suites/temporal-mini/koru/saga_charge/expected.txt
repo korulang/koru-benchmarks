@@ -1,0 +1,12 @@
+reserve 42
+charge 42 attempt 1
+charge 42 attempt 2
+charge 42 attempt 3
+stl-chg-rsv-42-a3-yes
+reserve 43
+charge 43 attempt 1
+charge 43 attempt 2
+charge 43 attempt 3
+charge 43 attempt 4
+charge 43 attempt 5
+release 43 after 5
