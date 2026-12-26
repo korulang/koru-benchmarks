@@ -89,12 +89,15 @@ receipt path is not done.
   at a time, oracle-exact required, fresh `bench_xu.sh <name>` receipt
   per port. Order: levenshtein_dp (simplest DP) → scimark_montecarlo →
   huffman_coding (most complex). Lane K.
-- [ ] **[K] B6 — string_build bytes port.** The C reference builds a
-  1 MB char buffer via memcpy+realloc; the Koru port fills an i64 grid —
-  8× the memory protocol for the same answer. First check whether
-  `koru_std/bits.*` (alloc/read/step) expresses a byte buffer; if yes,
-  re-port at their terms; if no, this becomes a koru_std gap report
-  (koru-intake), not a workaround port. Lane K.
+- [ ] **[K] B6 — string_build bytes port — FEASIBILITY CONFIRMED
+  2026-12-26 (driver).** `std/grid` element types are width-typed:
+  `{ b: 0[u8] }` u8-grids already ship in md5_chain/aes*/strings_io
+  ports — a u8 grid IS the byte buffer (1M cells = 1MB, matching C's
+  char buffer). `std/bits` is the bit-packed alternative (1/8 traffic)
+  but unnecessary here. Remaining work is a straight re-port: u8 grid +
+  counted-for fill (`s[i]='0'+i%10`) and byte-sum, oracle-exact, fresh
+  `bench_xu.sh string_build` receipt. Same shape class as B5 — can share
+  a worker wave.
 - [ ] **[K] B3 — binarytrees 0.08× vs cexpert — flagship gap (attribution
   only).** 2572 ms vs 205 ms. Bounded first step: where does the time go
   (per-node malloc/free vs cexpert layout? arena? codegen?). Record
