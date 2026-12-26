@@ -232,7 +232,7 @@ open):
 | ~~xu sobel 0.76×~~ | **B17 DONE — 1.0× parity** (5d8c5d4): counted-for rewrite, oracle byte-exact, official board koru 6.5ms vs clang 6.4 / rust 6.7 (was ~9.2). Trap recorded in commit: slice-cell counter blocked vectorization, ST[].v field access fixed it. **ALL xu port rows closed** |
 | xu nested_loop | reclassified parity-vs-C (rust-relative only) — no action |
 | **B20 range-fixpoint defect** | **FILED** — regexp_search_cap.k hangs backend 12min+ on 7b01eabf8 vs 1m54s pre-arc; seat ruled DEFECT → t1jt prerequisite (widening-with-fuel). `results/manual/b20-range-fixpoint-hang/` |
-| **B26 arith-select regression** | **OPEN** — 476c43a6f ifconv emits comptime_int-literal selects; toml+csv FAIL TO BUILD. Seat routed hotfix t1jz prerequisite-0 before rangestate. Re-verify compile-green on fix |
+| **B26 arith-select regression** | **CLOSED** — hotfix 6f707d0ef (result-type ascription); toml+csv compile-green verified on 4a6903b28 |
 | **B21 dispatch cluster** | **ATTRIBUTED** — full-board discovery: math_bits 0.08/method_sum 0.09/fn_val_sum 0.09/match_sum 0.16/matmul 0.30/iface_sum 0.49 = store-cell+call-boundary shape → param-promotion arc's acceptance suite. `results/manual/b21-dispatch-cluster/` |
 | ~~osprey sweep~~ | **DONE 2026-12-26 driver-side** — fresh re-measure: listops parity-closed; factorial/primes/coins/textstats were load/expert artifacts (vs c: parity-or-ahead). Survivors attributed: binarytrees 0.76 (B18 optional+allocator ABI), collatz 0.81 (B19 arithmetic if-conversion), digitsum 0.83 (B14 noise). `results/manual/b18-*/b19-*/` |
 | xu heap_priority | CLOSED 2026-12-26 — 0.94× fixed-compiler, parity twice-measured |
@@ -245,3 +245,4 @@ picks the top unchecked item *whose prerequisites are met*. Lane
 priority is per-lane; hard prerequisites (Q1→C1, A1a→C1, D1-scoping→D1)
 block regardless of lane. The seat or this session commissions; workers
 never self-assign from this file.
+| **B27 levenshtein regression** | **CLOSED** — 0144ed6b4 decl-memo pointer dangle; fc750d10d fix verified 19.4ms=parent, pin 697_036 |
