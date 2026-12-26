@@ -121,7 +121,7 @@ LOSS rows (koru ms vs best peer ms):
 | ~~array_ops~~ | 14.4 | 8.7 | 10.5 | 0.60 | **CLOSED — port fix: tor-recursion→counted-for + dead `@rem(…,1e9+7)` removal + `&7`: 3.7 vs clang 4.1/rust 6.3 = 1.11× WIN** (was 0.54; attribution `results/manual/b10-array-ops/`) |
 | digitsum | 11.6 | 8.5 | 9.4 | 0.73 | 0.79 fixed-compiler (13.7/10.8/11.0) — at parity boundary |
 | ~~heap_priority~~ | 28.9 | 23.0 | 24.4 | 0.80 | **CLOSED — 0.94 fixed-compiler (21.8/20.5/25.2), parity band twice-measured** |
-| nested_loop | 23.1 | 22.6 | 16.4 | 0.71 | 0.75 fixed-compiler (24.8/25.5/18.6, best=rust) — borderline loss |
+| nested_loop | 23.1 | 22.6 | 16.4 | 0.71 | **NOT a C-gap** — asm-identical inner loops to clang (~8 instr/2elem unrolled, @mod→`and` correct); koru≈clang parity, row is rust-relative only (rust vectorizes the reduction). Reclassify: parity-vs-C, watch rust |
 
 Recheck receipt: `results/manual/b2-xu-recheck-20261226T031804Z.log` +
 attribution `results/manual/b2-xu-attribution-20261226.md` — cluster
