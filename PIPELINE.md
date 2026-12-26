@@ -88,6 +88,14 @@ the arbiter seat; this session holds the pipeline artifacts and can drive
 until told otherwise. Driver never self-assigns WATCH items — they wait
 for their trigger or a Lars ruling.
 
+**Worker tiers (Lars ruling, 2026-12-26):** Astra (`gpt-6.3-astra`, the
+codex default) is the *reserve tier* — excruciatingly hard problems only,
+never routine nudges. Routine commissions must pass an explicit
+`--model`/`--profile` to `herdr-worker` (added today; bare `codex`
+inherits the astra default and would silently burn the reserve). Items
+that qualify as excruciatingly hard get named as such in the contract so
+the spend is a decision, not an accident.
+
 ## What "done" looks like this Christmas
 
 - Every BEHIND.md row either closed with a receipt or still open with an
