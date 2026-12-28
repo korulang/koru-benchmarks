@@ -1,0 +1,238 @@
+coins
+✓ Compiled coins.k → ./backend.zig
+✓ Generated ./backend_output_emitted.zig (822142 bytes)
+✓ Found 1 compiler requirement(s) for backend
+✓ Generated ./build_backend.zig
+✓ Generated ./build.zig (for backend compilation)
+Building executable...
+✓ Generated output_emitted.zig (28392 bytes)
+✗ Compilation failed
+Error:   note[koru]: emitted prelude — no Koru span
+output_emitted.zig:460:38: error: expected type '*const output_emitted.main_module.ways_event.Input', found 'output_emitted.main_module.ways_event.Input'
+                it.out.* = handler(it.inp);
+                                   ~~^~~~
+  note[koru]: emitted prelude — no Koru span
+output_emitted.zig:397:27: note: struct declared here
+        pub const Input = struct {
+                          ^~~~~~
+  note[koru]: emitted prelude — no Koru span
+output_emitted.zig:514:51: note: parameter type declared here
+        pub inline fn handler(__koru_event_input: *const @This().Input) @This().Output {
+                                                  ^~~~~~~~~~~~~~~~~~~~
+referenced by:
+    worker: output_emitted.zig:503:32
+    callFn__anon_4049: .zig-cache/koru_lib_overlay/std/Thread.zig:509:13
+    12 reference(s) hidden; use '-freference-trace=14' to see all references
+graph_astar
+✓ Compiled graph_astar.k → ./backend.zig
+✓ Generated ./backend_output_emitted.zig (2640337 bytes)
+✓ Found 1 compiler requirement(s) for backend
+✓ Generated ./build_backend.zig
+✓ Generated ./build.zig (for backend compilation)
+Building executable...
+error[KORU021]: continuation branch 'else' on tor 'graph_astar:jwalk' — a bare return has no tags
+  --> graph_astar.k:142:5
+    |
+142 |     | else |> jwalk(v, cnt: cnt - 1, mode, last: l2): r -> r
+    |     ^
+  hint: bind the value with `: name`, not `| else`
+
+
+──── diagnostics (1) ────
+error[KORU021]: continuation branch 'else' on tor 'graph_astar:jwalk' — a bare return has no tags
+──────────────────────────
+✗ Backend execution failed
+json_parse_dom
+✓ Compiled json_parse_dom.k → ./backend.zig
+✓ Generated ./backend_output_emitted.zig (2734236 bytes)
+✓ Found 1 compiler requirement(s) for backend
+✓ Generated ./build_backend.zig
+✓ Generated ./build.zig (for backend compilation)
+Building executable...
+✓ Generated output_emitted.zig (133933 bytes)
+✗ Compilation failed
+Error:   note[koru]: emitted prelude — no Koru span
+output_emitted.zig:860:73: error: function with non-void return type 'i64' implicitly returns
+        fn __koru_handler_impl(__koru_p_0: i64, __koru_p_1: i64) @This().Output {
+                                                                 ~~~~~~~^~~~~~~
+  note[koru]: emitted prelude — no Koru span
+output_emitted.zig:876:9: note: control flow reaches end of body here
+        }
+        ^
+referenced by:
+    handler [inlined]: output_emitted.zig:858:39
+    __koru_handler_impl: output_emitted.zig:1234:55
+    7 reference(s) hidden; use '-freference-trace=9' to see all references
+
+
+
+──── diagnostics (2) ────
+matmul_t4
+✓ Compiled matmul_t4.k → ./backend.zig
+✓ Generated ./backend_output_emitted.zig (1238077 bytes)
+✓ Found 1 compiler requirement(s) for backend
+✓ Generated ./build_backend.zig
+✓ Generated ./build.zig (for backend compilation)
+Building executable...
+✓ Generated output_emitted.zig (227759 bytes)
+✗ Compilation failed
+Error:   note[koru]: matmul_t4.k:95  ~std.control:capture()
+output_emitted.zig:700:82: error: use of undeclared identifier 'ai'
+        var __koru_par_caps19: [__koru_par_CAP19]@TypeOf(.{ .__koru_parcell_ai = ai, }) = undefined;
+                                                                                 ^~
+
+
+
+──── diagnostics (1) ────
+output_emitted.zig:700:82: error: use of undeclared identifier 'ai'
+──────────────────────────
+✗ Backend execution failed
+✗ A a generated artifact differs from its regeneration (hand-edited):
+      docs/by-example/koru-templates.md
+      docs/by-example/koru.md
+      skills/koru-templates/SKILL.md
+      skills/koru/SKILL.md
+      Never hand-edit a generated file — edit koru-by-example.json and regenerate.
+      The working tree was NOT modified; regenerate for real to see the diff.
+  ✓ B config carries no prose fields (intro/rules)
+  ✗ C 1 duplicate NNN_NNN id(s) — pointers to them are ambiguous:
+      230_042
+      A duplicate id breaks 'a path cannot drift'. Renumber so every NNN_NNN is globally unique.
+  ✗ D the comptime mirror wall is out of date:
+      UNDECLARED	io:buffered
+      UNDECLARED	parser:free
+      UNDECLARED   — a new transform with no row. Add a 115_* mirror, or a reason.
+      STALE        — a row for a transform koru_std no longer declares. Remove it.
+      NO-SUCH-TEST — a row naming a test directory that does not exist.
+      Manifest: tests/regression/100_MODULE_SYSTEM/115_COMPTIME_MIRROR/COVERAGE.md
+  ✓ E every NEEDS_RULING marker still describes its test (0 awaiting a ruling)
+  ✓ F no committed `.k` carries a tilde (210_203 excepted — refusing one is what it pins)
+test-input-walls — parse refusals + aspirational-pin parking (3016 inputs, mode --all)
+  ✓ G-parse: every positive input parses
+  ✓ G-pin: every aspirational header sits on a marked test
+
+test-input-walls OK
+
+prose-check FAILED
+❌ prose-check fired — see the failing check above
+
+Running wall-check (guard surface vs scripts/WALLS.md)...
+wall-check — the guard surface vs its register (scripts/WALLS.md)
+  live guards: 48  registered: 48
+  ✓ verdicts + checks: register matches the extracted surface
+  ✓ anchors: all 23 anchored walls still present
+
+wall-check OK (every guard registered, every registered guard present)
+
+Running git-wall (committed tree vs .gitignore)...
+git-wall — tracked tree vs .gitignore (committed-tree oracle)
+  ✓ no unallowlisted .gitignore violations
+
+git-wall OK
+
+Running variant-coverage (emitter variants vs emitted artifacts)...
+variant-coverage: 535 stdlib files, 601 emittable symbols derived, 2033/3013 test dirs carry artifacts (7310 distinct bare symbols seen), 507 covered, 83 exempted, 11 UNCOVERED
+  exempt     __KORU_INLINE__  emitted at fmt.kz:296  (label placeholder, substituted with a unique per-site label by src/emitter_helpers.zig:4438 before anything is written; it can never reach an artifact verbatim)
+  exempt     __KORU_RUNTIME_REGISTRY_HELPERS__  emitted at runtime.registry.kz:9  (comment-carried dedup sentinel, emitted as `// marker` text — any artifact hit sits inside a comment the scan strips. Was runtime.kz until the ~part registry split moved the constant; attribution followed the move)
+  exempt     __KORU_SCOPE_DEF__  emitted at runtime.registry.kz:17  (scope-def marker emitted as a `// __KORU_SCOPE_DEF__` host_line so later `scope(other)` sites resolve order-free; comment-carried, the scan strips it by construction)
+  exempt     __attribute__  emitted at grid.c.kz:133  (C-lane always_inline attribute spelling in grid.c.kz; output_emitted.c only)
+  exempt     __channel_anchor  emitted at channel.emit.kz:124  (dedup anchor: an event_decl spliced into the channel module_decl; it materialises only as the `__channel_anchor_event` handler struct (fullmatch fails) and inside string literals/comment lines — the bare name never reaches code)
+  exempt     __channel_decl_{}  emitted at channel.kz:124  (decl marker emitted by markerItem as a `// __channel_decl_<name> vocab=...` host_line — comment-carried, the scan strips it by construction)
+  exempt     __g  emitted at store.hostemit.kz:152  (std/store ref-home JS guard's generation extraction (`const __g = Math.floor(__v / 4294967296)`); emitted only into output_emitted.js, outside the Zig artifact scan — the Zig and CS duals carry their own sites. Was store.refhome.kz until the hostemit part split moved the guard; attribution followed the move)
+  exempt     __h  emitted at store.new.kz:2036  (parameter name inside `public static dynamic __koru_read_<f>(long __h)` — the store's CS-target handle-read method; C# text only)
+  exempt     __hv{}  emitted at parser.kz:689  (std/parser JS-target generator; same site family as __he{})
+  exempt     __inv  emitted at interpreter.sessionbind.kz:153  (invocation-signature field-name sentinel carried as string-valued session-binding metadata, not emitted Zig code)
+  exempt     __koru_argc  emitted at target.kz:224  (C-target prelude global (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_argv  emitted at target.kz:225  (C-target prelude global (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_at2_{}  emitted at grid.c.kz:194  (C-lane two-dimensional grid bounds helper in grid.c.kz; output_emitted.c only)
+  exempt     __koru_at_{}  emitted at grid.c.kz:133  (C-lane grid bounds helper in grid.c.kz; output_emitted.c only)
+  exempt     __koru_brand_{}  emitted at store.c.kz:308  (C-lane store handle-brand constant in store.c.kz; output_emitted.c only)
+  exempt     __koru_cand_{}  emitted at regex.scan-js.kz:170  (per-pattern candidate local inside regex scan's JS dispatch text; output_emitted.js only)
+  exempt     __koru_chan_gen  emitted at channel.kz:706  (synthetic `.kc` routing filename for generated C channel cells, not emitted code)
+  exempt     __koru_chan_{}_{}_buf  emitted at channel.kz:692  (sequential C channel cell storage emitted through a `.kc` host line; output_emitted.c only)
+  exempt     __koru_chan_{}_{}_count  emitted at channel.kz:692  (sequential C channel cell occupancy emitted through a `.kc` host line; output_emitted.c only)
+  exempt     __koru_chan_{}_{}_head  emitted at channel.kz:692  (sequential C channel cell cursor emitted through a `.kc` host line; output_emitted.c only)
+  exempt     __koru_chan_{}_{}_tail  emitted at channel.kz:692  (sequential C channel cell cursor emitted through a `.kc` host line; output_emitted.c only)
+  exempt     __koru_comptime  emitted at target.kz:227  (field name inside C-target comptime placeholder structs (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_comptime_Expression  emitted at target.kz:227  (C-target comptime placeholder struct (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_comptime_Source  emitted at target.kz:228  (C-target comptime placeholder struct (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_concat  emitted at target.kz:212  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_continue_{}  emitted at control.switch-dispatch.kz:62  (template CONTINUATION MARKER, not emitted code: several modules (fmt, regex, switch, trellis) write it into a flow's inline_body, and src/emitter_helpers.zig:4296 emitInlineCodeResolvingSplices replaces every occurrence with that continuation's body before anything is written (js_emitter.zig:365 does the same for the JS target). The only path that leaves it verbatim is the `unresolvable; loud` fallback at emitter_helpers.zig:4374, which writes an undefined identifier Zig rejects — so no PASSING program can carry it. The derivation names ONE site per symbol; a file-keyed exemption over a multi-file symbol goes stale whenever scan order moves — attribution now lands on fmt.csprec.kz)
+  exempt     __koru_firstblk_done  emitted at store.query.kz:682  (the `host_is_cs` arm's `goto __koru_firstblk_done` first-block jump label; the Zig arm's label is plain `firstblk`)
+  exempt     __koru_grid_{}_size  emitted at grid.c.kz:88  (C-lane grid/pool storage size symbol in grid.c.kz; output_emitted.c only)
+  exempt     __koru_handle_of_{}  emitted at store.c.kz:331  (C-lane store handle encode helper in store.c.kz; output_emitted.c only)
+  exempt     __koru_i128  emitted at channel.kz:901  (return struct inside the C channel wait body; output_emitted.c only)
+  exempt     __koru_idx  emitted at grid.c.kz:227  (C-lane read lowering marker in grid.c.kz; output_emitted.c only)
+  exempt     __koru_intcast_u  emitted at target.kz:231  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_kernel_ptr_{}  emitted at kernel.kz:1985  (the self_elem substitution's output name — reachable only through the standalone kernel:self transform, which panics before emitting (pinned red by 390_056). Unlike its input sentinel this name WOULD be bare surface once the transform is fixed; the exemption lapses the day 390_056 goes green)
+  exempt     __koru_len_str  emitted at target.kz:215  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_lit_eq  emitted at parser.kz:609  (std/parser JS-target literal comparator (parser.kz:868, JS `===` template); the Zig dual __koru_lit_eq_{} is covered)
+  exempt     __koru_main_{}  emitted at parser.kz:784  (std/parser JS-target entrypoint (`function __koru_main_{s}()`, process.argv); JS output only)
+  exempt     __koru_match_buf_{}_{}  emitted at regex.kz:302  (|js arm of std/regex match — the subject copied into a `Buffer.from(...)`; Zig match emits __koru_match_in_/__koru_re_ which are covered (810_021))
+  exempt     __koru_max_ll  emitted at target.kz:168  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_min_ll  emitted at target.kz:169  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_pi  emitted at grid.c.kz:155  (C-lane pool-alloc initialization induction variable in grid.c.kz; output_emitted.c only)
+  exempt     __koru_raise_  emitted at target.kz:143  (C-target naming catalog row (`~std/target:name(c)`); instantiated raise helper names land in output_emitted.c, outside the Zig artifact scan)
+  exempt     __koru_re_int_{}_{}  emitted at regex.kz:303  (|js arm int-group coercion helper (`Number.isInteger` guard); only minted when a `|int|`-style field needs it under the JS target)
+  exempt     __koru_re_scan_int_{}_{}  emitted at regex.scan-js.kz:53  (|js arm int-group coercion helper for scan; JS-target only)
+  exempt     __koru_read_{}  emitted at store.ixrefs.kz:44  (emitted only under `storeHostTarget() == .cs` — the per-field handle-read call spelled as a method; the Zig arm resolves handles inline under different names)
+  exempt     __koru_readln_buf  emitted at target.kz:226  (C-target prelude global (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_rec_  emitted at target.kz:140  (C-target naming catalog row (`~std/target:name(c)`); instantiated record helper names land in output_emitted.c, outside the Zig artifact scan)
+  exempt     __koru_res_  emitted at target.kz:142  (C-target naming catalog row (`~std/target:name(c)`); instantiated result helper names land in output_emitted.c, outside the Zig artifact scan)
+  exempt     __koru_resolve_{}  emitted at store.c.kz:337  (C-lane store handle resolve helper in store.c.kz; output_emitted.c only)
+  exempt     __koru_ring_{}_buf  emitted at rings.new.kz:373  (sequential C ring cell storage emitted through a `.kc` host line; output_emitted.c only)
+  exempt     __koru_ring_{}_count  emitted at rings.new.kz:373  (sequential C ring cell occupancy emitted through a `.kc` host line; output_emitted.c only)
+  exempt     __koru_ring_{}_head  emitted at rings.new.kz:373  (sequential C ring cell cursor emitted through a `.kc` host line; output_emitted.c only)
+  exempt     __koru_ring_{}_tail  emitted at rings.new.kz:373  (sequential C ring cell cursor emitted through a `.kc` host line; output_emitted.c only)
+  exempt     __koru_rings_gen  emitted at rings.new.kz:391  (synthetic `.kc` routing filename for generated C ring cells, not emitted code)
+  exempt     __koru_row_of_{}  emitted at store.c.kz:319  (C-lane store handle decode helper in store.c.kz; output_emitted.c only)
+  exempt     __koru_scan_buf_{}_{}  emitted at regex.scan-js.kz:52  (|js arm of std/regex scan — same Buffer.from subject copy as the match twin; Zig scan carries its own covered names)
+  exempt     __koru_self_elem_{}  emitted at kernel.kz:1984  (substitution sentinel, never emitted even on a successful run: kernel.kz:1944-1955 replaces every occurrence with __koru_kernel_ptr_<hash>[i] before the loop is printed, and the emit at 2001-2018 interpolates only ptr_name, binding_name and the already-inlined body. Same class as __KORU_INLINE__ above. Its only writer is the standalone kernel:self transform, which today panics before it is even reached (pinned red by 390_056) — but a FIXED transform could not emit this name either, which is why this is an exemption and __koru_kernel_ptr_{} is not)
+  exempt     __koru_slice_{}  emitted at grid.c.kz:98  (C-lane fat-slice cursor type in grid.c.kz; output_emitted.c only)
+  exempt     __koru_snap  emitted at target.kz:148  (C-target naming catalog row (`~std/target:name(c)`); the snap cell name is C-lane output only)
+  exempt     __koru_stderr_write  emitted at io.cprec.kz:124  (|cs placeholder-write verb name, selected when to_fd == 2 in the CS print engine; C# text only)
+  exempt     __koru_stderr_write_f64  emitted at target.kz:221  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_stderr_write_f64_prec  emitted at target.kz:223  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_stderr_write_i64  emitted at target.kz:219  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_stdout_write  emitted at io.blkcs.kz:162  (|cs block-print write verb; C# text only)
+  exempt     __koru_stdout_write_f64  emitted at target.kz:220  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_stdout_write_f64_prec  emitted at target.kz:222  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_stdout_write_i64  emitted at target.kz:218  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_str_i64  emitted at target.kz:217  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_streq  emitted at target.kz:216  (C-target prelude helper (`~std/target:prelude(c)`); output_emitted.c only)
+  exempt     __koru_u128  emitted at target.kz:151  (C-target naming catalog row (`~std/target:name(c)`); the u128 cell type is C-lane output only)
+  exempt     __koru_unreachable  emitted at grid.c.kz:88  (C-lane grid/pool refusal helper call in grid.c.kz; output_emitted.c only)
+  exempt     __koru_wt  emitted at grid.c.kz:102  (C-lane walk-trip scratch variable in grid.c.kz; output_emitted.c only)
+  exempt     __pad  emitted at control.capture-preamble.kz:77  (C# one-field ValueTuple padding member emitted only when host_is_cs; output_emitted.cs only)
+  exempt     __ring_{}_dequeue  emitted at rings.new.kz:423  (same shape as __ring_{}_enqueue — the dequeue op materialises as `__ring_<n>_dequeue_event` plus `// >>> PROC` comments; the bare name never reaches code)
+  exempt     __ring_{}_enqueue  emitted at rings.new.kz:411  (synthOp name, not emitted surface: the op body emits as the `__ring_<n>_enqueue_event` handler struct (fullmatch fails) and its name appears verbatim only inside `// >>> PROC` comments the scan strips. Verified 2026-10-21 against 320_103's artifact)
+  exempt     __rings_anchor  emitted at rings.emit.kz:89  (dedup anchor: an event_decl spliced into the rings module_decl; materialises only as `__rings_anchor_event` (fullmatch fails) and inside string literals — the bare name never reaches code. Verified 2026-10-21 against 320_090's artifact: 4 textual hits, all comment-or-string)
+  exempt     __rings_decl_{}  emitted at rings.new.kz:73  (decl marker emitted by markerItem as a `// __rings_decl_<name> elem=...` host_line — comment-carried, the scan strips it by construction)
+  exempt     __slot  emitted at store.csemit.kz:39  (inside the `__koru_row_of` C# handle-decoder body (`public static long`); C# text only)
+  exempt     __slot32  emitted at store.csemit.kz:37  (same C# handle-decoder body; C# text only)
+  exempt     __store_watch_{}_{}_{}  emitted at store.c.kz:201  (C-lane per-field watch event name in store.c.kz; output_emitted.c only)
+  exempt     __test__  emitted at compiler.kz:1188  (a synthetic filename handed to Parser.init during test generation (compiler.kz:1431), quoted in a string the extractor reads as emitted text; not emitted code)
+  exempt     __type_ref  emitted at bridge.abandon.kz:118  (field-name sentinel the bridge's introspection verbs compare and serialise into JSON payloads; JSON data, not emitted Zig. Was bridge.hostverbs.kz until the bind part split moved the comparisons; attribution followed the move again)
+  exempt     __u  emitted at store.csemit.kz:36  (same C# handle-decoder body; C# text only)
+  exempt     __v_{}  emitted at channel.kz:851  (local value variable inside the sequential C channel step body; output_emitted.c only)
+  UNCOVERED  __KoruCluster  emitted at grid.new.kz:235 — no test's emitted output contains it
+  UNCOVERED  __gh  emitted at parser.zigemit.kz:233 — no test's emitted output contains it
+  UNCOVERED  __group  emitted at store.sweeps.kz:171 — no test's emitted output contains it
+  UNCOVERED  __hi  emitted at store.sweeps.kz:158 — no test's emitted output contains it
+  UNCOVERED  __koru_cluster  emitted at grid.new.kz:240 — no test's emitted output contains it
+  UNCOVERED  __koru_sweep_chunk  emitted at store.sweeps.kz:157 — no test's emitted output contains it
+  UNCOVERED  __koru_wb  emitted at store.watchrehome.kz:74 — no test's emitted output contains it
+  UNCOVERED  __lo  emitted at store.sweeps.kz:158 — no test's emitted output contains it
+  UNCOVERED  __pool  emitted at store.sweeps.kz:170 — no test's emitted output contains it
+  UNCOVERED  __store_finsert  emitted at grid.range.kz:1306 — no test's emitted output contains it
+  UNCOVERED  __width  emitted at store.sweeps.kz:172 — no test's emitted output contains it
+❌ variant-coverage fired — emitter surface no test has ever produced (see above)
+❌ Some tests failed
+
+koru: verified 19659600 node allocations and frees
+koru-par: verified 19659600 node allocations and frees
+koru-arena: verified 1200 builds and checks
+koru-hoist: verified 16383 node allocations and frees
+koru: verified 75497436 node allocations and frees
+koru-arena: verified 36 builds and checks
+

@@ -1,0 +1,18 @@
+group	kernels	mean_based_ms	median_based_ms	columns
+Koru	22	3.7565	3.6503	koru,koru-par,koru-fold,koru-hoist,koru-arena
+Koru without hoist	22	4.307	4.1909	koru,koru-par,koru-fold,koru-arena
+Koru serial + hoist	22	6.5274	6.4004	koru,koru-hoist
+Koru serial	22	8.2818	8.1361	koru
+C	22	13.3889	13.1897	c,cgcc3,cclang,cmap,carena,cexpert
+GCC -O3	22	17.4814	17.2549	cgcc3
+C expert	22	18.7739	18.516	cexpert
+Clang -O3	22	23.5504	23.2294	cclang
+Odin	22	26.0657	25.7198	odin
+Rust	22	27.2774	26.9469	rust
+Blood	22	29.1768	28.8207	blood
+OCaml	22	36.0553	35.6187	ocaml
+Osprey	22	36.3659	35.9944	osprey
+Haskell	22	49.8864	49.8964	haskell
+Bend	22	50.2333	50.007	bend,bend-par,bend-idiomatic
+C3	4			c3
+Mojo	19			mojo

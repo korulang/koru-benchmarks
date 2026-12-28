@@ -1,0 +1,17 @@
+kernel	port	status	mean_ms	sd_ms	mode	evidence
+tak	koru	measured	22.70	1.75	ReleaseFast	binary-inspection:safety-strings=0
+tak	cgcc3	measured	27.01	2.03	O3	compile-command
+tak	koru-par	measured	44.30	2.03	ReleaseFast	binary-inspection:safety-strings=0
+tak	cclang	measured	44.41	2.65	O3	compile-command
+tak	osprey	measured	44.54	3.39	release	compile-command
+tak	c	measured	44.67	2.62	O2	compile-command
+tak	blood	measured	44.73	2.74	release	compile-command
+tak	cexpert	measured	44.80	2.69	O3	compile-command
+tak	odin	measured	44.85	2.99	o:speed	compile-command
+tak	rust	measured	45.01	2.66	opt-level=3	compile-command
+tak	mojo	measured	51.35	3.12	O3-default	compile-command
+tak	bend-par	measured	52.68	3.08	native-via-clang	compile-command
+tak	bend-idiomatic	measured	53.22	2.48	native-via-clang	compile-command
+tak	ocaml	measured	54.41	2.82	O3-unsafe	compile-command
+tak	bend	measured	104.69	2.85	native-via-clang	compile-command
+tak	haskell	measured	104.91	5.12	O2	compile-command

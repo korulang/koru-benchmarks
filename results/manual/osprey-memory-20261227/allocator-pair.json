@@ -1,0 +1,68 @@
+{
+ "verdict": "PASS",
+ "bar": 1.0,
+ "ratio": 0.8205392063707949,
+ "interval": [
+  0.7806811782198635,
+  0.845734814486573
+ ],
+ "floor": 1.02703338724124,
+ "floor_candidate": 1.0269388121975802,
+ "floor_reference": 1.02703338724124,
+ "median_candidate_ms": 396.2112705,
+ "median_reference_ms": 482.866958,
+ "rounds": 10,
+ "load_before": "6.71 7.22 6.82",
+ "load_after": "5.90 6.99 6.75",
+ "protocol": "4 streams (candidate x2 labels, reference x2 labels) interleaved per round, order rotated; floor = worse twin spread at bootstrap p95; interval = bootstrap ratio CI widened by floor; all measured in this run",
+ "samples_ms": {
+  "c1": [
+   396.552,
+   384.1,
+   398.741,
+   397.518,
+   398.044,
+   385.667,
+   397.084,
+   396.359,
+   387.641,
+   384.776
+  ],
+  "c2": [
+   393.302,
+   397.073,
+   398.632,
+   386.431,
+   396.063,
+   393.99,
+   397.554,
+   395.578,
+   391.875,
+   396.613
+  ],
+  "r1": [
+   493.685,
+   482.971,
+   490.361,
+   494.864,
+   480.151,
+   491.244,
+   480.185,
+   478.795,
+   480.217,
+   480.299
+  ],
+  "r2": [
+   494.555,
+   490.824,
+   480.812,
+   477.83,
+   510.772,
+   479.756,
+   482.763,
+   492.511,
+   493.887,
+   482.661
+  ]
+ }
+}

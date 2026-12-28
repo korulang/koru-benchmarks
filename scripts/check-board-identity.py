@@ -31,7 +31,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF_LANG = "c"  # the machine-relative reference; present on every full board
-KORU_ARMS = ("koru", "koru-fold", "koru-par")
+KORU_ARMS = ("koru", "koru-fold", "koru-par", "koru-expert")
 BEND_ARMS = ("bend", "bend-par")
 
 

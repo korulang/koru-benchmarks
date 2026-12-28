@@ -2,6 +2,18 @@
   "comment": "Comparator-fidelity labels for the osprey-compute-kernels board. Single source of truth: bench.sh emits these onto result cells as comparator_class/comparator_note, and scripts/apply-comparator-labels.py backfills artifacts measured before the labels existed. A labeled cell is still measured and published \u2014 the label says what the cell does NOT prove.",
   "rules": [
     {
+      "kernels": ["binarytrees"],
+      "langs": ["koru-hoist"],
+      "class": "workload-elision-artifact",
+      "note": "One construction, check and disposal for 1200 identical iterations. Exclude from allocation comparisons."
+    },
+    {
+      "kernels": ["binarytrees"],
+      "langs": ["koru-arena"],
+      "class": "memory-protocol-artifact",
+      "note": "Reusable grid of i32 child indices. Compare with carena or cexpert, which store pointer pairs."
+    },
+    {
       "kernels": [
         "wordfreq"
       ],
@@ -23,7 +35,7 @@
         "cclang"
       ],
       "class": "memory-protocol-artifact",
-      "note": "per-node malloc/free memory protocol; compare binarytrees with carena, not this cell, for arena-backed like-for-like C"
+      "note": "Per-node malloc/free, matching the ordinary Koru port. For reusable storage compare carena."
     },
     {
       "kernels": [

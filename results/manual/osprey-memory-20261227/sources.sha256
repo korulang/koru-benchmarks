@@ -1,0 +1,7 @@
+63ef6cc29b0ed949f22fb551350a824639edcc3f1e0b6da75cddc8677d7dd78f  ../koru/src/emitter_helpers.zig
+2a77202d41bcf8df493921d7bbcd8160855a729f36d482a56f5e025f574991a0  ../koru/koru_std/tree.mint.kz
+80672aa61ca3c40f4ef7433623c5e998187fbaa55f648bbec2d17eb8c88ba1a7  ../koru/koru_std/tree.dispose.kz
+35afd05ad4f91373e8259d6fc05c630e18fd8dcbc4837925e6714d0433489701  suites/osprey-compute-kernels/koru-arena/binarytrees/binarytrees.k
+52fd192807093efebc370475655bc95b5cb5523a6a788b5604d1961f9c1a286c  suites/osprey-compute-kernels/koru-hoist/binarytrees/binarytrees.kz
+f32957c3def90fa9b4edfd34c736611ef4c3d90deb2ea5009e559b050ca5cfe5  suites/osprey-compute-kernels/koru-par/binarytrees/binarytrees.k
+c246de65e1fb53bccc8edf3b52eb93314675e912f90e8023d07324326a6902c4  suites/osprey-compute-kernels/koru/binarytrees/binarytrees.k

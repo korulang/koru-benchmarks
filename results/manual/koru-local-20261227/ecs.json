@@ -1,0 +1,360 @@
+{
+  "suite": "ecs-store",
+  "kind": "koru-inprocess",
+  "generated_at": "2026-12-27T19:32:32Z",
+  "machine": {
+    "os": "Darwin",
+    "arch": "arm64",
+    "cpu": "Apple M2 Pro",
+    "load_avg": "14.93 12.56 10.41"
+  },
+  "koru": {
+    "commit": "87543e15e"
+  },
+  "protocol": {
+    "instrument": "in-process std/time (std.time.nanoTimestamp) around the timed passes; per-iter ns = total_ns / timed_iters; median across process runs, interleaved across ports (run 1 of each, run 2 of each, ...)",
+    "process_runs": 5,
+    "warmup": "untimed in-process warmup as stated in each port's header (simple_iter family: 100 passes; simple_insert: one full pass into a separate warmup store; heavy_compute: 300 passes = 3 iterations)",
+    "flags": "koruc build (final binary ReleaseFast)",
+    "note": "Baseline numbers in baseline/ are criterion medians \u2014 a different instrument on the same machine. Adjacency is not a comparison. The reference components are f32: each port's _f32 variant matches that width, the f64 variant runs the same workload at double column width. simple_iter_1col writes ONE column per row where the full workload writes three. A port may print several total_ns lines (one per separately-timed block); they are summed before dividing by timed_iters.",
+    "category_boundary": "fragmented_iter and add_remove_component measure a DIFFERENT OPERATION than the reference engines: no archetypes exist, so iteration is 26 independent queries and add/remove is a presence-column write, not a row migration. These entries are never comparative claims; see MODEL.md."
+  },
+  "results": {
+    "add_remove_component": {
+      "status": "measured",
+      "median_ns_per_iter": 1952,
+      "min_ns_per_iter": 1598,
+      "runs_ns_per_iter": [
+        1928,
+        1960,
+        2068,
+        1598,
+        1952
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "add_remove_component_i32": {
+      "status": "measured",
+      "median_ns_per_iter": 985,
+      "min_ns_per_iter": 962,
+      "runs_ns_per_iter": [
+        1065,
+        985,
+        1065,
+        962,
+        972
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "fragmented_iter": {
+      "status": "measured",
+      "median_ns_per_iter": 128,
+      "min_ns_per_iter": 125,
+      "runs_ns_per_iter": [
+        128,
+        127,
+        129,
+        125,
+        130
+      ],
+      "timed_iters_per_run": 900,
+      "process_runs": 5
+    },
+    "fragmented_iter_f32": {
+      "status": "measured",
+      "median_ns_per_iter": 103,
+      "min_ns_per_iter": 97,
+      "runs_ns_per_iter": [
+        131,
+        99,
+        106,
+        97,
+        103
+      ],
+      "timed_iters_per_run": 900,
+      "process_runs": 5
+    },
+    "heavy_compute": {
+      "status": "measured",
+      "median_ns_per_iter": 1051362,
+      "min_ns_per_iter": 1041400,
+      "runs_ns_per_iter": [
+        1041400,
+        1042533,
+        1051362,
+        1076241,
+        1058804
+      ],
+      "timed_iters_per_run": 10,
+      "process_runs": 5
+    },
+    "heavy_compute_f32": {
+      "status": "measured",
+      "median_ns_per_iter": 508770,
+      "min_ns_per_iter": 502412,
+      "runs_ns_per_iter": [
+        502412,
+        723333,
+        510312,
+        504183,
+        508770
+      ],
+      "timed_iters_per_run": 10,
+      "process_runs": 5
+    },
+    "rf_fused_1": {
+      "status": "measured",
+      "median_ns_per_iter": 2312,
+      "min_ns_per_iter": 2204,
+      "runs_ns_per_iter": [
+        2420,
+        2204,
+        2656,
+        2236,
+        2312
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_fused_2": {
+      "status": "measured",
+      "median_ns_per_iter": 3535,
+      "min_ns_per_iter": 3446,
+      "runs_ns_per_iter": [
+        3557,
+        3446,
+        3534,
+        3535,
+        3568
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_fused_4": {
+      "status": "measured",
+      "median_ns_per_iter": 6327,
+      "min_ns_per_iter": 6239,
+      "runs_ns_per_iter": [
+        6239,
+        6327,
+        6640,
+        6783,
+        6279
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_fused_8": {
+      "status": "measured",
+      "median_ns_per_iter": 12597,
+      "min_ns_per_iter": 12392,
+      "runs_ns_per_iter": [
+        12541,
+        12392,
+        12597,
+        13565,
+        12860
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_stripe_1": {
+      "status": "measured",
+      "median_ns_per_iter": 2235,
+      "min_ns_per_iter": 2149,
+      "runs_ns_per_iter": [
+        2180,
+        2149,
+        2353,
+        2235,
+        2240
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_stripe_2": {
+      "status": "measured",
+      "median_ns_per_iter": 4499,
+      "min_ns_per_iter": 4412,
+      "runs_ns_per_iter": [
+        4442,
+        4412,
+        4886,
+        4499,
+        4501
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_stripe_4": {
+      "status": "measured",
+      "median_ns_per_iter": 9157,
+      "min_ns_per_iter": 8740,
+      "runs_ns_per_iter": [
+        8740,
+        8857,
+        9157,
+        10417,
+        9491
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_stripe_8": {
+      "status": "measured",
+      "median_ns_per_iter": 17851,
+      "min_ns_per_iter": 17621,
+      "runs_ns_per_iter": [
+        17851,
+        17621,
+        17842,
+        18601,
+        18315
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_sweeps_1": {
+      "status": "measured",
+      "median_ns_per_iter": 2367,
+      "min_ns_per_iter": 2160,
+      "runs_ns_per_iter": [
+        2160,
+        2204,
+        2369,
+        2367,
+        2375
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_sweeps_2": {
+      "status": "measured",
+      "median_ns_per_iter": 4679,
+      "min_ns_per_iter": 4648,
+      "runs_ns_per_iter": [
+        4679,
+        4679,
+        4862,
+        4648,
+        4781
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_sweeps_4": {
+      "status": "measured",
+      "median_ns_per_iter": 9652,
+      "min_ns_per_iter": 9618,
+      "runs_ns_per_iter": [
+        9756,
+        9652,
+        9618,
+        9866,
+        9649
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "rf_sweeps_8": {
+      "status": "measured",
+      "median_ns_per_iter": 21842,
+      "min_ns_per_iter": 18954,
+      "runs_ns_per_iter": [
+        18954,
+        22389,
+        19587,
+        31239,
+        21842
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "simple_insert": {
+      "status": "measured",
+      "median_ns_per_iter": 170366,
+      "min_ns_per_iter": 145650,
+      "runs_ns_per_iter": [
+        174983,
+        145650,
+        148350,
+        189633,
+        170366
+      ],
+      "timed_iters_per_run": 5,
+      "process_runs": 5
+    },
+    "simple_insert_f32": {
+      "status": "measured",
+      "median_ns_per_iter": 72017,
+      "min_ns_per_iter": 70300,
+      "runs_ns_per_iter": [
+        72017,
+        70950,
+        70300,
+        73550,
+        81641
+      ],
+      "timed_iters_per_run": 5,
+      "process_runs": 5
+    },
+    "simple_iter": {
+      "status": "measured",
+      "median_ns_per_iter": 6421,
+      "min_ns_per_iter": 6305,
+      "runs_ns_per_iter": [
+        6460,
+        6421,
+        6305,
+        6412,
+        6555
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "simple_iter_1col": {
+      "status": "measured",
+      "median_ns_per_iter": 2252,
+      "min_ns_per_iter": 2191,
+      "runs_ns_per_iter": [
+        2257,
+        2225,
+        2252,
+        2308,
+        2191
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "simple_iter_1col_f32": {
+      "status": "measured",
+      "median_ns_per_iter": 784,
+      "min_ns_per_iter": 780,
+      "runs_ns_per_iter": [
+        780,
+        782,
+        799,
+        784,
+        792
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    },
+    "simple_iter_f32": {
+      "status": "measured",
+      "median_ns_per_iter": 4368,
+      "min_ns_per_iter": 4285,
+      "runs_ns_per_iter": [
+        4285,
+        4392,
+        4354,
+        4464,
+        4368
+      ],
+      "timed_iters_per_run": 1000,
+      "process_runs": 5
+    }
+  }
+}

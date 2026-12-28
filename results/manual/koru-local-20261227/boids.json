@@ -1,0 +1,102 @@
+{
+  "suite": "ecs-store",
+  "scenario": "boids_kaigen",
+  "tier": "exploratory",
+  "generated_at": "2026-12-27T19:28:10.330664+00:00",
+  "machine": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "load_start": [
+    7.02197265625,
+    10.599609375,
+    9.2861328125
+  ],
+  "cpu": "Apple M2 Pro",
+  "benchmark_head": "3bc8ab5650aac7c682898f13a8d225df54f5b2a6",
+  "koru_source_head": "87543e15e495ab96c2f77e580726ee7d72cd6902",
+  "compiler": "/private/tmp/koru-local-board.mHxWO9/tool/zig-out/bin/koruc",
+  "zig": "0.15.2",
+  "protocol": "ReleaseFast, f32, single thread, 255 repeating starts. Simulation only. Median ns/step across processes. No warmup.",
+  "hashes": {
+    "koruc": "f19bbb2edf87749acb803c49196bdf4db3e6a3de06d07568bf14df682aeada31",
+    "main.k": "e92f30e323c986779945fd84a21b1128d0a33d92fb6c87b38164d401a5198aa8",
+    "bench-inprocess.sh": "23dbf80c33bb02c2f0ba42ecf35c6b22859b4e428672d2cb1f4ff844311aa245",
+    "output_emitted.zig": "d9fd5b5d86bb3df40baf93e02c3ed06350ef78d5d165242250e29891c736d76d",
+    "a.out": "6bb765461d5ecd377ec599c3a8b9fb857e8c3ea442c117b1ab88e81733358cd0"
+  },
+  "controls": [
+    [
+      58,
+      107,
+      473540
+    ],
+    [
+      58,
+      108,
+      473516
+    ],
+    [
+      255,
+      900,
+      2082167
+    ],
+    [
+      16000,
+      180,
+      131038907
+    ]
+  ],
+  "results": {
+    "10000": {
+      "sink": 79562107,
+      "steps": 100,
+      "elapsed_ns": {
+        "koru_store": [
+          13233167,
+          10118125,
+          10009875,
+          9990417,
+          10138958
+        ]
+      },
+      "median_ns_per_step": {
+        "koru_store": 101181.25
+      }
+    },
+    "100000": {
+      "sink": 795075014,
+      "steps": 100,
+      "elapsed_ns": {
+        "koru_store": [
+          36190833,
+          37669667,
+          31347375,
+          32172291,
+          35226125
+        ]
+      },
+      "median_ns_per_step": {
+        "koru_store": 352261.25
+      }
+    },
+    "1000000": {
+      "sink": 7950655747,
+      "steps": 100,
+      "elapsed_ns": {
+        "koru_store": [
+          182241042,
+          182208375,
+          200579708,
+          211551416,
+          178881083
+        ]
+      },
+      "median_ns_per_step": {
+        "koru_store": 1822410.42
+      }
+    }
+  },
+  "load_end": [
+    10.8779296875,
+    10.64697265625,
+    9.4658203125
+  ]
+}

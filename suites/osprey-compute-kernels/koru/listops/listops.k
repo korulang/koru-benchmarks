@@ -42,6 +42,10 @@ pub tor hash-at { s: i64, i: i64 } -> i64
 
 hash-at = r1(x: s + i): h1 |> r1(x: h1): h2 -> h2
 
+pub tor checksum { sum: i64 } -> i64
+
+checksum -> @rem(sum, 1000000007)
+
 capture { seed: 1[i64] }
 ! as sd |> std/io:read-lines()
     ! line l |> to-int(s: l): v |> seed-of(v): sv |> captured { seed: sv }
@@ -54,5 +58,4 @@ capture { seed: 1[i64] }
                 ! each i |> hash-at(a.s, i: @as(i64, @intCast(i))): h |> std/grid:stored { xs[@as(usize, @intCast(i))].v: @rem(h, 1000) }: _
             |> for(0..4000)
                 ! each i |> captured { acc: a.acc + xs[@as(usize, @intCast(i))].v + @as(i64, @intFromBool(xs[@as(usize, @intCast(i))].v < 500)) }
-    | captured res |> captured { acc: @rem(res.acc, 1000000007) }
-    | captured resm |> std/io:print.ln("{{ resm.acc:d }}")
+    | captured res |> checksum(sum: res.acc): answer |> std/io:print.ln("{{ answer:d }}")

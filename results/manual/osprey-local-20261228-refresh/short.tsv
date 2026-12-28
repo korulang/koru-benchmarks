@@ -1,0 +1,6 @@
+kernel	Koru_port	C_port	Koru_median_ms	C_median_ms	Koru_over_C	lower	upper	verdict
+exprtree	koru	cexpert	3.73629	4.36296	0.85637	0.84053	0.87209	PASS
+listops	koru	c	2.46988	2.48544	0.99374	0.96966	1.01974	REFUSED-TOO-NOISY
+primes	koru-expert	cexpert	2.49817	2.50327	0.99796	0.96607	1.02897	REFUSED-TOO-NOISY
+textstats	koru	cgcc3	2.94137	3.23902	0.90811	0.88999	0.92698	PASS
+wordfreq	koru	cgcc3	2.52629	2.68023	0.94257	0.91109	0.97564	PASS

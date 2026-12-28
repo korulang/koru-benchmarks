@@ -1,0 +1,48 @@
+kernel	test	Koru_port	peer_port	Koru_median_ms	peer_median_ms	Koru_over_peer	lower	upper	result
+ackermann	best	koru	cgcc3	27.8157	17.42901	1.59594	0.55614	4.07692	unresolved
+binarytrees	best	koru-hoist	cexpert	2.96	53.25458	0.05558	0.02038	0.11802	Koru faster
+coins	best	koru	c	1.78082	48.58744	0.03665	0.01309	0.11422	Koru faster
+collatz	best	koru-par	cclang	5.62797	26.7812	0.21015	0.19904	0.22198	Koru faster
+coprime	best	koru-par	cexpert	23.62224	105.29252	0.22435	0.19951	0.24742	Koru faster
+digitsum	best	koru-par	c	6.49015	22.70613	0.28583	0.27476	0.29886	Koru faster
+exprtree	best	koru	cexpert	6.54428	7.58765	0.86249	0.82466	0.90021	Koru faster
+factorial	best	koru-par	cexpert	10.7368	27.11723	0.39594	0.37383	0.42368	Koru faster
+fib	best	koru	cexpert	1.64256	17.30439	0.09492	0.08405	0.10461	Koru faster
+gcdsum	best	koru-par	cclang	21.27708	108.89471	0.19539	0.1595	0.24263	Koru faster
+hanoi	best	koru	c	1.75279	22.68445	0.07727	0.06959	0.08464	Koru faster
+isqrt	best	koru-par	cgcc3	10.66075	49.15208	0.21689	0.19603	0.24171	Koru faster
+josephus	best	koru	c	32.48456	31.5945	1.02817	0.5077	2.15403	unresolved
+listops	best	koru	c	1.71592	1.91429	0.89638	0.84022	0.95158	Koru faster
+mutual	best	koru-par	cexpert	4.16393	27.11545	0.15356	0.14452	0.16352	Koru faster
+nestedloop	best	koru	cgcc3	2.19101	53.56633	0.0409	0.01371	0.08335	Koru faster
+pascal	best	koru	c	1.62902	45.42459	0.03586	0.02592	0.04733	Koru faster
+powmod	best	koru-par	cclang	5.70887	74.03837	0.07711	0.0713	0.08399	Koru faster
+primes	best	koru-par	cexpert	8.03551	2.02379	3.97053	3.71008	4.24704	peer faster
+tak	best	koru	cexpert	21.17982	25.44697	0.83231	0.41952	1.66527	unresolved
+textstats	best	koru	cgcc3	3.39444	4.37716	0.77549	0.32246	2.24282	unresolved
+wordfreq	best	koru-fold	c	1.83515	2.54153	0.72207	0.63066	0.81194	Koru faster
+primes-sieve	best	koru-par	cexpert	17.0261	193.02304	0.08821	0.06245	0.12662	Koru faster
+ackermann	serial	koru	cgcc3	34.53427	17.563	1.96631	0.61951	4.14565	unresolved
+binarytrees	serial	koru	cgcc3	314.11325	285.16386	1.10152	0.97649	1.20236	unresolved
+coins	serial	koru	cgcc3	2.01143	48.00447	0.0419	0.01503	0.08079	Koru faster
+collatz	serial	koru	cgcc3	25.29092	35.00629	0.72247	0.63971	0.82551	Koru faster
+coprime	serial	koru	cgcc3	86.24049	85.77586	1.00542	0.99824	1.01282	unresolved
+digitsum	serial	koru	cgcc3	21.92874	22.37637	0.98	0.95023	1.00538	unresolved
+exprtree	serial	koru	cgcc3	6.68537	33.38618	0.20024	0.14002	0.27935	Koru faster
+factorial	serial	koru	cgcc3	41.07979	39.75917	1.03322	1.02753	1.03896	peer faster
+fib	serial	koru	cgcc3	1.66622	48.21716	0.03456	0.02938	0.04174	Koru faster
+gcdsum	serial	koru	cgcc3	87.11359	96.28576	0.90474	0.89274	0.91559	Koru faster
+hanoi	serial	koru	cgcc3	1.73148	31.38018	0.05518	0.04666	0.06476	Koru faster
+isqrt	serial	koru	cgcc3	44.48583	41.50627	1.07179	0.5507	2.73904	unresolved
+josephus	serial	koru	cgcc3	32.31085	31.69976	1.01928	0.78845	1.29717	unresolved
+listops	serial	koru	cgcc3	1.6823	1.91893	0.87669	0.4659	1.65852	unresolved
+mutual	serial	koru	cgcc3	28.33844	26.65649	1.0631	0.9647	1.15698	unresolved
+nestedloop	serial	koru	cgcc3	1.50208	54.52343	0.02755	0.01291	0.04844	Koru faster
+pascal	serial	koru	cgcc3	1.54848	41.09327	0.03768	0.01392	0.16755	Koru faster
+powmod	serial	koru	cgcc3	8.31107	60.56452	0.13723	0.05952	0.26713	Koru faster
+primes	serial	koru	cgcc3	32.39891	35.41636	0.9148	0.64793	1.23995	unresolved
+tak	serial	koru	cgcc3	20.92478	36.45455	0.574	0.55144	0.60334	Koru faster
+textstats	serial	koru	cgcc3	4.15257	4.37996	0.94808	0.64361	1.27696	unresolved
+wordfreq	serial	koru	cgcc3	1.91314	1.1077	1.72713	0.33834	4.02255	unresolved
+primes-sieve	serial	koru	cgcc3	40.33114	531.76546	0.07584	0.05741	0.10105	Koru faster
+tak	bend	koru	bend-par	20.84942	37.44215	0.55684	0.44494	0.71479	Koru faster

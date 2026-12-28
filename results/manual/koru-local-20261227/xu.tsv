@@ -1,0 +1,125 @@
+case	port	runner_status	mean_ms	sd_ms	stdout_check
+ackermann	koru	measured	23.45	2.13	match
+aes128_decrypt	koru	measured	23.57	1.47	terminator
+aes128_encrypt	koru	measured	12.34	1.35	terminator
+aes128_key_setup	koru	measured	2.63	0.60	match
+aes192_encrypt	koru	measured	14.39	1.33	terminator
+aes192_key_setup	koru	measured	2.40	0.39	match
+aes256_decrypt	koru	measured	31.22	1.66	terminator
+aes256_encrypt	koru	measured	16.52	1.55	terminator
+aes256_key_setup	koru	measured	2.93	0.44	match
+algorithm_search	koru	measured	170.89	4.04	match
+array_ops	koru	measured	3.54	0.50	match
+astar_maze	koru	measured	10.42	0.99	match
+avl_tree	koru	measured	40.58	2.32	match
+awfy_json_parser	koru	measured	6.49	0.95	match
+awfy_richards	koru	measured	18.69	1.58	match
+base64_codec	koru	measured	4.29	0.70	match
+bloom_filter	koru	measured	18.65	1.51	match
+bm25_search	koru	measured	17.15	1.30	match
+brainfuck_vm	koru	measured	12.66	0.99	match
+btree_index	koru	measured	32.53	1.44	match
+builder	koru	measured	1.69	0.44	match
+byte_view	koru	measured	1.60	0.36	match
+chacha20_stream	koru	measured	4.51	0.48	match
+chase_index	koru	measured	104.42	2.27	match
+coins	koru	measured	1.68	0.30	match
+collatz	koru	measured	13.06	0.74	match
+consistent_hash	koru	measured	32.95	1.72	match
+copy_bytes	koru	measured	17.55	2.65	match
+crc32_iso	koru	measured	18.93	0.93	match
+csv_aggregate	koru	measured	20.94	1.33	match
+digitsum	koru	measured	8.04	0.80	match
+expr_bytecode_vm	koru	measured	14.40	1.25	match
+expr_tree	koru	measured	3.79	0.63	match
+f64_sum	koru	measured	20.45	0.98	match
+factorial_mod	koru	measured	42.05	1.72	match
+fib	koru	measured	18.64	1.04	match
+file_roundtrip	koru	measured	25.87	16.30	match
+gcd_sum	koru	measured	87.36	2.33	match
+hanoi	koru	measured	1.57	0.29	match
+heap_priority	koru	measured	18.05	1.79	match
+hex_codec	koru	measured	9.38	1.05	match
+hmac_pbkdf2	koru	measured	75.25	3.34	terminator
+http_router_parse	koru	measured	35.91	1.97	match
+huffman_coding	koru	measured	31.40	1.93	match
+image_sobel_blur	koru	measured	6.54	0.46	match
+isqrt	koru	measured	12.20	1.12	match
+josephus	koru	measured	37.04	1.73	match
+json_tokenizer	koru	measured	3.26	0.34	match
+kmeans_cluster	koru	measured	7.57	1.05	match
+levenshtein_dp	koru	measured	19.36	0.56	match
+loop_sum	koru	measured	7.77	1.00	match
+lru_cache	koru	measured	23.73	1.22	match
+lsm_compaction	koru	measured	56.20	2.12	match
+map_ops	koru	measured	1.75	0.40	match
+matmul	koru	measured	7.09	1.14	match
+md5_chain	koru	measured	13.79	0.69	match
+merge_sort	koru	measured	2.19	0.37	match
+mlp_inference	koru	measured	16.19	1.27	match
+mutual_recursion	koru	measured	16.96	1.17	match
+nested_loop	koru	measured	21.88	1.21	match
+order_book_match	koru	measured	8.04	0.92	match
+osprey_binarytrees	koru	measured	2.14	0.29	match
+osprey_coprime	koru	measured	75.34	2.84	match
+osprey_fib	koru	measured	1.59	0.29	match
+osprey_listops	koru	measured	1.64	0.29	match
+osprey_nestedloop	koru	measured	2.06	0.28	match
+osprey_primes	koru	measured	8.57	0.90	match
+osprey_quicksort	koru	measured	2.43	0.37	match
+osprey_textstats	koru	measured	2.63	0.38	match
+pascal	koru	measured	1.59	0.30	match
+physics_collision	koru	measured	24.54	1.28	match
+plb2_bedcov	koru	measured	136.70	3.60	match
+plb2_nqueen	koru	measured	1312.36	8.50	match
+plb2_sudoku	koru	measured	21.52	1.40	match
+powmod	koru	measured	5.83	0.62	match
+quicksort_hoare	koru	measured	34.94	2.31	match
+raytrace_sphere	koru	measured	9.44	1.00	match
+regex_nfa	koru	measured	8.91	0.77	match
+regexp_log_ops	koru	measured	4684.75	13.41	match
+ring_buffer	koru	measured	41.98	1.45	match
+scan_dep	koru	measured	52.06	1.62	match
+scimark_fft	koru	measured	5.39	0.57	match
+scimark_lu	koru	measured	4.42	0.51	match
+scimark_montecarlo	koru	measured	12.65	1.11	match
+scimark_sor	koru	measured	14.54	1.19	match
+scimark_sparse	koru	measured	17.94	1.35	match
+sha256_chain	koru	measured	2.73	0.43	match
+sieve_primes	koru	measured	4.09	0.66	match
+skynet	koru	measured	1.58	0.30	match
+slab_allocator	koru	measured	9.29	0.95	match
+sort_lcg	koru	measured	2.35	0.44	match
+sql_query_exec	koru	measured	34.12	1.56	match
+sroa_vec3	koru	measured	11.36	0.70	match
+startup	koru	measured	1.59	0.35	match
+string_build	koru	measured	1.93	0.45	match
+string_count	koru	measured	4.53	0.38	match
+tak	koru	measured	22.94	1.83	match
+template_render	koru	measured	59.30	2.97	match
+timing_wheel	koru	measured	11.98	1.08	match
+toml_config_parse	koru	measured	20.85	1.36	match
+treap_ops	koru	measured	26.63	1.29	match
+utf8_text_norm	koru	measured	30.08	1.59	match
+wal_log_recovery	koru	measured	41.00	2.00	match
+websocket_frame	koru	measured	65.17	2.50	match
+word_frequency	koru	measured	1.80	0.33	match
+x25519_dh	koru	measured	37.33	1.97	terminator
+aes192_decrypt	koru	benchable=false			
+chan_ping	koru	benchable=false			
+fn_val_sum	koru	benchable=false			
+iface_sum	koru	benchable=false			
+lz4_block_codec	koru	benchable=false			
+lzw_codec	koru	benchable=false			
+match_sum	koru	benchable=false			
+math_bits	koru	benchable=false			
+method_sum	koru	benchable=false			
+myers_diff	koru	benchable=false			
+parallel_mapreduce	koru	benchable=false			
+protobuf_varint	koru	benchable=false			
+regexp_search_cap	koru	benchable=false			
+string_repeat	koru	benchable=false			
+strings_io	koru	benchable=false			
+thread_ring	koru	benchable=false			
+w2_reverse_bytes	koru	benchable=false			
+w2_rotate_right	koru	benchable=false			

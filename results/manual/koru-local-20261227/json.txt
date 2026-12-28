@@ -1,0 +1,14 @@
+== build (koruc, sibling checkout) ==
+== correctness gates ==
+  reject gate: OK (PARSE-ERROR 1:27103 expected "([^"\\]|\\.)*" found end of input)
+  reject gate (koru_stdjson): OK
+  reject gate (koru_c): OK
+  accept gate: OK (python cross-check)
+  cliff gate: OK (right=5092851 left=5070893 passes)
+== timed passes (3s each, same doc: 27102 bytes) ==
+-- schema-extract lane (uniform.json: every field bound; doc.json: meta only) --
+  koru std/json:parse    [schema-extract]  specialized   passes=123063   best   1281.7 MB/s  (reps: 1276.6 1254.5 1281.7)
+  koru std/json:parse    [schema-extract]  specialized   passes=105496   best    953.1 MB/s  (reps: 949.9 953.1 953.0)
+-- recognizer lane --
+  koru std/parser        [recognizer]      general-lib   passes=66050    best    596.7 MB/s  (reps: 596.7 591.7 581.9)
+  koru std/parser -> C   [recognizer]      general-lib   passes=63647    best    575.0 MB/s  (reps: 571.7 548.9 575.0)

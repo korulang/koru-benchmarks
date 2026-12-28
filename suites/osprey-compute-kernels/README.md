@@ -39,24 +39,26 @@ every kernel is now measured.
 
 - `fib`, `hanoi`, `ackermann`, `tak`, `pascal`, `coins`
 
-**Formerly "blocked on an absent language feature" — now all GREEN via the
-flat-arena pattern** (proven by LangArena's `binarytrees_arena`): recursive
-union types become `std/grid` rows with preorder-arithmetic child indexes;
-the traversal chases the stored indexes so the tree materializes honestly.
-The disclosure is that allocation pressure (the kernel's nominal axis) is
-not measured — the arena is allocated once and overwritten per iteration.
-Board metadata therefore labels the malloc/free C columns
-`memory-protocol-artifact` and races a separate **`carena`** comparator
-(`binarytrees_arena.c`) for allocate-once like-for-like C.
+### Binarytrees
 
-- `binarytrees` — **GREEN (SHOWN)** `19659600`. Owned-pointer port: real
-  per-node `malloc`/`free` via `mint-node`/`free-tree`, 1200 iterations of
-  `make(13) |> check`. The driver is an explicit tail-recursive `drive`,
-  not a capture-fold: the fold form let `hoistInvariantLoopPrefix` prove
-  the loop-invariant body and collapse 1200 builds into one (oracle-correct
-  but it measured LICM, not allocation). `koru-par` uses a `[parallel]`
-  fork-join `solve` over serial `chunk` drivers — same real work, spread
-  across the thread pool.
+Run `../../bench.sh binarytrees`. Each entry must print `19659600`. The
+checksum alone cannot distinguish repeated work from a hoisted invariant.
+Before timing, `check-binarytrees.py` counts operations in a separate copy
+of the emitted Zig. A failed check excludes the cell as `WORK-FAIL`.
+
+| Port | Work per process | Comparison |
+|---|---|---|
+| koru | 1,200 depth-13 trees, 19,659,600 node allocations and frees via std/tree | Per-node C or Clang |
+| koru-par | Same counts, partitioned by parallel for with worker-local trees | Serial koru |
+| koru-arena | 1,200 builds and checks in a reusable grid of child indices | carena and cexpert use pointer pairs |
+| koru-hoist | One 16,383-node tree, one check, 1,200 uses of that check | Invariant elimination only |
+
+The serial driver recurses explicitly. The hoist case keeps the historical
+owned-node procedures with the shared allocator. Exclude it from rankings
+for allocation throughput.
+
+### Other data structures
+
 - `exprtree` — **GREEN (SHOWN)** `900720437`. `{tag,a,b}` arena, 32767 rows,
   Lit/Add/Mul tags; recursive `eval` chase.
 - `listops` — **GREEN (SHOWN)** `15992435`. Flat `xs[4000]` grid, matching
@@ -186,9 +188,7 @@ Port-specific caveats, documented in each file:
   cutoff — naive full-fork measured ~4x *slower* (values crossing the
   fork boundary). `binarytrees`-par still loses to sequential.
 
-Note the board is driven by `reference/cases/` (all 22 kernels), so a
-kernel with no Koru port — `binarytrees`, `exprtree`, `listops` — still
-gets a row showing what the gap costs in the other languages.
+The board discovers rows from `reference/cases/` even when a port is absent.
 
 ## The `odin` column
 

@@ -1,0 +1,24 @@
+kernel	Koru_ms	Koru_port	C_ms	C_port	Koru_time_over_C	Koru_serial_ms	GCC_O3_ms	Clang_O3_ms	Bend_ms	Bend_port
+ackermann	31.73	koru	26.06	cgcc3	1.2176	31.73	26.06	43.23	94.88	bend
+binarytrees	2.79	koru-hoist	42.31	cexpert	0.0659	322.17	308.84	350.9	197.44	bend-idiomatic
+coins	1.58	koru	29.49	c	0.0536	1.58	32.77	47.39	18.57	bend-idiomatic
+collatz	4.81	koru-par	25.21	cclang	0.1908	23.01	25.28	25.21	23.45	bend-par
+coprime	9.5	koru-par	88.67	cexpert	0.1071	93.42	90.93	90.6	67.95	bend-par
+digitsum	3.42	koru-par	19.51	c	0.1753	16.84	22.4	22.01	27.46	bend-par
+exprtree	6.02	koru	7.12	cexpert	0.8455	6.02	32.88	30.97	25.37	bend-idiomatic
+factorial	4.29	koru-par	27.41	cexpert	0.1565	43.51	46.5	45.1	84.33	bend-idiomatic
+fib	1.25	koru	17.27	cexpert	0.0724	1.25	29.12	32.74	10.99	bend-idiomatic
+gcdsum	8.61	koru-par	93.96	cclang	0.0916	87.41	98.38	93.96	63.91	bend-par
+hanoi	1.26	koru	22.53	c	0.0559	1.26	23.04	53.9	159.82	bend-idiomatic
+isqrt	4.47	koru-par	29.87	cgcc3	0.1496	35.71	29.87	30.14	25.04	bend-par
+josephus	46.18	koru	35.22	c	1.3112	46.18	39.63	36.03	38.33	bend-idiomatic
+listops	1.49	koru	1.62	c	0.9198	1.49	1.68	1.65	2.33	bend-idiomatic
+mutual	2.54	koru-par	25.89	cexpert	0.0981	28.83	26.46	27.8	7.91	bend-par
+nestedloop	1.81	koru	54.13	cgcc3	0.0334	1.81	54.13	54.79	36.45	bend-par
+pascal	1.02	koru	30.42	c	0.0335	1.02	35.21	46.78	42.14	bend-idiomatic
+powmod	3.55	koru-par	48.81	cclang	0.0727	16.82	63.7	48.81	139.5	bend-idiomatic
+primes	5.04	koru-par	1.68	cexpert	3.0	30.17	32.45	29.06	17.28	bend-par
+tak	37.72	koru	31.03	cexpert	1.2156	37.72	39.52	72.22	22.32	bend-par
+textstats	3.87	koru	4.05	cgcc3	0.9556	3.87	4.05	4.52	7.53	bend-par
+wordfreq	1.75	koru-fold	2.26	c	0.7743	1.76	2.43	2.84	3.1	bend-idiomatic
+primes-sieve	19.29	koru-par	175.34	cexpert	0.11	47.18	549.76	559.29		

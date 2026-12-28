@@ -115,28 +115,14 @@ build_lang() {
   local lang="$1" name="$2" out="$3"
   local cdir="$SUITE/reference/cases/$name"
   case "$lang" in
-    koru)
-      local kdir="$SUITE/koru/$name"; local ksrc=""
-      [ -f "$kdir/$name.kz" ] && ksrc="$name.kz"; [ -f "$kdir/$name.k" ] && ksrc="$name.k"
+    koru|koru-aos|koru-soa|koru-fold|koru-par|koru-arena|koru-hoist|koru-expert)
+      local kdir="$SUITE/$lang/$name" ksrc="" w="$TMP/kv_${lang}_$name"
+      [ -f "$kdir/$name.kz" ] && ksrc="$name.kz"
+      [ -f "$kdir/$name.k" ] && ksrc="$name.k"
       [ -n "$ksrc" ] || return 1
-      local w="$TMP/k_$name"; rm -rf "$w"; mkdir -p "$w"; cp "$kdir/$ksrc" "$w/"
-      ( cd "$w" && "$KORUC" build --release=fast "$ksrc" >/dev/null 2>&1 ) && [ -x "$w/a.out" ] && mv -f "$w/a.out" "$out" ;;
-    koru-aos|koru-soa)
-      local kdir="$SUITE/$lang/$name"; local ksrc=""
-      [ -f "$kdir/$name.kz" ] && ksrc="$name.kz"; [ -f "$kdir/$name.k" ] && ksrc="$name.k"
-      [ -n "$ksrc" ] || return 1
-      local w="$TMP/kv_${lang}_$name"; rm -rf "$w"; mkdir -p "$w"; cp "$kdir/$ksrc" "$w/"
-      ( cd "$w" && "$KORUC" build --release=fast "$ksrc" >/dev/null 2>&1 ) && [ -x "$w/a.out" ] && mv -f "$w/a.out" "$out" ;;
-    koru-fold)
-      local kdir="$SUITE/koru-fold/$name"; [ -f "$kdir/$name.k" ] || return 1
-      local w="$TMP/kf_$name"; rm -rf "$w"; mkdir -p "$w"; cp "$kdir/$name.k" "$w/"
-      ( cd "$w" && "$KORUC" build --release=fast "$name.k" >/dev/null 2>&1 ) && [ -x "$w/a.out" ] && mv -f "$w/a.out" "$out" ;;
-    koru-par)
-      local kdir="$SUITE/koru-par/$name"; local ksrc=""
-      [ -f "$kdir/$name.kz" ] && ksrc="$name.kz"; [ -f "$kdir/$name.k" ] && ksrc="$name.k"
-      [ -n "$ksrc" ] || return 1
-      local w="$TMP/kp_$name"; rm -rf "$w"; mkdir -p "$w"; cp "$kdir/$ksrc" "$w/"
-      ( cd "$w" && "$KORUC" build --release=fast "$ksrc" >/dev/null 2>&1 ) && [ -x "$w/a.out" ] && mv -f "$w/a.out" "$out" ;;
+      mkdir -p "$w" && cp "$kdir/$ksrc" "$w/" || return 1
+      ( cd "$w" && "$KORUC" build --release=fast "$ksrc" >/dev/null 2>&1 ) &&
+        [ -x "$w/a.out" ] && mv -f "$w/a.out" "$out" ;;
     c)       have cc     && [ -f "$cdir/$name.c" ]  && cc -O2 -o "$out" "$cdir/$name.c" 2>/dev/null ;;
     # Max-opt columns matching koruc ReleaseFast / rustc opt-level=3 —
     # all at baseline ISA (no -march=native) to match what the rest emit.
@@ -191,12 +177,12 @@ build_lang() {
   esac
 }
 
-LANGS=(koru koru-aos koru-soa koru-fold koru-par c cgcc3 cclang cmap carena cexpert rust haskell ocaml osprey c3 odin blood mojo bend bend-par bend-idiomatic)
+LANGS=(koru koru-aos koru-soa koru-fold koru-par koru-arena koru-hoist koru-expert c cgcc3 cclang cmap carena cexpert rust haskell ocaml osprey c3 odin blood mojo bend bend-par bend-idiomatic)
 # Compiled-contender field — only these are built and timed; blowout
 # languages are never invoked. Everything else in LANGS still gets a column
 # but reports NOT-RUN, distinguishable from ABSENT (an in-field toolchain
 # that is missing). KORU_BENCH_FIELD="a b c" overrides the field.
-FIELD=( ${KORU_BENCH_FIELD:-koru koru-aos koru-soa koru-fold koru-par c cmap carena cexpert cgcc3 cclang rust osprey odin blood bend bend-idiomatic} )
+FIELD=( ${KORU_BENCH_FIELD:-koru koru-aos koru-soa koru-fold koru-par koru-arena koru-hoist koru-expert c cmap carena cexpert cgcc3 cclang rust osprey odin blood bend bend-idiomatic} )
 in_field() { local f; for f in "${FIELD[@]}"; do [ "$f" = "$1" ] && return 0; done; return 1; }
 
 # ── Build-mode provenance ──────────────────────────────────────────────────
@@ -221,6 +207,7 @@ in_field() { local f; for f in "${FIELD[@]}"; do [ "$f" = "$1" ] && return 0; do
 #     layer between flag and binary. The exact command is stamped per row.
 declare -A BM_MODE=(
   [koru]="ReleaseFast" [koru-aos]="ReleaseFast" [koru-soa]="ReleaseFast"
+  [koru-arena]="ReleaseFast" [koru-hoist]="ReleaseFast" [koru-expert]="ReleaseFast"
   [koru-fold]="ReleaseFast" [koru-par]="ReleaseFast"
   [c]="O2" [cgcc3]="O3" [cclang]="O3" [cmap]="O2" [carena]="O2"
   [rust]="opt-level=3" [haskell]="O2" [ocaml]="O3-unsafe"
@@ -230,6 +217,7 @@ declare -A BM_MODE=(
 declare -A BM_CMD=(
   [koru]="koruc build --release=fast" [koru-aos]="koruc build --release=fast"
   [koru-soa]="koruc build --release=fast" [koru-fold]="koruc build --release=fast"
+  [koru-arena]="koruc build --release=fast" [koru-hoist]="koruc build --release=fast" [koru-expert]="koruc build --release=fast"
   [koru-par]="koruc build --release=fast"
   [c]="cc -O2" [cgcc3]="gcc -O3" [cclang]="clang -O3"
   [cmap]="cc -O2" [carena]="cc -O2"
@@ -262,10 +250,10 @@ zig_mode_verify() {
 }
 
 printf '%-12s' kernel
-for lang in "${LANGS[@]}"; do printf '%10s' "$lang"; done
+for lang in "${LANGS[@]}"; do printf ' %10s' "$lang"; done
 printf '\n'
 printf '%-12s' '------'
-for lang in "${LANGS[@]}"; do printf '%10s' '------'; done
+for lang in "${LANGS[@]}"; do printf ' %10s' '------'; done
 printf '\n'
 
 # The board is driven by reference/cases (the complete 22-kernel list), not by
@@ -304,6 +292,15 @@ for casedir in "$SUITE"/reference/cases/*/; do
             "$name" "$lang" "$bm" "$bcmd" >&2
           ms[$lang]="UNVER"
           printf '%s\t%s\tunverified\t\t\tUNVERIFIED\tbinary-inspection-failed\n' "$name" "$lang" >> "$ROWS"
+          continue
+        fi
+      fi
+      # All four tree ports have the same checksum even if 1199 builds
+      # disappear. Check a separate instrumented copy before timing.
+      if [[ "$name" == binarytrees && "$lang" == koru* ]]; then
+        if ! python3 "$SUITE/check-binarytrees.py" "$lang" "$TMP/kv_${lang}_$name/output_emitted.zig"; then
+          ms[$lang]="WORK-FAIL"
+          printf '%s\t%s\twork-failed\t\t\t%s\t%s\n' "$name" "$lang" "$bm" "$bev" >> "$ROWS"
           continue
         fi
       fi
@@ -348,15 +345,15 @@ for casedir in "$SUITE"/reference/cases/*/; do
       printf '%s\t%s\tabsent\t\t\tn/a\tbuild-failed-or-absent\n' "$name" "$lang" >> "$ROWS"
     fi
   done
-  printf '%-12s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s %10s
-' "$name" \
-    "${ms[koru]:-—}" "${ms[koru-aos]:-—}" "${ms[koru-soa]:-—}" "${ms[koru-fold]:-—}" "${ms[koru-par]:-—}" "${ms[c]:-—}" "${ms[cgcc3]:-—}" "${ms[cclang]:-—}" "${ms[cmap]:-—}" "${ms[carena]:-—}" "${ms[cexpert]:-—}" "${ms[rust]:-—}" "${ms[haskell]:-—}" "${ms[ocaml]:-—}" "${ms[osprey]:-—}" "${ms[c3]:-—}" "${ms[odin]:-—}" "${ms[blood]:-—}" "${ms[mojo]:-—}" "${ms[bend]:-—}" "${ms[bend-par]:-—}" "${ms[bend-idiomatic]:-—}"
+  printf '%-12s' "$name"
+  for lang in "${LANGS[@]}"; do printf ' %10s' "${ms[$lang]:-—}"; done
+  printf '\n'
   unset ms
 done
 
 echo
 echo "Values are mean wall-clock milliseconds (hyperfine -N, warmup $WARMUP, min-runs $MINRUNS) on this machine."
-echo "'—' = toolchain/source absent or build failed · 'WRONG' = built but failed the oracle (excluded) · 'UNVER' = build mode not proven by binary inspection (excluded, never timed) · 'NOT-RUN' = outside the compiled-contender field (KORU_BENCH_FIELD)."
+echo "'—' = toolchain/source absent or build failed · 'WORK-FAIL' = tree work check failed · 'WRONG' = built but failed the oracle (excluded) · 'UNVER' = build mode not proven by binary inspection (excluded, never timed) · 'NOT-RUN' = outside the compiled-contender field (KORU_BENCH_FIELD)."
 
 # Persist the board as a provenance-carrying artifact (results/latest.json).
 # Only a FULL run writes it — a filtered run is a partial board and must never
@@ -468,6 +465,9 @@ out = {
         "build_mode_policy": "every timed binary carries build_mode (the mode the harness passed at compile time) + build_evidence. zig/koru binaries are proven by binary inspection — safety-check panic strings must be absent for ReleaseFast/Small, present for Debug/ReleaseSafe; a binary that cannot prove its mode is status=unverified, excluded from all numbers, and logged UNVERIFIED-MODE. other toolchains carry single-hop compile-command provenance (the harness invoked the compiler directly this run; no hidden default layer).",
         "flags": {
             "koru": "koruc build (ReleaseFast)",
+            "koru-arena": "koruc build (ReleaseFast) — reusable grid with child indices",
+            "koru-hoist": "koruc build (ReleaseFast) — invariant prefix, one tree",
+            "koru-expert": "koruc build (ReleaseFast) — primes uses one odds-only std/field:mark-multiples sieve below 200000",
             "koru-aos": "koruc build (ReleaseFast) — array-of-structs layout variant",
             "koru-soa": "koruc build (ReleaseFast) — struct-of-arrays layout variant",
             "koru-fold": "koruc build (ReleaseFast) — flat fold/identity port",
