@@ -95,7 +95,9 @@ exact rules on that same machine.
 
 ## Status
 
-First light. One suite is landing:
+- [**hbench**](suites/hbench/) includes 15 single-threaded benchmarks and
+  five parallel counterparts with the upstream references. Run
+  `python3 suites/hbench/run.py --cc cc --check-only` to check the full set.
 
 - **`osprey-compute-kernels`** — 22 naive compute kernels (integer recursion,
   folds, and data-structure stress) vendored from the

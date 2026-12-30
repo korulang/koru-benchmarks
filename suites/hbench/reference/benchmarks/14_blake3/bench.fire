@@ -1,0 +1,206 @@
+-- Pure-language streaming BLAKE3 Merkle-tree hashing over 128 MiB (128 x 1 MiB)
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+def u32(x: u64) : u64 := Bit.and(x, 4_294_967_295)
+def add32(a: u64, b: u64) : u64 := Bit.and(Bit.add(a, b), 4_294_967_295)
+def rotr32(x: u64, n: u64) : u64
+  requires n > 0 && n < 32
+:= Bit.and(Bit.or(Bit.shr(x, n), Bit.shl(x, 32 - n)), 4_294_967_295)
+
+def loadU32(b: Bytes, off: u64) : u64
+  requires off <= 1_000_000_000 && off + 4 <= byteLen(b)
+:=
+  Bit.or(Bit.or(byteGet(b, off), Bit.shl(byteGet(b, off + 1), 8)),
+         Bit.or(Bit.shl(byteGet(b, off + 2), 16), Bit.shl(byteGet(b, off + 3), 24)))
+
+-- State ByteBuf layout (len = 4096):
+--   0..63     : IV[0..7]
+--   64..191   : MSG_PERM[0..15]
+--   192..319  : st[0..15]
+--   320..447  : m[0..15]
+--   448..575  : tmp[0..15]
+--   576..639  : cv[0..7]
+--   640..767  : words[0..15]
+--   768..895  : out[0..15]
+--   896..959  : new_cv[0..7]
+--   960..967  : stack_len
+--   968..975  : chunk_counter
+--   1024..4479: cv_stack[54][8] (54 * 64 = 3456 bytes) -> total = 4608 bytes!
+
+def initB3(s: MutBytes) : u64 requires byteLen(s) = 4608 :=
+  let _iv := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(s, 0, 1779033703), byteSet64(s, 8, 3144134277)), byteSet64(s, 16, 1013904242)), byteSet64(s, 24, 2773480762)), byteSet64(s, 32, 1359893119)), byteSet64(s, 40, 2600822924)), byteSet64(s, 48, 528734635)), byteSet64(s, 56, 1541459225));
+  let _p0 := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(s, 64, 2), byteSet64(s, 72, 6)), byteSet64(s, 80, 3)), byteSet64(s, 88, 10)), byteSet64(s, 96, 7)), byteSet64(s, 104, 0)), byteSet64(s, 112, 4)), byteSet64(s, 120, 13));
+  let _p1 := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(s, 128, 1), byteSet64(s, 136, 11)), byteSet64(s, 144, 12)), byteSet64(s, 152, 5)), byteSet64(s, 160, 9)), byteSet64(s, 168, 14)), byteSet64(s, 176, 15)), byteSet64(s, 184, 8));
+  let _z := Bit.add(byteSet64(s, 960, 0), byteSet64(s, 968, 0));
+  0
+
+partial def fillBuf(m: MutBytes, i: u64) : u64
+  requires byteLen(m) = 1_048_576
+:=
+  if i >= 1_048_576 then 0 else
+  let v := Bit.and(Bit.xor(Bit.add(Bit.mul(i, 31), 17), Bit.shr(i, 7)), 255);
+  let _ := byteSet(m, i, v);
+  fillBuf(m, i + 1)
+
+def gFn(s: MutBytes, a: u64, b: u64, c: u64, d: u64, mx: u64, my: u64) : u64
+  requires byteLen(s) = 4608 && a < 16 && b < 16 && c < 16 && d < 16
+:=
+  let ao := 192 + a * 8;
+  let bo := 192 + b * 8;
+  let co := 192 + c * 8;
+  let do := 192 + d * 8;
+  let va1 := add32(add32(byteGet64(s, ao), byteGet64(s, bo)), mx);
+  let vd1 := rotr32(Bit.xor(byteGet64(s, do), va1), 16);
+  let vc1 := add32(byteGet64(s, co), vd1);
+  let vb1 := rotr32(Bit.xor(byteGet64(s, bo), vc1), 12);
+  let va2 := add32(add32(va1, vb1), my);
+  let vd2 := rotr32(Bit.xor(vd1, va2), 8);
+  let vc2 := add32(vc1, vd2);
+  let vb2 := rotr32(Bit.xor(vb1, vc2), 7);
+  Bit.add(Bit.add(byteSet64(s, ao, va2), byteSet64(s, bo, vb2)),
+          Bit.add(byteSet64(s, co, vc2), byteSet64(s, do, vd2)))
+
+partial def permuteM(s: MutBytes, i: u64) : u64
+  requires byteLen(s) = 4608
+:=
+  if i >= 16 then 0 else
+  let pi := byteGet64(s, 64 + i * 8);
+  let _ := if pi < 16 then byteSet64(s, 448 + i * 8, byteGet64(s, 320 + pi * 8)) else 0;
+  permuteM(s, i + 1)
+
+partial def copyTmpToM(s: MutBytes, i: u64) : u64
+  requires byteLen(s) = 4608
+:=
+  if i >= 16 then 0 else
+  let _ := byteSet64(s, 320 + i * 8, byteGet64(s, 448 + i * 8));
+  copyTmpToM(s, i + 1)
+
+partial def b3Rounds(s: MutBytes, r: u64) : u64
+  requires byteLen(s) = 4608
+:=
+  if r >= 7 then 0 else
+  let _0 := gFn(s, 0, 4, 8, 12, byteGet64(s, 320), byteGet64(s, 328));
+  let _1 := gFn(s, 1, 5, 9, 13, byteGet64(s, 336), byteGet64(s, 344));
+  let _2 := gFn(s, 2, 6, 10, 14, byteGet64(s, 352), byteGet64(s, 360));
+  let _3 := gFn(s, 3, 7, 11, 15, byteGet64(s, 368), byteGet64(s, 376));
+  let _4 := gFn(s, 0, 5, 10, 15, byteGet64(s, 384), byteGet64(s, 392));
+  let _5 := gFn(s, 1, 6, 11, 12, byteGet64(s, 400), byteGet64(s, 408));
+  let _6 := gFn(s, 2, 7, 8, 13, byteGet64(s, 416), byteGet64(s, 424));
+  let _7 := gFn(s, 3, 4, 9, 14, byteGet64(s, 432), byteGet64(s, 440));
+  let _p := if r < 6 then Bit.add(permuteM(s, 0), copyTmpToM(s, 0)) else 0;
+  b3Rounds(s, r + 1)
+
+partial def b3Compress(s: MutBytes, cvOff: u64, counter: u64, flags: u64) : u64
+  requires byteLen(s) = 4608 && cvOff <= 600
+:=
+  let _st0 := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(s, 192, byteGet64(s, cvOff)), byteSet64(s, 200, byteGet64(s, cvOff + 8))), byteSet64(s, 208, byteGet64(s, cvOff + 16))), byteSet64(s, 216, byteGet64(s, cvOff + 24))), byteSet64(s, 224, byteGet64(s, cvOff + 32))), byteSet64(s, 232, byteGet64(s, cvOff + 40))), byteSet64(s, 240, byteGet64(s, cvOff + 48))), byteSet64(s, 248, byteGet64(s, cvOff + 56)));
+  let _st1 := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(s, 256, byteGet64(s, 0)), byteSet64(s, 264, byteGet64(s, 8))), byteSet64(s, 272, byteGet64(s, 16))), byteSet64(s, 280, byteGet64(s, 24))), byteSet64(s, 288, u32(counter))), byteSet64(s, 296, u32(Bit.shr(counter, 32)))), byteSet64(s, 304, 64)), byteSet64(s, 312, flags));
+  let _m0 := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(s, 320, byteGet64(s, 640)), byteSet64(s, 328, byteGet64(s, 648))), byteSet64(s, 336, byteGet64(s, 656))), byteSet64(s, 344, byteGet64(s, 664))), byteSet64(s, 352, byteGet64(s, 672))), byteSet64(s, 360, byteGet64(s, 680))), byteSet64(s, 368, byteGet64(s, 688))), byteSet64(s, 376, byteGet64(s, 696)));
+  let _m1 := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(s, 384, byteGet64(s, 704)), byteSet64(s, 392, byteGet64(s, 712))), byteSet64(s, 400, byteGet64(s, 720))), byteSet64(s, 408, byteGet64(s, 728))), byteSet64(s, 416, byteGet64(s, 736))), byteSet64(s, 424, byteGet64(s, 744))), byteSet64(s, 432, byteGet64(s, 752))), byteSet64(s, 440, byteGet64(s, 760)));
+  let _r := b3Rounds(s, 0);
+  let _o0 := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(s, 768, Bit.xor(byteGet64(s, 192), byteGet64(s, 256))), byteSet64(s, 776, Bit.xor(byteGet64(s, 200), byteGet64(s, 264)))), byteSet64(s, 784, Bit.xor(byteGet64(s, 208), byteGet64(s, 272)))), byteSet64(s, 792, Bit.xor(byteGet64(s, 216), byteGet64(s, 280)))), byteSet64(s, 800, Bit.xor(byteGet64(s, 224), byteGet64(s, 288)))), byteSet64(s, 808, Bit.xor(byteGet64(s, 232), byteGet64(s, 296)))), byteSet64(s, 816, Bit.xor(byteGet64(s, 240), byteGet64(s, 304)))), byteSet64(s, 824, Bit.xor(byteGet64(s, 248), byteGet64(s, 312))));
+  0
+
+partial def loadWords(s: MutBytes, buf: Bytes, boff: u64, i: u64) : u64
+  requires byteLen(s) = 4608 && byteLen(buf) = 1_048_576 && boff <= 1_048_512
+:=
+  if i >= 16 then 0 else
+  let _ := byteSet64(s, 640 + i * 8, loadU32(buf, boff + i * 4));
+  loadWords(s, buf, boff, i + 1)
+
+partial def copy8(s: MutBytes, dstOff: u64, srcOff: u64, i: u64) : u64
+  requires byteLen(s) = 4608 && dstOff <= 4544 && srcOff <= 4544
+:=
+  if i >= 8 then 0 else
+  let _ := byteSet64(s, dstOff + i * 8, byteGet64(s, srcOff + i * 8));
+  copy8(s, dstOff, srcOff, i + 1)
+
+partial def hashChunkBlocks(s: MutBytes, buf: Bytes, off: u64, cctr: u64, b: u64) : u64
+  requires byteLen(s) = 4608 && byteLen(buf) = 1_048_576 && off <= 1_047_552
+:=
+  if b >= 16 then copy8(s, 896, 576, 0) else
+  let _lw := loadWords(s, buf, off + b * 64, 0);
+  let fl := Bit.or(if b = 0 then 1 else 0, if b = 15 then 2 else 0);
+  let _cp := b3Compress(s, 576, cctr, fl);
+  let _cc := copy8(s, 576, 768, 0);
+  hashChunkBlocks(s, buf, off, cctr, b + 1)
+
+partial def mergeStack(s: MutBytes, totalChunks: u64) : u64
+  requires byteLen(s) = 4608
+:=
+  if Bit.and(totalChunks, 1) != 0 then 0 else
+  let slen := byteGet64(s, 960);
+  if slen = 0 || slen > 54 then 0 else
+  let nslen := slen - 1;
+  let _wsl := byteSet64(s, 960, nslen);
+  let topOff := 1024 + nslen * 64;
+  let _l := copy8(s, 640, topOff, 0);
+  let _r := copy8(s, 704, 896, 0);
+  let fl := if totalChunks = 131_072 && nslen = 0 then 12 else 4;
+  let _cp := b3Compress(s, 0, 0, fl);
+  let _nc := copy8(s, 896, 768, 0);
+  mergeStack(s, Bit.shr(totalChunks, 1))
+
+partial def hashChunksInBuf(s: MutBytes, buf: Bytes, off: u64) : u64
+  requires byteLen(s) = 4608 && byteLen(buf) = 1_048_576
+:=
+  if off > 1_047_552 then 0 else
+  let _ic := copy8(s, 576, 0, 0);
+  let cctr := byteGet64(s, 968);
+  let _hc := hashChunkBlocks(s, buf, off, cctr, 0);
+  let ncctr := Bit.add(cctr, 1);
+  let _wc := byteSet64(s, 968, ncctr);
+  let _ms := mergeStack(s, ncctr);
+  let slen := byteGet64(s, 960);
+  let _ps := if slen < 54 then
+    Bit.add(copy8(s, 1024 + slen * 64, 896, 0), byteSet64(s, 960, slen + 1))
+  else 0;
+  hashChunksInBuf(s, buf, off + 1024)
+
+partial def hashReps(s: MutBytes, buf: Bytes, rep: u64) : u64
+  requires byteLen(s) = 4608 && byteLen(buf) = 1_048_576
+:=
+  if rep >= 128 then 0 else
+  let _h := hashChunksInBuf(s, buf, 0);
+  hashReps(s, buf, rep + 1)
+
+def hexChar(n: u64) : u64 := if n < 10 then Bit.add(48, n) else Bit.add(87, n)
+
+partial def pushDigest(out: ByteBuf, s: Bytes, i: u64) : ByteBuf
+  requires byteLen(s) = 4608
+:=
+  if i >= 8 then out else
+  let w := byteGet64(s, 1024 + i * 8);
+  let b0 := Bit.and(w, 255);
+  let b1 := Bit.and(Bit.shr(w, 8), 255);
+  let b2 := Bit.and(Bit.shr(w, 16), 255);
+  let b3 := Bit.and(Bit.shr(w, 24), 255);
+  let o0 := if byteBufLen(out) < 1024 then byteBufPush(out, hexChar(Bit.shr(b0, 4))) else out;
+  let o1 := if byteBufLen(o0) < 1024 then byteBufPush(o0, hexChar(Bit.and(b0, 15))) else o0;
+  let o2 := if byteBufLen(o1) < 1024 then byteBufPush(o1, hexChar(Bit.shr(b1, 4))) else o1;
+  let o3 := if byteBufLen(o2) < 1024 then byteBufPush(o2, hexChar(Bit.and(b1, 15))) else o2;
+  let o4 := if byteBufLen(o3) < 1024 then byteBufPush(o3, hexChar(Bit.shr(b2, 4))) else o3;
+  let o5 := if byteBufLen(o4) < 1024 then byteBufPush(o4, hexChar(Bit.and(b2, 15))) else o4;
+  let o6 := if byteBufLen(o5) < 1024 then byteBufPush(o5, hexChar(Bit.shr(b3, 4))) else o5;
+  let o7 := if byteBufLen(o6) < 1024 then byteBufPush(o6, hexChar(Bit.and(b3, 15))) else o6;
+  pushDigest(o7, s, i + 1)
+
+partial def main() : u64 uses [Io] :=
+  let buf := byteBuf(1_048_576);
+  let s := byteBuf(4608);
+  let _fb := if byteBufLen(buf) = 1_048_576 then fillBuf(byteBufMutBytes(buf), 0) else 0;
+  let _ib := if byteBufLen(s) = 4608 then initB3(byteBufMutBytes(s)) else 0;
+  let _hr := if byteBufLen(s) = 4608 && byteBufLen(buf) = 1_048_576
+             then hashReps(byteBufMutBytes(s), byteBufBytes(buf), 0) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := if byteBufLen(s) = 4608 then pushDigest(out0, byteBufBytes(s), 0) else out0;
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 10) else out1;
+  let w := writeAll(Io.stdout, byteBufBytes(out2), 0);
+  if w != 0 then 1 else 0

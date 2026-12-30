@@ -1,0 +1,428 @@
+-- Multi-threaded BLAKE3 over 256 MiB (64 independent 4 MiB Merkle trees).
+-- Uses Fire's built-in parFor (runtime/heap.c caps worker pool at MAX_THREADS = 8).
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+def u32(x: u64) : u64 := Bit.and(x, 4_294_967_295)
+def add32(a: u64, b: u64) : u64 := Bit.and(Bit.add(a, b), 4_294_967_295)
+def rotr32(x: u64, n: u64) : u64
+  requires n > 0 && n < 32
+:= Bit.and(Bit.or(Bit.shr(x, n), Bit.shl(x, 32 - n)), 4_294_967_295)
+
+-- Buffer layout (u64 words):
+--   0 .. 23               : IV[0..7] at 0..7, MSG_PERM[0..15] at 8..23
+--   24 .. 1_048_599       : input words (1_048_576 u32 words packed as 4 MiB input, 1 u32/word)
+--   1_048_600 .. 1_310_743: chunk_cvs? Wait: 64 tasks share identical 4 MiB input bytes!
+--     So there are ONLY 4096 unique chunk hashes (at chunk index 0..4095) * 64 counters!
+--     Wait: counter = task_id * 4096 + local_chunk, so compute ALL 64 * 4096 = 262_144 chunk CVs!
+--     No: parFor over 4096 indices (each computes 1 chunk index across all 64 tasks, storing in task_digests?
+--     Even cleaner: 4096 workers * 96 scratch words = 393_216 words (~3 MiB) + 2_097_152 CV output words (16 MiB)
+--     Total = 24 + 1_048_576 + 2_097_152 + 393_216 = 3_538_968 words (~27 MiB).
+-- Wait: 4096 = 64 * 64 -> worker w = 0..4095 handles chunk c = w for all 64 tasks?
+--     Yes! Then in main (partial def), fold the 64 Merkle trees of 4096 chunk CVs each!
+-- Scratch offsets relative to s (size 96):
+--   0..15: st, 16..31: m, 32..47: tmp, 48..55: cv, 56..71: words, 72..87: out
+
+def initInput(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && i < 1_048_576
+:=
+  let base := i * 4;
+  let b0 := Bit.and(Bit.xor(Bit.add(Bit.mul(base, 31), 17), Bit.shr(base, 7)), 255);
+  let i1 := base + 1;
+  let b1 := Bit.and(Bit.xor(Bit.add(Bit.mul(i1, 31), 17), Bit.shr(i1, 7)), 255);
+  let i2 := base + 2;
+  let b2 := Bit.and(Bit.xor(Bit.add(Bit.mul(i2, 31), 17), Bit.shr(i2, 7)), 255);
+  let i3 := base + 3;
+  let b3 := Bit.and(Bit.xor(Bit.add(Bit.mul(i3, 31), 17), Bit.shr(i3, 7)), 255);
+  let w := Bit.or(Bit.or(b0, Bit.shl(b1, 8)), Bit.or(Bit.shl(b2, 16), Bit.shl(b3, 24)));
+  atomicStore(b, Bit.add(24, i), w)
+
+def initMeta(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && i = 0
+:=
+  let _0 := atomicStore(b, 0, 1779033703);
+  let _1 := atomicStore(b, 1, 3144134277);
+  let _2 := atomicStore(b, 2, 1013904242);
+  let _3 := atomicStore(b, 3, 2773480762);
+  let _4 := atomicStore(b, 4, 1359893119);
+  let _5 := atomicStore(b, 5, 2600822924);
+  let _6 := atomicStore(b, 6, 528734635);
+  let _7 := atomicStore(b, 7, 1541459225);
+  let _p0 := atomicStore(b, 8, 2);
+  let _p1 := atomicStore(b, 9, 6);
+  let _p2 := atomicStore(b, 10, 3);
+  let _p3 := atomicStore(b, 11, 10);
+  let _p4 := atomicStore(b, 12, 7);
+  let _p5 := atomicStore(b, 13, 0);
+  let _p6 := atomicStore(b, 14, 4);
+  let _p7 := atomicStore(b, 15, 13);
+  let _p8 := atomicStore(b, 16, 1);
+  let _p9 := atomicStore(b, 17, 11);
+  let _p10 := atomicStore(b, 18, 12);
+  let _p11 := atomicStore(b, 19, 5);
+  let _p12 := atomicStore(b, 20, 9);
+  let _p13 := atomicStore(b, 21, 14);
+  let _p14 := atomicStore(b, 22, 15);
+  atomicStore(b, 23, 8)
+
+def gPair(b: Atomics, s: u64, ab: u64, cd: u64, mx: u64, my: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872
+:=
+  let ai := Bit.and(ab, 15);
+  let bi := Bit.and(Bit.shr(ab, 4), 15);
+  let ci := Bit.and(cd, 15);
+  let di := Bit.and(Bit.shr(cd, 4), 15);
+  let va0 := atomicLoad(b, Bit.add(s, ai));
+  let vb0 := atomicLoad(b, Bit.add(s, bi));
+  let vc0 := atomicLoad(b, Bit.add(s, ci));
+  let vd0 := atomicLoad(b, Bit.add(s, di));
+  let va1 := add32(add32(va0, vb0), mx);
+  let vd1 := rotr32(Bit.xor(vd0, va1), 16);
+  let vc1 := add32(vc0, vd1);
+  let vb1 := rotr32(Bit.xor(vb0, vc1), 12);
+  let va2 := add32(add32(va1, vb1), my);
+  let vd2 := rotr32(Bit.xor(vd1, va2), 8);
+  let vc2 := add32(vc1, vd2);
+  let vb2 := rotr32(Bit.xor(vb1, vc2), 7);
+  let _0 := atomicStore(b, Bit.add(s, ai), va2);
+  let _1 := atomicStore(b, Bit.add(s, bi), vb2);
+  let _2 := atomicStore(b, Bit.add(s, ci), vc2);
+  atomicStore(b, Bit.add(s, di), vd2)
+
+def perm4(b: Atomics, s: u64, i: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && i <= 12
+:=
+  let p0 := Bit.and(atomicLoad(b, 8 + i), 15);
+  let p1 := Bit.and(atomicLoad(b, 9 + i), 15);
+  let p2 := Bit.and(atomicLoad(b, 10 + i), 15);
+  let p3 := Bit.and(atomicLoad(b, 11 + i), 15);
+  let _0 := atomicStore(b, Bit.add(s + 32, i), atomicLoad(b, Bit.add(s + 16, p0)));
+  let _1 := atomicStore(b, Bit.add(s + 33, i), atomicLoad(b, Bit.add(s + 16, p1)));
+  let _2 := atomicStore(b, Bit.add(s + 34, i), atomicLoad(b, Bit.add(s + 16, p2)));
+  atomicStore(b, Bit.add(s + 35, i), atomicLoad(b, Bit.add(s + 16, p3)))
+
+def copyM4(b: Atomics, s: u64, i: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && i <= 12
+:=
+  let _0 := atomicStore(b, Bit.add(s + 16, i), atomicLoad(b, Bit.add(s + 32, i)));
+  let _1 := atomicStore(b, Bit.add(s + 17, i), atomicLoad(b, Bit.add(s + 33, i)));
+  let _2 := atomicStore(b, Bit.add(s + 18, i), atomicLoad(b, Bit.add(s + 34, i)));
+  atomicStore(b, Bit.add(s + 19, i), atomicLoad(b, Bit.add(s + 35, i)))
+
+def roundOnce(b: Atomics, s: u64, doPerm: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872
+:=
+  let _0 := gPair(b, s, 64, 200, atomicLoad(b, s + 16), atomicLoad(b, s + 17));
+  let _1 := gPair(b, s, 81, 217, atomicLoad(b, s + 18), atomicLoad(b, s + 19));
+  let _2 := gPair(b, s, 98, 234, atomicLoad(b, s + 20), atomicLoad(b, s + 21));
+  let _3 := gPair(b, s, 115, 251, atomicLoad(b, s + 22), atomicLoad(b, s + 23));
+  let _4 := gPair(b, s, 80, 250, atomicLoad(b, s + 24), atomicLoad(b, s + 25));
+  let _5 := gPair(b, s, 97, 203, atomicLoad(b, s + 26), atomicLoad(b, s + 27));
+  let _6 := gPair(b, s, 114, 216, atomicLoad(b, s + 28), atomicLoad(b, s + 29));
+  let _7 := gPair(b, s, 67, 233, atomicLoad(b, s + 30), atomicLoad(b, s + 31));
+  if doPerm = 0 then 0 else
+  let _a := perm4(b, s, 0);
+  let _b := perm4(b, s, 4);
+  let _c := perm4(b, s, 8);
+  let _d := perm4(b, s, 12);
+  let _e := copyM4(b, s, 0);
+  let _f := copyM4(b, s, 4);
+  let _g := copyM4(b, s, 8);
+  copyM4(b, s, 12)
+
+def copy8A(b: Atomics, dst: u64, src: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && dst <= 3_538_960 && src <= 3_538_960
+:=
+  let _0 := atomicStore(b, dst, atomicLoad(b, src));
+  let _1 := atomicStore(b, dst + 1, atomicLoad(b, src + 1));
+  let _2 := atomicStore(b, dst + 2, atomicLoad(b, src + 2));
+  let _3 := atomicStore(b, dst + 3, atomicLoad(b, src + 3));
+  let _4 := atomicStore(b, dst + 4, atomicLoad(b, src + 4));
+  let _5 := atomicStore(b, dst + 5, atomicLoad(b, src + 5));
+  let _6 := atomicStore(b, dst + 6, atomicLoad(b, src + 6));
+  atomicStore(b, dst + 7, atomicLoad(b, src + 7))
+
+def compressBlock(b: Atomics, s: u64, inOff: u64, counter: u64, flags: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && inOff <= 1_048_584
+:=
+  let _cv := copy8A(b, s, s + 48);
+  let _iv0 := atomicStore(b, s + 8, atomicLoad(b, 0));
+  let _iv1 := atomicStore(b, s + 9, atomicLoad(b, 1));
+  let _iv2 := atomicStore(b, s + 10, atomicLoad(b, 2));
+  let _iv3 := atomicStore(b, s + 11, atomicLoad(b, 3));
+  let _c0 := atomicStore(b, s + 12, u32(counter));
+  let _c1 := atomicStore(b, s + 13, u32(Bit.shr(counter, 32)));
+  let _bl := atomicStore(b, s + 14, 64);
+  let _fl := atomicStore(b, s + 15, flags);
+  let _m0 := copy8A(b, s + 16, inOff);
+  let _m1 := copy8A(b, s + 24, Bit.add(inOff, 8));
+  let _r0 := roundOnce(b, s, 1);
+  let _r1 := roundOnce(b, s, 1);
+  let _r2 := roundOnce(b, s, 1);
+  let _r3 := roundOnce(b, s, 1);
+  let _r4 := roundOnce(b, s, 1);
+  let _r5 := roundOnce(b, s, 1);
+  let _r6 := roundOnce(b, s, 0);
+  let _x0 := atomicStore(b, s + 48, Bit.xor(atomicLoad(b, s), atomicLoad(b, s + 8)));
+  let _x1 := atomicStore(b, s + 49, Bit.xor(atomicLoad(b, s + 1), atomicLoad(b, s + 9)));
+  let _x2 := atomicStore(b, s + 50, Bit.xor(atomicLoad(b, s + 2), atomicLoad(b, s + 10)));
+  let _x3 := atomicStore(b, s + 51, Bit.xor(atomicLoad(b, s + 3), atomicLoad(b, s + 11)));
+  let _x4 := atomicStore(b, s + 52, Bit.xor(atomicLoad(b, s + 4), atomicLoad(b, s + 12)));
+  let _x5 := atomicStore(b, s + 53, Bit.xor(atomicLoad(b, s + 5), atomicLoad(b, s + 13)));
+  let _x6 := atomicStore(b, s + 54, Bit.xor(atomicLoad(b, s + 6), atomicLoad(b, s + 14)));
+  atomicStore(b, s + 55, Bit.xor(atomicLoad(b, s + 7), atomicLoad(b, s + 15)))
+
+def chunkBlock4(b: Atomics, s: u64, baseIn: u64, counter: u64, blk: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && baseIn <= 1_048_344 && blk <= 12
+:=
+  let _0 := compressBlock(b, s, Bit.add(baseIn, blk * 16), counter, if blk = 0 then 1 else 0);
+  let _1 := compressBlock(b, s, Bit.add(baseIn, (blk + 1) * 16), counter, 0);
+  let _2 := compressBlock(b, s, Bit.add(baseIn, (blk + 2) * 16), counter, 0);
+  compressBlock(b, s, Bit.add(baseIn, (blk + 3) * 16), counter, if blk = 12 then 2 else 0)
+
+def hashOneChunk(b: Atomics, s: u64, task: u64, chunkIdx: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && task < 64 && chunkIdx < 4096
+:=
+  let _ic := copy8A(b, s + 48, 0);
+  let baseIn := Bit.add(24, chunkIdx * 256);
+  let ctr := Bit.add(task * 4096, chunkIdx);
+  let _0 := chunkBlock4(b, s, baseIn, ctr, 0);
+  let _1 := chunkBlock4(b, s, baseIn, ctr, 4);
+  let _2 := chunkBlock4(b, s, baseIn, ctr, 8);
+  let _3 := chunkBlock4(b, s, baseIn, ctr, 12);
+  copy8A(b, Bit.add(1_048_600, ctr * 8), s + 48)
+
+def taskChunk4(b: Atomics, s: u64, task: u64, c: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && task < 64 && c <= 4092
+:=
+  let _0 := hashOneChunk(b, s, task, c);
+  let _1 := hashOneChunk(b, s, task, c + 1);
+  let _2 := hashOneChunk(b, s, task, c + 2);
+  hashOneChunk(b, s, task, c + 3)
+
+def taskChunk16(b: Atomics, s: u64, task: u64, c: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && task < 64 && c <= 4080
+:=
+  let _0 := taskChunk4(b, s, task, c);
+  let _1 := taskChunk4(b, s, task, c + 4);
+  let _2 := taskChunk4(b, s, task, c + 8);
+  taskChunk4(b, s, task, c + 12)
+
+def taskChunk64(b: Atomics, s: u64, task: u64, c: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && task < 64 && c <= 4032
+:=
+  let _0 := taskChunk16(b, s, task, c);
+  let _1 := taskChunk16(b, s, task, c + 16);
+  let _2 := taskChunk16(b, s, task, c + 32);
+  taskChunk16(b, s, task, c + 48)
+
+def chunkWork(wi: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && wi < 4096
+:=
+  let task := Bit.shr(wi, 6);
+  let grp := Bit.and(wi, 63);
+  let s := Bit.add(3_145_752, wi * 96);
+  taskChunk64(b, s, task, grp * 64)
+
+def initSeq(s: MutBytes) : u64 requires byteLen(s) = 4096 :=
+  byteSet64(s, 3168, 14_695_981_039_346_656_037)
+
+def hexChar(n: u64) : u64 := if n < 10 then Bit.add(48, n) else Bit.add(87, n)
+
+partial def pushXorHex(out: ByteBuf, s: Bytes, i: u64) : ByteBuf requires byteLen(s) = 4096 :=
+  if i >= 32 then out else
+  let bv := byteGet(s, 3136 + i);
+  let o0 := if byteBufLen(out) < 1024 then byteBufPush(out, hexChar(Bit.shr(bv, 4))) else out;
+  let o1 := if byteBufLen(o0) < 1024 then byteBufPush(o0, hexChar(Bit.and(bv, 15))) else o0;
+  pushXorHex(o1, s, i + 1)
+
+partial def fmtU64(buf: MutBytes, v: u64, pos: u64) : u64
+  requires byteLen(buf) = 32 && pos <= 32
+:=
+  if v = 0 || pos = 0 then pos else
+  let np := pos - 1;
+  let w := byteSet(buf, np, 48 + v % 10);
+  if w > 255 then np else fmtU64(buf, v / 10, np)
+
+partial def pushDigits(out: ByteBuf, dig: Bytes, i: u64) : ByteBuf
+  requires byteLen(dig) = 32
+:=
+  if i >= 32 then out else
+  let no := if byteBufLen(out) < 1024 then byteBufPush(out, byteGet(dig, i)) else out;
+  pushDigits(no, dig, i + 1)
+
+partial def setDigZero(buf: MutBytes) : u64
+  requires byteLen(buf) = 32
+:= byteSet(buf, 31, 48)
+
+partial def pushU64(out: ByteBuf, v: u64) : ByteBuf :=
+  let dig := byteBuf(32);
+  let p := if byteBufLen(dig) = 32 then
+    (if v = 0 then (let w := setDigZero(byteBufMutBytes(dig)); if w > 255 then 32 else 31)
+     else fmtU64(byteBufMutBytes(dig), v, 32))
+  else 32;
+  if byteBufLen(dig) = 32 then pushDigits(out, byteBufBytes(dig), p) else out
+
+def compressParentA(b: Atomics, s: u64, lOff: u64, rOff: u64, flags: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && lOff <= 3_538_960 && rOff <= 3_538_960
+:=
+  let _cv := copy8A(b, s, 0);
+  let _iv0 := atomicStore(b, s + 8, atomicLoad(b, 0));
+  let _iv1 := atomicStore(b, s + 9, atomicLoad(b, 1));
+  let _iv2 := atomicStore(b, s + 10, atomicLoad(b, 2));
+  let _iv3 := atomicStore(b, s + 11, atomicLoad(b, 3));
+  let _c0 := atomicStore(b, s + 12, 0);
+  let _c1 := atomicStore(b, s + 13, 0);
+  let _bl := atomicStore(b, s + 14, 64);
+  let _fl := atomicStore(b, s + 15, flags);
+  let _m0 := copy8A(b, s + 16, lOff);
+  let _m1 := copy8A(b, s + 24, rOff);
+  let _r0 := roundOnce(b, s, 1);
+  let _r1 := roundOnce(b, s, 1);
+  let _r2 := roundOnce(b, s, 1);
+  let _r3 := roundOnce(b, s, 1);
+  let _r4 := roundOnce(b, s, 1);
+  let _r5 := roundOnce(b, s, 1);
+  let _r6 := roundOnce(b, s, 0);
+  let _x0 := atomicStore(b, lOff, Bit.xor(atomicLoad(b, s), atomicLoad(b, s + 8)));
+  let _x1 := atomicStore(b, lOff + 1, Bit.xor(atomicLoad(b, s + 1), atomicLoad(b, s + 9)));
+  let _x2 := atomicStore(b, lOff + 2, Bit.xor(atomicLoad(b, s + 2), atomicLoad(b, s + 10)));
+  let _x3 := atomicStore(b, lOff + 3, Bit.xor(atomicLoad(b, s + 3), atomicLoad(b, s + 11)));
+  let _x4 := atomicStore(b, lOff + 4, Bit.xor(atomicLoad(b, s + 4), atomicLoad(b, s + 12)));
+  let _x5 := atomicStore(b, lOff + 5, Bit.xor(atomicLoad(b, s + 5), atomicLoad(b, s + 13)));
+  let _x6 := atomicStore(b, lOff + 6, Bit.xor(atomicLoad(b, s + 6), atomicLoad(b, s + 14)));
+  atomicStore(b, lOff + 7, Bit.xor(atomicLoad(b, s + 7), atomicLoad(b, s + 15)))
+
+def foldPair(b: Atomics, s: u64, tb: u64, step: u64, i: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && tb <= 3_112_984 && step <= 2048 && i < 4096
+:=
+  if Bit.add(i, step) >= 4096 then 0 else
+  compressParentA(b, s, Bit.add(tb, i * 8), Bit.add(tb, Bit.add(i, step) * 8), 4)
+
+def fl16(b: Atomics, s: u64, tb: u64, base: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && tb <= 3_112_984 && base <= 4080
+:=
+  let _0 := foldPair(b, s, tb, 1, base);
+  let _1 := foldPair(b, s, tb, 1, base + 2);
+  let _2 := foldPair(b, s, tb, 1, base + 4);
+  let _3 := foldPair(b, s, tb, 1, base + 6);
+  let _4 := foldPair(b, s, tb, 1, base + 8);
+  let _5 := foldPair(b, s, tb, 1, base + 10);
+  let _6 := foldPair(b, s, tb, 1, base + 12);
+  let _7 := foldPair(b, s, tb, 1, base + 14);
+  let _8 := foldPair(b, s, tb, 2, base);
+  let _9 := foldPair(b, s, tb, 2, base + 4);
+  let _10 := foldPair(b, s, tb, 2, base + 8);
+  let _11 := foldPair(b, s, tb, 2, base + 12);
+  let _12 := foldPair(b, s, tb, 4, base);
+  let _13 := foldPair(b, s, tb, 4, base + 8);
+  foldPair(b, s, tb, 8, base)
+
+def fl64(b: Atomics, s: u64, tb: u64, base: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && tb <= 3_112_984 && base <= 4032
+:=
+  let _0 := fl16(b, s, tb, base);
+  let _1 := fl16(b, s, tb, base + 16);
+  let _2 := fl16(b, s, tb, base + 32);
+  let _3 := fl16(b, s, tb, base + 48);
+  let _4 := foldPair(b, s, tb, 16, base);
+  let _5 := foldPair(b, s, tb, 16, base + 32);
+  foldPair(b, s, tb, 32, base)
+
+def fl256(b: Atomics, s: u64, tb: u64, base: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && tb <= 3_112_984 && base <= 3840
+:=
+  let _0 := fl64(b, s, tb, base);
+  let _1 := fl64(b, s, tb, base + 64);
+  let _2 := fl64(b, s, tb, base + 128);
+  let _3 := fl64(b, s, tb, base + 192);
+  let _4 := foldPair(b, s, tb, 64, base);
+  let _5 := foldPair(b, s, tb, 64, base + 128);
+  foldPair(b, s, tb, 128, base)
+
+def fl1024(b: Atomics, s: u64, tb: u64, base: u64) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && s <= 3_538_872 && tb <= 3_112_984 && base <= 3072
+:=
+  let _0 := fl256(b, s, tb, base);
+  let _1 := fl256(b, s, tb, base + 256);
+  let _2 := fl256(b, s, tb, base + 512);
+  let _3 := fl256(b, s, tb, base + 768);
+  let _4 := foldPair(b, s, tb, 256, base);
+  let _5 := foldPair(b, s, tb, 256, base + 512);
+  foldPair(b, s, tb, 512, base)
+
+def foldOneTask(task: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 3_538_968 && task < 64
+:=
+  let s := Bit.add(3_145_752, task * 96);
+  let tb := Bit.add(1_048_600, task * 32_768);
+  let _0 := fl1024(b, s, tb, 0);
+  let _1 := fl1024(b, s, tb, 1024);
+  let _2 := fl1024(b, s, tb, 2048);
+  let _3 := fl1024(b, s, tb, 3072);
+  let _4 := foldPair(b, s, tb, 1024, 0);
+  let _5 := foldPair(b, s, tb, 1024, 2048);
+  foldPair(b, s, tb, 2048, 0)
+
+def cpTask(b: View, digs: MutBytes, t: u64) : u64
+  requires len(b) = 3_538_968 && byteLen(digs) = 2048 && t < 64
+:=
+  let tb := Bit.add(1_048_600, t * 32_768);
+  let o := t * 32;
+  let _0 := byteSet32(digs, o, get(b, tb));
+  let _1 := byteSet32(digs, o + 4, get(b, tb + 1));
+  let _2 := byteSet32(digs, o + 8, get(b, tb + 2));
+  let _3 := byteSet32(digs, o + 12, get(b, tb + 3));
+  let _4 := byteSet32(digs, o + 16, get(b, tb + 4));
+  let _5 := byteSet32(digs, o + 20, get(b, tb + 5));
+  let _6 := byteSet32(digs, o + 24, get(b, tb + 6));
+  byteSet32(digs, o + 28, get(b, tb + 7))
+
+def cp4(b: View, d: MutBytes, t: u64) : u64 requires len(b) = 3_538_968 && byteLen(d) = 2048 && t <= 60 :=
+  let _0 := cpTask(b, d, t); let _1 := cpTask(b, d, t + 1); let _2 := cpTask(b, d, t + 2); cpTask(b, d, t + 3)
+def cp16(b: View, d: MutBytes, t: u64) : u64 requires len(b) = 3_538_968 && byteLen(d) = 2048 && t <= 48 :=
+  let _0 := cp4(b, d, t); let _1 := cp4(b, d, t + 4); let _2 := cp4(b, d, t + 8); cp4(b, d, t + 12)
+def copyDigs(b: View, d: MutBytes) : u64 requires len(b) = 3_538_968 && byteLen(d) = 2048 :=
+  let _0 := cp16(b, d, 0); let _1 := cp16(b, d, 16); let _2 := cp16(b, d, 32); cp16(b, d, 48)
+
+def runWork(digs: MutBytes) : u64 uses [Atomic]
+  requires byteLen(digs) = 2048
+:=
+  let b := buffer(3_538_968);
+  let b0 := parFor(b, 1, initMeta);
+  let b1 := parFor(b0, 1_048_576, initInput);
+  let b2 := parFor(b1, 4096, chunkWork);
+  let b3 := parFor(b2, 64, foldOneTask);
+  if len(b3) = 3_538_968 then (let v := borrow(b3); copyDigs(v, digs)) else 0
+
+partial def accumAll(digs: Bytes, s: MutBytes, i: u64) : u64
+  requires byteLen(digs) = 2048 && byteLen(s) = 4096
+:=
+  if i >= 2048 then 0 else
+  let bv := byteGet(digs, i);
+  let slot := Bit.and(i, 31);
+  let _x := byteSet(s, 3136 + slot, Bit.xor(byteGet(s, 3136 + slot), bv));
+  let _f := byteSet64(s, 3168, Bit.mul(Bit.xor(byteGet64(s, 3168), bv), 1_099_511_628_211));
+  accumAll(digs, s, i + 1)
+
+partial def main() : u64 uses [Io, Atomic] :=
+  let digs := byteBuf(2048);
+  let _rw := if byteBufLen(digs) = 2048 then runWork(byteBufMutBytes(digs)) else 0;
+  let s := byteBuf(4096);
+  let _is := if byteBufLen(s) = 4096 then initSeq(byteBufMutBytes(s)) else 0;
+  let _aa := if byteBufLen(digs) = 2048 && byteBufLen(s) = 4096
+             then accumAll(byteBufBytes(digs), byteBufMutBytes(s), 0) else 0;
+  let fnv := if byteBufLen(s) = 4096 then byteBufGet64(s, 396) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := if byteBufLen(s) = 4096 then pushXorHex(out0, byteBufBytes(s), 0) else out0;
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let out3 := pushU64(out2, fnv);
+  let out4 := if byteBufLen(out3) < 1024 then byteBufPush(out3, 10) else out3;
+  let w := writeAll(Io.stdout, byteBufBytes(out4), 0);
+  if w != 0 then 1 else 0

@@ -1,0 +1,152 @@
+-- In-place radix-2 Cooley-Tukey 1D FFT (N = 262,144, 12 passes)
+-- Note: Fire 0.0.3.12 Float.* omits sin/cos; computed via IEEE-754 f64 Taylor series on |x| <= pi/4.
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+partial def cosTaylor(x2: u64, term: u64, sum: u64, k: u64) : u64 :=
+  if k = 0 || k > 12 then sum else
+  let denom := Float.fromU64(Bit.mul(k * 2 - 1, k * 2));
+  let nt := Float.neg(Float.div(Float.mul(term, x2), denom));
+  cosTaylor(x2, nt, Float.add(sum, nt), k + 1)
+
+partial def sinTaylor(x2: u64, term: u64, sum: u64, k: u64) : u64 :=
+  if k = 0 || k > 12 then sum else
+  let denom := Float.fromU64(Bit.mul(k * 2, k * 2 + 1));
+  let nt := Float.neg(Float.div(Float.mul(term, x2), denom));
+  sinTaylor(x2, nt, Float.add(sum, nt), k + 1)
+
+-- Layout of ByteBuf data (len = 262_144 * 16 = 4_194_304 bytes):
+--   0 .. 2_097_151         : re[0..262_143] (f64 bits)
+--   2_097_152 .. 4_194_303 : im[0..262_143] (f64 bits)
+
+partial def initPass(m: MutBytes, i: u64, p: u64) : u64
+  requires byteLen(m) = 4_194_304
+:=
+  if i >= 262_144 then 0 else
+  let v1 := Bit.and(Bit.add(Bit.add(Bit.mul(i, 73), Bit.mul(p, 31)), 19), 1023);
+  let v2 := Bit.and(Bit.add(Bit.add(Bit.mul(i, 19), Bit.mul(p, 97)), 7), 1023);
+  let f512 := Float.fromU64(512);
+  let f1024 := Float.fromU64(1024);
+  let rv := Float.div(Float.sub(Float.fromU64(v1), f512), f512);
+  let iv := Float.div(Float.sub(Float.fromU64(v2), f512), f1024);
+  let _ := Bit.add(byteSet64(m, i * 8, rv), byteSet64(m, 2_097_152 + i * 8, iv));
+  initPass(m, i + 1, p)
+
+partial def nextRevJ(j: u64, bit: u64) : u64 :=
+  if bit = 0 then j else
+  if Bit.and(j, bit) != 0 then nextRevJ(Bit.xor(j, bit), Bit.shr(bit, 1))
+  else Bit.xor(j, bit)
+
+partial def bitRev(m: MutBytes, i: u64, j0: u64) : u64
+  requires byteLen(m) = 4_194_304
+:=
+  if i >= 262_144 then 0 else
+  let j := nextRevJ(j0, 131_072);
+  let _sw := if i < j && j < 262_144 then
+    let tr := byteGet64(m, i * 8);
+    let _w1 := byteSet64(m, i * 8, byteGet64(m, j * 8));
+    let _w2 := byteSet64(m, j * 8, tr);
+    let ti := byteGet64(m, 2_097_152 + i * 8);
+    let _w3 := byteSet64(m, 2_097_152 + i * 8, byteGet64(m, 2_097_152 + j * 8));
+    let _w4 := byteSet64(m, 2_097_152 + j * 8, ti);
+    0
+  else 0;
+  bitRev(m, i + 1, j)
+
+partial def fftInner(m: MutBytes, st: MutBytes, i: u64, half: u64, k: u64) : u64
+  requires byteLen(m) = 4_194_304 && byteLen(st) = 64 && half <= 131_072
+:=
+  if k >= half then 0 else
+  let u := Bit.add(i, k);
+  let v := Bit.add(u, half);
+  if v >= 262_144 || u >= 262_144 then 0 else
+  let wr := byteGet64(st, 0);
+  let wi := byteGet64(st, 8);
+  let wlr := byteGet64(st, 16);
+  let wli := byteGet64(st, 24);
+  let rv := byteGet64(m, v * 8);
+  let iv := byteGet64(m, 2_097_152 + v * 8);
+  let vr := Float.sub(Float.mul(rv, wr), Float.mul(iv, wi));
+  let vi := Float.add(Float.mul(rv, wi), Float.mul(iv, wr));
+  let ur := byteGet64(m, u * 8);
+  let ui := byteGet64(m, 2_097_152 + u * 8);
+  let _w1 := byteSet64(m, u * 8, Float.add(ur, vr));
+  let _w2 := byteSet64(m, 2_097_152 + u * 8, Float.add(ui, vi));
+  let _w3 := byteSet64(m, v * 8, Float.sub(ur, vr));
+  let _w4 := byteSet64(m, 2_097_152 + v * 8, Float.sub(ui, vi));
+  let nwr := Float.sub(Float.mul(wr, wlr), Float.mul(wi, wli));
+  let nwi := Float.add(Float.mul(wr, wli), Float.mul(wi, wlr));
+  let _ws := Bit.add(byteSet64(st, 0, nwr), byteSet64(st, 8, nwi));
+  fftInner(m, st, i, half, k + 1)
+
+partial def fftBlocks(m: MutBytes, st: MutBytes, flen: u64, half: u64, i: u64) : u64
+  requires byteLen(m) = 4_194_304 && byteLen(st) = 64 && flen >= 2 && half <= 131_072
+:=
+  if i >= 262_144 then 0 else
+  let _ws := Bit.add(byteSet64(st, 0, Float.fromU64(1)), byteSet64(st, 8, Float.fromU64(0)));
+  let _in := fftInner(m, st, i, half, 0);
+  fftBlocks(m, st, flen, half, Bit.add(i, flen))
+
+partial def fftStages(m: MutBytes, st: MutBytes, flen: u64) : u64
+  requires byteLen(m) = 4_194_304 && byteLen(st) = 64
+:=
+  if flen > 262_144 || flen < 2 then 0 else
+  let half := Bit.shr(flen, 1);
+  let pi := Float.parse(lit("3.14159265358979323846"));
+  let wlr := if flen = 2 then Float.parse(lit("-1.0"))
+             else if flen = 4 then Float.fromU64(0)
+             else
+               let ang := Float.div(Float.mul(Float.parse(lit("-2.0")), pi), Float.fromU64(flen));
+               cosTaylor(Float.mul(ang, ang), Float.fromU64(1), Float.fromU64(1), 1);
+  let wli := if flen = 2 then Float.fromU64(0)
+             else if flen = 4 then Float.parse(lit("-1.0"))
+             else
+               let ang := Float.div(Float.mul(Float.parse(lit("-2.0")), pi), Float.fromU64(flen));
+               sinTaylor(Float.mul(ang, ang), ang, ang, 1);
+  let _wl := Bit.add(byteSet64(st, 16, wlr), byteSet64(st, 24, wli));
+  let _bl := fftBlocks(m, st, flen, half, 0);
+  fftStages(m, st, Bit.shl(flen, 1))
+
+partial def sumStride(m: MutBytes, st: MutBytes, i: u64) : u64
+  requires byteLen(m) = 4_194_304 && byteLen(st) = 64
+:=
+  if i >= 262_144 then 0 else
+  let _w1 := byteSet64(st, 32, Float.add(byteGet64(st, 32), byteGet64(m, i * 8)));
+  let _w2 := byteSet64(st, 40, Float.add(byteGet64(st, 40), byteGet64(m, 2_097_152 + i * 8)));
+  sumStride(m, st, Bit.add(i, 17))
+
+partial def runPasses(m: MutBytes, st: MutBytes, p: u64) : u64
+  requires byteLen(m) = 4_194_304 && byteLen(st) = 64
+:=
+  if p >= 12 then 0 else
+  let _ip := initPass(m, 0, p);
+  let _br := bitRev(m, 1, 0);
+  let _fs := fftStages(m, st, 2);
+  let _ss := sumStride(m, st, 0);
+  runPasses(m, st, p + 1)
+
+partial def main() : u64 uses [Io] :=
+  let data := byteBuf(4_194_304);
+  let st := byteBuf(64);
+  let _rp := if byteBufLen(data) = 4_194_304 && byteBufLen(st) = 64
+             then runPasses(byteBufMutBytes(data), byteBufMutBytes(st), 0) else 0;
+  let sr := if byteBufLen(st) = 64 then byteBufGet64(st, 4) else 0;
+  let si := if byteBufLen(st) = 64 then byteBufGet64(st, 5) else 0;
+  let f100 := Float.fromU64(100);
+  let fhalf := Float.parse(lit("0.5"));
+  let fmhalf := Float.parse(lit("-0.5"));
+  let qr := Float.toI64(Float.add(Float.mul(sr, f100), if Float.cmp(sr, 0) = 0 then fmhalf else fhalf));
+  let qi := Float.toI64(Float.add(Float.mul(si, f100), if Float.cmp(si, 0) = 0 then fmhalf else fhalf));
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let r1 := Float.format(Float.fromI64(qr), lit("%.0f"), mutBuf(out0));
+  let out1 := if byteBufLen(out0) < 1024 then byteBufPush(out0, 58) else out0;
+  let r2 := Float.format(Float.fromI64(qi), lit("%.0f"), mutBuf(out1));
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 10) else out1;
+  let w := writeAll(Io.stdout, byteBufBytes(out2), 0);
+  if r1 != 0 || r2 != 0 || w != 0 then 1 else 0

@@ -51,11 +51,17 @@ of the emitted Zig. A failed check excludes the cell as `WORK-FAIL`.
 | koru | 1,200 depth-13 trees, 19,659,600 node allocations and frees via std/tree | Per-node C or Clang |
 | koru-par | Same counts, partitioned by parallel for with worker-local trees | Serial koru |
 | koru-arena | 1,200 builds and checks in a reusable grid of child indices | carena and cexpert use pointer pairs |
-| koru-hoist | One 16,383-node tree, one check, 1,200 uses of that check | Invariant elimination only |
+| koru-hoist | One 16,383-node tree, one check, 1,200 uses of that check | Main program-time ranking |
 
-The serial driver recurses explicitly. The hoist case keeps the historical
-owned-node procedures with the shared allocator. Exclude it from rankings
-for allocation throughput.
+The main ranking compares time to compute the answer. Include compiler
+hoisting for every language. The Koru loop in `koru-hoist` asks for a tree
+on each iteration. The compiler moves the invariant construction and check
+out of the loop and disposes of the tree once. Keep the winning port visible.
+
+Report allocation throughput separately. Require evidence of repeated node
+allocation and release for every entry in that comparison. The recursive
+`koru` driver and `koru-par` do that work. Report the reusable arena and
+hoisted program separately from per-node allocation.
 
 ### Other data structures
 

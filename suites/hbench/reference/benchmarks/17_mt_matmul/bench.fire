@@ -1,0 +1,173 @@
+-- Multi-threaded dense 1024x1024 f64 matrix multiplication (i-k-j order via parFor).
+-- Uses Fire's built-in parFor (runtime/heap.c caps worker pool at MAX_THREADS = 8).
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+-- Buffer layout (3 * 1024 * 1024 = 3_145_728 u64 words = 24 MiB):
+--   0 .. 1_048_575          : A[i * 1024 + j]
+--   1_048_576 .. 2_097_151  : B[i * 1024 + j]
+--   2_097_152 .. 3_145_727  : C[i * 1024 + j]
+
+def initCell(idx: u64, buf: Atomics) : u64 uses [Atomic]
+  requires len(buf) = 3_145_728 && idx < 1_048_576
+:=
+  let i := Bit.shr(idx, 10);
+  let j := Bit.and(idx, 1023);
+  let f512 := Float.fromU64(512);
+  let ra := Bit.and(Bit.add(Bit.mul(i, 131), Bit.mul(j, 17)), 1023);
+  let rb := Bit.and(Bit.add(Bit.mul(i, 37), Bit.mul(j, 97)), 1023);
+  let va := Float.div(Float.sub(Float.fromU64(ra), f512), f512);
+  let vb := Float.div(Float.sub(Float.fromU64(rb), f512), f512);
+  let _0 := atomicStore(buf, idx, va);
+  atomicStore(buf, Bit.add(1_048_576, idx), vb)
+
+def dot4(buf: Atomics, rbase: u64, col: u64, k: u64, acc: u64) : u64 uses [Atomic]
+  requires len(buf) = 3_145_728 && rbase <= 1_047_552 && col < 1024 && k <= 1020
+:=
+  let p0 := Float.mul(atomicLoad(buf, Bit.add(rbase, k)), atomicLoad(buf, Bit.add(1_048_576, Bit.add(Bit.shl(k, 10), col))));
+  let k1 := k + 1;
+  let p1 := Float.mul(atomicLoad(buf, Bit.add(rbase, k1)), atomicLoad(buf, Bit.add(1_048_576, Bit.add(Bit.shl(k1, 10), col))));
+  let k2 := k + 2;
+  let p2 := Float.mul(atomicLoad(buf, Bit.add(rbase, k2)), atomicLoad(buf, Bit.add(1_048_576, Bit.add(Bit.shl(k2, 10), col))));
+  let k3 := k + 3;
+  let p3 := Float.mul(atomicLoad(buf, Bit.add(rbase, k3)), atomicLoad(buf, Bit.add(1_048_576, Bit.add(Bit.shl(k3, 10), col))));
+  Float.add(Float.add(Float.add(Float.add(acc, p0), p1), p2), p3)
+
+def dot16(buf: Atomics, rbase: u64, col: u64, k: u64, acc: u64) : u64 uses [Atomic]
+  requires len(buf) = 3_145_728 && rbase <= 1_047_552 && col < 1024 && k <= 1008
+:=
+  let a0 := dot4(buf, rbase, col, k, acc);
+  let a1 := dot4(buf, rbase, col, k + 4, a0);
+  let a2 := dot4(buf, rbase, col, k + 8, a1);
+  dot4(buf, rbase, col, k + 12, a2)
+
+def dot64(buf: Atomics, rbase: u64, col: u64, k: u64, acc: u64) : u64 uses [Atomic]
+  requires len(buf) = 3_145_728 && rbase <= 1_047_552 && col < 1024 && k <= 960
+:=
+  let a0 := dot16(buf, rbase, col, k, acc);
+  let a1 := dot16(buf, rbase, col, k + 16, a0);
+  let a2 := dot16(buf, rbase, col, k + 32, a1);
+  dot16(buf, rbase, col, k + 48, a2)
+
+def dot256(buf: Atomics, rbase: u64, col: u64, k: u64, acc: u64) : u64 uses [Atomic]
+  requires len(buf) = 3_145_728 && rbase <= 1_047_552 && col < 1024 && k <= 768
+:=
+  let a0 := dot64(buf, rbase, col, k, acc);
+  let a1 := dot64(buf, rbase, col, k + 64, a0);
+  let a2 := dot64(buf, rbase, col, k + 128, a1);
+  dot64(buf, rbase, col, k + 192, a2)
+
+def mulCell(idx: u64, buf: Atomics) : u64 uses [Atomic]
+  requires len(buf) = 3_145_728 && idx < 1_048_576
+:=
+  let rbase := Bit.shl(Bit.shr(idx, 10), 10);
+  let col := Bit.and(idx, 1023);
+  let a0 := dot256(buf, rbase, col, 0, 0);
+  let a1 := dot256(buf, rbase, col, 256, a0);
+  let a2 := dot256(buf, rbase, col, 512, a1);
+  let a3 := dot256(buf, rbase, col, 768, a2);
+  atomicStore(buf, Bit.add(2_097_152, idx), a3)
+
+def tr4(b: Atomics, i: u64, acc: u64) : u64 uses [Atomic]
+  requires len(b) = 3_145_728 && i <= 1020
+:=
+  let a0 := Float.add(acc, atomicLoad(b, Bit.add(2_097_152, Bit.add(Bit.shl(i, 10), i))));
+  let i1 := i + 1;
+  let a1 := Float.add(a0, atomicLoad(b, Bit.add(2_097_152, Bit.add(Bit.shl(i1, 10), i1))));
+  let i2 := i + 2;
+  let a2 := Float.add(a1, atomicLoad(b, Bit.add(2_097_152, Bit.add(Bit.shl(i2, 10), i2))));
+  let i3 := i + 3;
+  Float.add(a2, atomicLoad(b, Bit.add(2_097_152, Bit.add(Bit.shl(i3, 10), i3))))
+
+def tr16(b: Atomics, i: u64, acc: u64) : u64 uses [Atomic]
+  requires len(b) = 3_145_728 && i <= 1008
+:= tr4(b, i + 12, tr4(b, i + 8, tr4(b, i + 4, tr4(b, i, acc))))
+
+def tr64(b: Atomics, i: u64, acc: u64) : u64 uses [Atomic]
+  requires len(b) = 3_145_728 && i <= 960
+:= tr16(b, i + 48, tr16(b, i + 32, tr16(b, i + 16, tr16(b, i, acc))))
+
+def tr256(b: Atomics, i: u64, acc: u64) : u64 uses [Atomic]
+  requires len(b) = 3_145_728 && i <= 768
+:= tr64(b, i + 192, tr64(b, i + 128, tr64(b, i + 64, tr64(b, i, acc))))
+
+def redTrace(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 3_145_728 && i = 0
+:=
+  atomicStore(b, 0, tr256(b, 768, tr256(b, 512, tr256(b, 256, tr256(b, 0, 0)))))
+
+def sm4(b: Atomics, idx: u64, acc: u64) : u64 uses [Atomic]
+  requires len(b) = 3_145_728
+:=
+  let a0 := if idx < 1_048_576 then Float.add(acc, atomicLoad(b, Bit.add(2_097_152, idx))) else acc;
+  let i1 := Bit.add(idx, 7);
+  let a1 := if i1 < 1_048_576 then Float.add(a0, atomicLoad(b, Bit.add(2_097_152, i1))) else a0;
+  let i2 := Bit.add(idx, 14);
+  let a2 := if i2 < 1_048_576 then Float.add(a1, atomicLoad(b, Bit.add(2_097_152, i2))) else a1;
+  let i3 := Bit.add(idx, 21);
+  if i3 < 1_048_576 then Float.add(a2, atomicLoad(b, Bit.add(2_097_152, i3))) else a2
+
+def sm16(b: Atomics, idx: u64, acc: u64) : u64 uses [Atomic] requires len(b) = 3_145_728 :=
+  sm4(b, Bit.add(idx, 84), sm4(b, Bit.add(idx, 56), sm4(b, Bit.add(idx, 28), sm4(b, idx, acc))))
+def sm64(b: Atomics, idx: u64, acc: u64) : u64 uses [Atomic] requires len(b) = 3_145_728 :=
+  sm16(b, Bit.add(idx, 336), sm16(b, Bit.add(idx, 224), sm16(b, Bit.add(idx, 112), sm16(b, idx, acc))))
+def sm256(b: Atomics, idx: u64, acc: u64) : u64 uses [Atomic] requires len(b) = 3_145_728 :=
+  sm64(b, Bit.add(idx, 1344), sm64(b, Bit.add(idx, 896), sm64(b, Bit.add(idx, 448), sm64(b, idx, acc))))
+def sm1024(b: Atomics, idx: u64, acc: u64) : u64 uses [Atomic] requires len(b) = 3_145_728 :=
+  sm256(b, Bit.add(idx, 5376), sm256(b, Bit.add(idx, 3584), sm256(b, Bit.add(idx, 1792), sm256(b, idx, acc))))
+def sm4096(b: Atomics, idx: u64, acc: u64) : u64 uses [Atomic] requires len(b) = 3_145_728 :=
+  sm1024(b, Bit.add(idx, 21504), sm1024(b, Bit.add(idx, 14336), sm1024(b, Bit.add(idx, 7168), sm1024(b, idx, acc))))
+def sm16384(b: Atomics, idx: u64, acc: u64) : u64 uses [Atomic] requires len(b) = 3_145_728 :=
+  sm4096(b, Bit.add(idx, 86016), sm4096(b, Bit.add(idx, 57344), sm4096(b, Bit.add(idx, 28672), sm4096(b, idx, acc))))
+
+def redSample(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 3_145_728 && i = 0
+:=
+  let a0 := sm16384(b, 0, 0);
+  let a1 := sm16384(b, 114688, a0);
+  let a2 := sm16384(b, 229376, a1);
+  let a3 := sm16384(b, 344064, a2);
+  let a4 := sm16384(b, 458752, a3);
+  let a5 := sm16384(b, 573440, a4);
+  let a6 := sm16384(b, 688128, a5);
+  let a7 := sm16384(b, 802816, a6);
+  let a8 := sm16384(b, 917504, a7);
+  let a9 := sm4096(b, 1032192, a8);
+  atomicStore(b, 1, a9)
+
+def runWorkFull(out: MutBytes) : u64 uses [Atomic]
+  requires byteLen(out) = 16
+:=
+  let b := buffer(3_145_728);
+  let b1 := parFor(b, 1_048_576, initCell);
+  let b2 := parFor(b1, 1_048_576, mulCell);
+  let b3 := parFor(b2, 1, redTrace);
+  let b4 := parFor(b3, 1, redSample);
+  if len(b4) = 3_145_728 then
+    let _0 := byteSet64(out, 0, get(b4, 0));
+    byteSet64(out, 8, get(b4, 1))
+  else 0
+
+partial def main() : u64 uses [Io, Atomic] :=
+  let out := byteBuf(16);
+  let _r := if byteBufLen(out) = 16 then runWorkFull(byteBufMutBytes(out)) else 0;
+  let trace := if byteBufLen(out) = 16 then byteBufGet64(out, 0) else 0;
+  let sample := if byteBufLen(out) = 16 then byteBufGet64(out, 1) else 0;
+  let fscale := Float.fromU64(1_000_000);
+  let fhalf := Float.parse(lit("0.5"));
+  let fmhalf := Float.parse(lit("-0.5"));
+  let trOut := Float.toI64(Float.add(Float.mul(trace, fscale), if Float.cmp(trace, 0) = 0 then fmhalf else fhalf));
+  let spOut := Float.toI64(Float.add(Float.mul(sample, fscale), if Float.cmp(sample, 0) = 0 then fmhalf else fhalf));
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let r1 := Float.format(Float.fromI64(trOut), lit("%.0f"), mutBuf(out0));
+  let out1 := if byteBufLen(out0) < 1024 then byteBufPush(out0, 58) else out0;
+  let r2 := Float.format(Float.fromI64(spOut), lit("%.0f"), mutBuf(out1));
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 10) else out1;
+  let w := writeAll(Io.stdout, byteBufBytes(out2), 0);
+  if r1 != 0 || r2 != 0 || w != 0 then 1 else 0

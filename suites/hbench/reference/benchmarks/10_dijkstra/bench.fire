@@ -1,0 +1,201 @@
+-- Sparse directed graph shortest paths (200,000 nodes, 1,200,000 edges, 3 sources, binary min-heap)
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+def splitmixNext(s: u64) : u64 := Bit.add(s, 11_400_714_819_323_198_485)
+def splitmixOut(z0: u64) : u64 :=
+  let z1 := Bit.mul(Bit.xor(z0, Bit.shr(z0, 30)), 13_787_848_793_156_543_929);
+  let z2 := Bit.mul(Bit.xor(z1, Bit.shr(z1, 27)), 10_723_151_780_598_845_931);
+  Bit.xor(z2, Bit.shr(z2, 31))
+
+-- Graph edges ByteBuf: 1_200_000 edges * 8 bytes = 9_600_000 bytes
+--   each edge u64 word: (wt << 32) | to
+-- Work ByteBuf:
+--   0 .. 1_599_999       : dist[0..199_999] (u64)
+--   1_600_000 .. 1_600_063 : meta (hlen at 1_600_000, checksum at 1_600_008, max_dist at 1_600_016)
+--   1_600_064 .. 25_600_063: heap[0..1_499_999] (16 bytes each: dist u64, node u64)
+-- Total work size = 25_600_064 bytes
+
+partial def buildEdgesK(edges: MutBytes, base: u64, k: u64, rng: u64) : u64
+  requires byteLen(edges) = 9_600_000 && base <= 1_199_994
+:=
+  if k >= 6 then rng else
+  let s1 := splitmixNext(rng);
+  let r1 := splitmixOut(s1);
+  let s2 := splitmixNext(s1);
+  let r2 := splitmixOut(s2);
+  let to := r1 % 200_000;
+  let wt := (r2 % 997) + 1;
+  let _ := byteSet64(edges, (base + k) * 8, Bit.or(Bit.shl(wt, 32), to));
+  buildEdgesK(edges, base, k + 1, s2)
+
+partial def buildGraph(edges: MutBytes, u: u64, rng: u64) : u64
+  requires byteLen(edges) = 9_600_000
+:=
+  if u >= 200_000 then rng else
+  let base := u * 6;
+  let s1 := splitmixNext(rng);
+  let r1 := splitmixOut(s1);
+  let to0 := if u + 1 < 200_000 then u + 1 else 0;
+  let wt0 := (r1 % 997) + 1;
+  let _ := byteSet64(edges, base * 8, Bit.or(Bit.shl(wt0, 32), to0));
+  let nrng := buildEdgesK(edges, base, 1, s1);
+  buildGraph(edges, u + 1, nrng)
+
+partial def siftUp(work: MutBytes, i: u64, dist: u64, node: u64) : u64
+  requires byteLen(work) = 25_600_064 && i < 1_500_000
+:=
+  if i = 0 then
+    let off := 1_600_064 + i * 16;
+    Bit.add(byteSet64(work, off, dist), byteSet64(work, off + 8, node))
+  else
+    let p := (i - 1) / 2;
+    let poff := 1_600_064 + p * 16;
+    let pd := byteGet64(work, poff);
+    if pd <= dist then
+      let off := 1_600_064 + i * 16;
+      Bit.add(byteSet64(work, off, dist), byteSet64(work, off + 8, node))
+    else
+      let off := 1_600_064 + i * 16;
+      let _w := Bit.add(byteSet64(work, off, pd), byteSet64(work, off + 8, byteGet64(work, poff + 8)));
+      siftUp(work, p, dist, node)
+
+partial def heapPush(work: MutBytes, dist: u64, node: u64) : u64
+  requires byteLen(work) = 25_600_064
+:=
+  let hlen := byteGet64(work, 1_600_000);
+  if hlen >= 1_500_000 then 1 else
+  let _wh := byteSet64(work, 1_600_000, hlen + 1);
+  siftUp(work, hlen, dist, node)
+
+partial def siftDown(work: MutBytes, n: u64, i: u64, ld: u64, ln: u64) : u64
+  requires byteLen(work) = 25_600_064 && n <= 1_500_000 && i < 1_500_000
+:=
+  let l := i * 2 + 1;
+  if l >= n then
+    let off := 1_600_064 + i * 16;
+    Bit.add(byteSet64(work, off, ld), byteSet64(work, off + 8, ln))
+  else
+    let r := l + 1;
+    let loff := 1_600_064 + l * 16;
+    let ldist := byteGet64(work, loff);
+    let c := if r < n && byteGet64(work, 1_600_064 + r * 16) < ldist then r else l;
+    let coff := 1_600_064 + c * 16;
+    let cdist := byteGet64(work, coff);
+    if ld <= cdist then
+      let off := 1_600_064 + i * 16;
+      Bit.add(byteSet64(work, off, ld), byteSet64(work, off + 8, ln))
+    else
+      let off := 1_600_064 + i * 16;
+      let _w := Bit.add(byteSet64(work, off, cdist), byteSet64(work, off + 8, byteGet64(work, coff + 8)));
+      siftDown(work, n, c, ld, ln)
+
+partial def initDist(work: MutBytes, i: u64) : u64
+  requires byteLen(work) = 25_600_064
+:=
+  if i >= 200_000 then 0 else
+  let _w := byteSet64(work, i * 8, 4_611_686_018_427_387_903);
+  initDist(work, i + 1)
+
+partial def relaxEdges(edges: Bytes, work: MutBytes, u: u64, cdist: u64, k: u64) : u64
+  requires byteLen(edges) = 9_600_000 && byteLen(work) = 25_600_064 && u < 200_000
+:=
+  if k >= 6 then 0 else
+  let e := byteGet64(edges, (u * 6 + k) * 8);
+  let v := Bit.and(e, 4_294_967_295);
+  let wt := Bit.shr(e, 32);
+  let _p := if v < 200_000 then
+    let nd := Bit.add(cdist, wt);
+    if nd < byteGet64(work, v * 8) then
+      let _wd := byteSet64(work, v * 8, nd);
+      heapPush(work, nd, v)
+    else 0
+  else 0;
+  relaxEdges(edges, work, u, cdist, k + 1)
+
+partial def dijkLoop(edges: Bytes, work: MutBytes) : u64
+  requires byteLen(edges) = 9_600_000 && byteLen(work) = 25_600_064
+:=
+  let hlen := byteGet64(work, 1_600_000);
+  if hlen = 0 || hlen > 1_500_000 then 0 else
+  let cdist := byteGet64(work, 1_600_064);
+  let u := byteGet64(work, 1_600_064 + 8);
+  let nlen := hlen - 1;
+  let _wh := byteSet64(work, 1_600_000, nlen);
+  let _sd := if nlen > 0 then
+    let lastOff := 1_600_064 + nlen * 16;
+    siftDown(work, nlen, 0, byteGet64(work, lastOff), byteGet64(work, lastOff + 8))
+  else 0;
+  let _re := if u < 200_000 && cdist <= byteGet64(work, u * 8)
+             then relaxEdges(edges, work, u, cdist, 0) else 0;
+  dijkLoop(edges, work)
+
+partial def accumDist(work: MutBytes, i: u64) : u64
+  requires byteLen(work) = 25_600_064
+:=
+  if i >= 200_000 then 0 else
+  let d := byteGet64(work, i * 8);
+  let _w1 := byteSet64(work, 1_600_008, Bit.add(byteGet64(work, 1_600_008), d));
+  let _w2 := if d > byteGet64(work, 1_600_016) then byteSet64(work, 1_600_016, d) else 0;
+  accumDist(work, i + 1)
+
+partial def runSources(edges: Bytes, work: MutBytes, src: u64) : u64
+  requires byteLen(edges) = 9_600_000 && byteLen(work) = 25_600_064
+:=
+  if src >= 3 then 0 else
+  let _id := initDist(work, 0);
+  let _hl := byteSet64(work, 1_600_000, 0);
+  let _ds := byteSet64(work, src * 8, 0);
+  let _hp := heapPush(work, 0, src);
+  let _dl := dijkLoop(edges, work);
+  let _ac := accumDist(work, 0);
+  runSources(edges, work, src + 1)
+
+partial def fmtU64(buf: MutBytes, v: u64, pos: u64) : u64
+  requires byteLen(buf) = 32 && pos <= 32
+:=
+  if v = 0 || pos = 0 then pos else
+  let np := pos - 1;
+  let w := byteSet(buf, np, 48 + v % 10);
+  if w > 255 then np else fmtU64(buf, v / 10, np)
+
+partial def pushDigits(out: ByteBuf, dig: Bytes, i: u64) : ByteBuf
+  requires byteLen(dig) = 32
+:=
+  if i >= 32 then out else
+  let no := if byteBufLen(out) < 1024 then byteBufPush(out, byteGet(dig, i)) else out;
+  pushDigits(no, dig, i + 1)
+
+partial def setDigZero(buf: MutBytes) : u64
+  requires byteLen(buf) = 32
+:= byteSet(buf, 31, 48)
+
+partial def pushU64(out: ByteBuf, v: u64) : ByteBuf :=
+  let dig := byteBuf(32);
+  let p := if byteBufLen(dig) = 32 then
+    (if v = 0 then (let w := setDigZero(byteBufMutBytes(dig)); if w > 255 then 32 else 31)
+     else fmtU64(byteBufMutBytes(dig), v, 32))
+  else 32;
+  if byteBufLen(dig) = 32 then pushDigits(out, byteBufBytes(dig), p) else out
+
+partial def main() : u64 uses [Io] :=
+  let edges := byteBuf(9_600_000);
+  let work := byteBuf(25_600_064);
+  let _bg := if byteBufLen(edges) = 9_600_000 then buildGraph(byteBufMutBytes(edges), 0, 1_311_768_467_463_790_320) else 0;
+  let _rs := if byteBufLen(edges) = 9_600_000 && byteBufLen(work) = 25_600_064
+             then runSources(byteBufBytes(edges), byteBufMutBytes(work), 0) else 0;
+  let csum := if byteBufLen(work) = 25_600_064 then byteBufGet64(work, 200_001) else 0;
+  let mdist := if byteBufLen(work) = 25_600_064 then byteBufGet64(work, 200_002) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := pushU64(out0, csum);
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 32) else out1;
+  let out3 := pushU64(out2, mdist);
+  let out4 := if byteBufLen(out3) < 1024 then byteBufPush(out3, 10) else out3;
+  let w := writeAll(Io.stdout, byteBufBytes(out4), 0);
+  if w != 0 then 1 else 0

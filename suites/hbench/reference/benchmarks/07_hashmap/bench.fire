@@ -1,0 +1,166 @@
+-- Open-addressing linear-probing hash table churn
+-- (1.5M insert, 500k delete, 500k insert, 2M lookup)
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+def mix64(x0: u64) : u64 :=
+  let x1 := Bit.add(x0, 11_400_714_819_323_198_485);
+  let x2 := Bit.mul(Bit.xor(x1, Bit.shr(x1, 30)), 13_787_848_793_156_543_929);
+  let x3 := Bit.mul(Bit.xor(x2, Bit.shr(x2, 27)), 10_723_151_780_598_845_931);
+  Bit.xor(x3, Bit.shr(x3, 31))
+
+-- Pre-sized table of capacity 4_194_304 slots (final power-of-two capacity for 2M live/used keys).
+-- Tracks meta = [found, count, used, vsum] and stores slots in a ByteBuf of size cap * 24 bytes:
+--   [key: u64, val: u64, state: u64] where state is 0 = empty, 1 = occupied, 2 = tombstone.
+
+partial def probePut(tab: MutBytes, mask: u64, idx: u64, key: u64, val: u64, firstTomb: u64, hasTomb: u64, meta: MutBytes) : u64
+  requires byteLen(meta) = 32 && mask < 4_194_304 && byteLen(tab) >= (mask + 1) * 24
+:=
+  let slot := Bit.and(idx, mask);
+  let off := slot * 24;
+  let st := byteGet64(tab, off + 16);
+  if st = 0 then
+    let target := if hasTomb = 1 then Bit.and(firstTomb, mask) else slot;
+    let toff := target * 24;
+    let w0 := byteSet64(tab, toff, key);
+    let w1 := byteSet64(tab, toff + 8, val);
+    let w2 := byteSet64(tab, toff + 16, 1);
+    let wu := if hasTomb = 0 then byteSet64(meta, 16, Bit.add(byteGet64(meta, 16), 1)) else 0;
+    let wc := byteSet64(meta, 8, Bit.add(byteGet64(meta, 8), 1));
+    Bit.add(Bit.add(w0, w1), Bit.add(w2, Bit.add(wu, wc)))
+  else if st = 1 && byteGet64(tab, off) = key then
+    byteSet64(tab, off + 8, val)
+  else
+    let nt := if st = 2 && hasTomb = 0 then slot else firstTomb;
+    let nh := if st = 2 && hasTomb = 0 then 1 else hasTomb;
+    probePut(tab, mask, Bit.and(Bit.add(idx, 1), mask), key, val, nt, nh, meta)
+
+partial def rehashCopy(oldT: Bytes, newT: MutBytes, i: u64, ocap: u64, nmask: u64, meta: MutBytes) : u64
+  requires byteLen(meta) = 32 && ocap <= 4_194_304 && nmask < 4_194_304
+  requires byteLen(oldT) >= ocap * 24 && byteLen(newT) >= (nmask + 1) * 24
+:=
+  if i >= ocap then 0 else
+  let off := i * 24;
+  let r := if byteGet64(oldT, off + 16) = 1 then
+    let k := byteGet64(oldT, off);
+    let v := byteGet64(oldT, off + 8);
+    probePut(newT, nmask, Bit.and(mix64(k), nmask), k, v, 0, 0, meta)
+  else 0;
+  if r > 65535 then 0 else rehashCopy(oldT, newT, i + 1, ocap, nmask, meta)
+
+partial def hmPutNoRehash(tab: MutBytes, mask: u64, key: u64, val: u64, meta: MutBytes) : u64
+  requires byteLen(meta) = 32 && mask < 4_194_304 && byteLen(tab) >= (mask + 1) * 24
+:=
+  probePut(tab, mask, Bit.and(mix64(key), mask), key, val, 0, 0, meta)
+
+partial def probeDel(tab: MutBytes, mask: u64, idx: u64, key: u64, meta: MutBytes) : u64
+  requires byteLen(meta) = 32 && mask < 4_194_304 && byteLen(tab) >= (mask + 1) * 24
+:=
+  let slot := Bit.and(idx, mask);
+  let off := slot * 24;
+  let st := byteGet64(tab, off + 16);
+  if st = 0 then 0 else
+  if st = 1 && byteGet64(tab, off) = key then
+    let w0 := byteSet64(tab, off + 16, 2);
+    let wc := byteSet64(meta, 8, Bit.sub(byteGet64(meta, 8), 1));
+    Bit.add(w0, wc)
+  else
+    probeDel(tab, mask, Bit.and(Bit.add(idx, 1), mask), key, meta)
+
+partial def probeGet(tab: Bytes, mask: u64, idx: u64, key: u64, meta: MutBytes) : u64
+  requires byteLen(meta) = 32 && mask < 4_194_304 && byteLen(tab) >= (mask + 1) * 24
+:=
+  let slot := Bit.and(idx, mask);
+  let off := slot * 24;
+  let st := byteGet64(tab, off + 16);
+  if st = 0 then 0 else
+  if st = 1 && byteGet64(tab, off) = key then
+    let w0 := byteSet64(meta, 0, Bit.add(byteGet64(meta, 0), 1));
+    let w1 := byteSet64(meta, 24, Bit.add(byteGet64(meta, 24), byteGet64(tab, off + 8)));
+    Bit.add(w0, w1)
+  else
+    probeGet(tab, mask, Bit.and(Bit.add(idx, 1), mask), key, meta)
+
+partial def doInserts(tab: MutBytes, mask: u64, i: u64, hi: u64, meta: MutBytes) : u64
+  requires byteLen(meta) = 32 && mask = 4_194_303 && byteLen(tab) = 100_663_296
+:=
+  if i >= hi then 0 else
+  let k := mix64(i + 1);
+  let v := Bit.add(Bit.mul(i, 3), 7);
+  let _r := hmPutNoRehash(tab, mask, k, v, meta);
+  doInserts(tab, mask, i + 1, hi, meta)
+
+partial def doDeletes(tab: MutBytes, mask: u64, i: u64, hi: u64, meta: MutBytes) : u64
+  requires byteLen(meta) = 32 && mask = 4_194_303 && byteLen(tab) = 100_663_296
+:=
+  if i >= hi then 0 else
+  let k := mix64(i + 1);
+  let _r := probeDel(tab, mask, Bit.and(mix64(k), mask), k, meta);
+  doDeletes(tab, mask, i + 1, hi, meta)
+
+partial def doLookups(tab: Bytes, mask: u64, i: u64, hi: u64, meta: MutBytes) : u64
+  requires byteLen(meta) = 32 && mask = 4_194_303 && byteLen(tab) = 100_663_296
+:=
+  if i >= hi then 0 else
+  let k := mix64(i + 1);
+  let _r := probeGet(tab, mask, Bit.and(mix64(k), mask), k, meta);
+  doLookups(tab, mask, i + 1, hi, meta)
+
+partial def fmtU64(buf: MutBytes, v: u64, pos: u64) : u64
+  requires byteLen(buf) = 32 && pos <= 32
+:=
+  if v = 0 || pos = 0 then pos else
+  let np := pos - 1;
+  let w := byteSet(buf, np, 48 + v % 10);
+  if w > 255 then np else fmtU64(buf, v / 10, np)
+
+partial def pushDigits(out: ByteBuf, dig: Bytes, i: u64) : ByteBuf
+  requires byteLen(dig) = 32
+:=
+  if i >= 32 then out else
+  let no := if byteBufLen(out) < 1024 then byteBufPush(out, byteGet(dig, i)) else out;
+  pushDigits(no, dig, i + 1)
+
+partial def setDigZero(buf: MutBytes) : u64
+  requires byteLen(buf) = 32
+:= byteSet(buf, 31, 48)
+
+partial def pushU64(out: ByteBuf, v: u64) : ByteBuf :=
+  let dig := byteBuf(32);
+  let p := if byteBufLen(dig) = 32 then
+    (if v = 0 then (let w := setDigZero(byteBufMutBytes(dig)); if w > 255 then 32 else 31)
+     else fmtU64(byteBufMutBytes(dig), v, 32))
+  else 32;
+  if byteBufLen(dig) = 32 then pushDigits(out, byteBufBytes(dig), p) else out
+
+partial def main() : u64 uses [Io] :=
+  -- Pre-sized 4M-slot open-addressing table (100,663,296 bytes, exact final capacity for 2M keys)
+  let tab := byteBuf(100_663_296);
+  let meta := byteBuf(32);
+  let mask := 4_194_303;
+  let r1 := if byteBufLen(tab) = 100_663_296 && byteBufLen(meta) = 32
+            then doInserts(byteBufMutBytes(tab), mask, 0, 1_500_000, byteBufMutBytes(meta)) else 0;
+  let r2 := if byteBufLen(tab) = 100_663_296 && byteBufLen(meta) = 32
+            then doDeletes(byteBufMutBytes(tab), mask, 0, 500_000, byteBufMutBytes(meta)) else 0;
+  let r3 := if byteBufLen(tab) = 100_663_296 && byteBufLen(meta) = 32
+            then doInserts(byteBufMutBytes(tab), mask, 1_500_000, 2_000_000, byteBufMutBytes(meta)) else 0;
+  let r4 := if byteBufLen(tab) = 100_663_296 && byteBufLen(meta) = 32
+            then doLookups(byteBufBytes(tab), mask, 0, 2_000_000, byteBufMutBytes(meta)) else 0;
+  let count := if byteBufLen(meta) = 32 then byteBufGet64(meta, 1) else 0;
+  let found := if byteBufLen(meta) = 32 then byteBufGet64(meta, 0) else 0;
+  let vsum := if byteBufLen(meta) = 32 then byteBufGet64(meta, 3) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := pushU64(out0, count);
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let out3 := pushU64(out2, found);
+  let out4 := if byteBufLen(out3) < 1024 then byteBufPush(out3, 58) else out3;
+  let out5 := pushU64(out4, vsum);
+  let out6 := if byteBufLen(out5) < 1024 then byteBufPush(out5, 10) else out5;
+  let w := writeAll(Io.stdout, byteBufBytes(out6), 0);
+  if w != 0 then 1 else 0

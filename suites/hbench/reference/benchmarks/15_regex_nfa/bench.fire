@@ -1,0 +1,224 @@
+-- 29-state Thompson NFA bytecode VM across 400,000 synthetic lines
+-- Pattern: .*(err|warn)[0-9]+:[a-z]+(dx|vk)[0-9a-f]+
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+def splitmixNext(s: u64) : u64 := Bit.add(s, 11_400_714_819_323_198_485)
+def splitmixOut(z0: u64) : u64 :=
+  let z1 := Bit.mul(Bit.xor(z0, Bit.shr(z0, 30)), 13_787_848_793_156_543_929);
+  let z2 := Bit.mul(Bit.xor(z1, Bit.shr(z1, 27)), 10_723_151_780_598_845_931);
+  Bit.xor(z2, Bit.shr(z2, 31))
+
+-- State ByteBuf (len = 4096):
+--   0..231    : PROG[29] packed u64 words: op | (c1<<8) | (c2<<16) | (x<<24) | (y<<40)
+--   256..487  : visited[29] (u64)
+--   512..743  : cur[29] (u64)
+--   768..999  : nxt[29] (u64)
+--   1024..1535: dfs stack[64] (u64)
+--   1536..1599: line[64] (bytes)
+--   1600..1607: gen
+--   1608..1615: rng
+--   1616..1623: matches
+--   1624..1631: checksum
+--   1632..1639: cur_len
+--   1640..1647: nxt_len
+--   1648..1663: hex table "0123456789abcdef"
+
+def packInst(op: u64, c1: u64, c2: u64, x: u64, y: u64) : u64 :=
+  Bit.or(Bit.or(op, Bit.shl(c1, 8)),
+         Bit.or(Bit.shl(c2, 16), Bit.or(Bit.shl(x, 24), Bit.shl(y, 40))))
+
+def setI(s: MutBytes, i: u64, op: u64, c1: u64, c2: u64, x: u64, y: u64) : u64
+  requires byteLen(s) = 4096 && i < 29
+:= byteSet64(s, i * 8, packInst(op, c1, c2, x, y))
+
+def initProg0(s: MutBytes) : u64 requires byteLen(s) = 4096 :=
+  Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(setI(s,0,3,0,0,3,1), setI(s,1,2,0,0,0,0)), setI(s,2,4,0,0,0,0)), setI(s,3,3,0,0,4,8)), setI(s,4,0,101,0,0,0)), setI(s,5,0,114,0,0,0)), setI(s,6,0,114,0,0,0)), setI(s,7,4,0,0,12,0)), setI(s,8,0,119,0,0,0)), setI(s,9,0,97,0,0,0)), setI(s,10,0,114,0,0,0)), setI(s,11,0,110,0,0,0)), setI(s,12,1,48,57,0,0)), setI(s,13,3,0,0,12,14)), setI(s,14,0,58,0,0,0))
+
+def initProg1(s: MutBytes) : u64 requires byteLen(s) = 4096 :=
+  Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(setI(s,15,1,97,122,0,0), setI(s,16,3,0,0,15,17)), setI(s,17,3,0,0,18,21)), setI(s,18,0,100,0,0,0)), setI(s,19,0,120,0,0,0)), setI(s,20,4,0,0,23,0)), setI(s,21,0,118,0,0,0)), setI(s,22,0,107,0,0,0)), setI(s,23,3,0,0,24,26)), setI(s,24,1,48,57,0,0)), setI(s,25,4,0,0,27,0)), setI(s,26,1,97,102,0,0)), setI(s,27,3,0,0,23,28)), setI(s,28,5,0,0,0,0))
+
+def initNfa(s: MutBytes) : u64 requires byteLen(s) = 4096 :=
+  let _p := Bit.add(initProg0(s), initProg1(s));
+  let _m := Bit.add(Bit.add(Bit.add(byteSet64(s, 1600, 0), byteSet64(s, 1608, 14_627_333_965_257_922_168)), byteSet64(s, 1616, 0)), byteSet64(s, 1624, 14_695_981_039_346_656_037));
+  0
+
+def hexByte(d: u64) : u64 :=
+  let n := Bit.and(d, 15);
+  if n < 10 then 48 + n else 87 + n
+
+partial def addStateDfs(s: MutBytes, listBase: u64, lenOff: u64, gen: u64, sp: u64) : u64
+  requires byteLen(s) = 4096 && listBase <= 768 && lenOff <= 1640
+:=
+  if sp = 0 || sp > 64 then 0 else
+  let nsp := sp - 1;
+  let st := byteGet64(s, 1024 + nsp * 8);
+  if st >= 29 then addStateDfs(s, listBase, lenOff, gen, nsp) else
+  if byteGet64(s, 256 + st * 8) = gen then addStateDfs(s, listBase, lenOff, gen, nsp) else
+  let _wv := byteSet64(s, 256 + st * 8, gen);
+  let inst := byteGet64(s, st * 8);
+  let op := Bit.and(inst, 255);
+  if op = 3 then
+    let x := Bit.and(Bit.shr(inst, 24), 65_535);
+    let y := Bit.and(Bit.shr(inst, 40), 65_535);
+    let sp2 := if nsp + 2 <= 64 then
+      let _ := Bit.add(byteSet64(s, 1024 + nsp * 8, y), byteSet64(s, 1024 + (nsp + 1) * 8, x));
+      nsp + 2
+    else nsp;
+    addStateDfs(s, listBase, lenOff, gen, sp2)
+  else if op = 4 then
+    let x := Bit.and(Bit.shr(inst, 24), 65_535);
+    let _ := byteSet64(s, 1024 + nsp * 8, x);
+    addStateDfs(s, listBase, lenOff, gen, nsp + 1)
+  else
+    let ln := byteGet64(s, lenOff);
+    let _ := if ln < 29 then
+      Bit.add(byteSet64(s, listBase + ln * 8, st), byteSet64(s, lenOff, ln + 1))
+    else 0;
+    addStateDfs(s, listBase, lenOff, gen, nsp)
+
+partial def addState(s: MutBytes, listBase: u64, lenOff: u64, gen: u64, pc: u64) : u64
+  requires byteLen(s) = 4096 && listBase <= 768 && lenOff <= 1640
+:=
+  let _ := byteSet64(s, 1024, pc);
+  addStateDfs(s, listBase, lenOff, gen, 1)
+
+partial def stepStates(s: MutBytes, ch: u64, gen: u64, k: u64, curLen: u64) : u64
+  requires byteLen(s) = 4096 && curLen <= 29
+:=
+  if k >= curLen then 0 else
+  let st := byteGet64(s, 512 + k * 8);
+  if st >= 29 then stepStates(s, ch, gen, k + 1, curLen) else
+  let inst := byteGet64(s, st * 8);
+  let op := Bit.and(inst, 255);
+  if op = 5 then 1 else
+  let _a := if op = 0 then
+    if ch = Bit.and(Bit.shr(inst, 8), 255) then addState(s, 768, 1640, gen, st + 1) else 0
+  else if op = 1 then
+    if ch >= Bit.and(Bit.shr(inst, 8), 255) && ch <= Bit.and(Bit.shr(inst, 16), 255)
+    then addState(s, 768, 1640, gen, st + 1) else 0
+  else if op = 2 then
+    addState(s, 768, 1640, gen, st + 1)
+  else 0;
+  stepStates(s, ch, gen, k + 1, curLen)
+
+partial def copyNxtToCur(s: MutBytes, k: u64, n: u64) : u64
+  requires byteLen(s) = 4096 && n <= 29
+:=
+  if k >= n then 0 else
+  let _ := byteSet64(s, 512 + k * 8, byteGet64(s, 768 + k * 8));
+  copyNxtToCur(s, k + 1, n)
+
+partial def checkEndMatch(s: MutBytes, k: u64, n: u64) : u64
+  requires byteLen(s) = 4096 && n <= 29
+:=
+  if k >= n then 0 else
+  let st := byteGet64(s, 512 + k * 8);
+  if st < 29 && Bit.and(byteGet64(s, st * 8), 255) = 5 then 1
+  else checkEndMatch(s, k + 1, n)
+
+partial def matchChars(s: MutBytes, i: u64) : u64
+  requires byteLen(s) = 4096
+:=
+  let curLen := byteGet64(s, 1632);
+  if i >= 64 then checkEndMatch(s, 0, if curLen <= 29 then curLen else 29) else
+  let ch := byteGet(s, 1536 + i);
+  let gen := Bit.add(byteGet64(s, 1600), 1);
+  let _wg := Bit.add(byteSet64(s, 1600, gen), byteSet64(s, 1640, 0));
+  let hit := stepStates(s, ch, gen, 0, if curLen <= 29 then curLen else 29);
+  if hit = 1 then 1 else
+  let nlen := byteGet64(s, 1640);
+  if nlen = 0 then 0 else
+  let cl := if nlen <= 29 then nlen else 29;
+  let _wc := Bit.add(copyNxtToCur(s, 0, cl), byteSet64(s, 1632, cl));
+  matchChars(s, i + 1)
+
+partial def fillLine(s: MutBytes, r0: u64, idx: u64, i: u64) : u64
+  requires byteLen(s) = 4096
+:=
+  if i >= 64 then 0 else
+  let _ := byteSet(s, 1536 + i, 97 + Bit.add(Bit.add(r0, Bit.mul(i, 7)), idx) % 26);
+  fillLine(s, r0, idx, i + 1)
+
+partial def runLines(s: MutBytes, idx: u64) : u64
+  requires byteLen(s) = 4096
+:=
+  if idx >= 400_000 then 0 else
+  let rng1 := splitmixNext(byteGet64(s, 1608));
+  let r0 := splitmixOut(rng1);
+  let rng2 := splitmixNext(rng1);
+  let r1 := splitmixOut(rng2);
+  let _wr := byteSet64(s, 1608, rng2);
+  let _fl := fillLine(s, r0, idx, 0);
+  let pos := Bit.and(r0, 31);
+  let kind := Bit.and(Bit.shr(r0, 8), 7);
+  let _inj := if kind < 5 then
+    let p1 := if Bit.and(kind, 1) = 0 then
+      let _ := Bit.add(Bit.add(byteSet(s, 1536 + pos, 101), byteSet(s, 1536 + pos + 1, 114)), byteSet(s, 1536 + pos + 2, 114));
+      pos + 3
+    else
+      let _ := Bit.add(Bit.add(Bit.add(byteSet(s, 1536 + pos, 119), byteSet(s, 1536 + pos + 1, 97)), byteSet(s, 1536 + pos + 2, 114)), byteSet(s, 1536 + pos + 3, 110));
+      pos + 4;
+    let _d := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet(s, 1536 + p1, 48 + r1 % 10), byteSet(s, 1536 + p1 + 1, 48 + Bit.shr(r1, 4) % 10)), byteSet(s, 1536 + p1 + 2, if kind = 4 then 95 else 58)), byteSet(s, 1536 + p1 + 3, 115)), byteSet(s, 1536 + p1 + 4, 104)), byteSet(s, 1536 + p1 + 5, 100));
+    let t := Bit.and(r1, 3);
+    let _t := if t = 0 then byteSet(s, 1536 + p1 + 6, 100) + byteSet(s, 1536 + p1 + 7, 120)
+              else if t = 1 then byteSet(s, 1536 + p1 + 6, 118) + byteSet(s, 1536 + p1 + 7, 107)
+              else byteSet(s, 1536 + p1 + 6, 103) + byteSet(s, 1536 + p1 + 7, 108);
+    let _h := Bit.add(byteSet(s, 1536 + p1 + 8, hexByte(Bit.shr(r1, 8))), byteSet(s, 1536 + p1 + 9, hexByte(Bit.shr(r1, 12))));
+    0
+  else 0;
+  let gen := Bit.add(byteGet64(s, 1600), 1);
+  let _wg := Bit.add(byteSet64(s, 1600, gen), byteSet64(s, 1632, 0));
+  let _a0 := addState(s, 512, 1632, gen, 0);
+  let _m := if matchChars(s, 0) = 1 then
+    Bit.add(byteSet64(s, 1616, Bit.add(byteGet64(s, 1616), 1)),
+            byteSet64(s, 1624, Bit.mul(Bit.xor(byteGet64(s, 1624), idx), 1_099_511_628_211)))
+  else 0;
+  runLines(s, idx + 1)
+
+partial def fmtU64(buf: MutBytes, v: u64, pos: u64) : u64
+  requires byteLen(buf) = 32 && pos <= 32
+:=
+  if v = 0 || pos = 0 then pos else
+  let np := pos - 1;
+  let w := byteSet(buf, np, 48 + v % 10);
+  if w > 255 then np else fmtU64(buf, v / 10, np)
+
+partial def pushDigits(out: ByteBuf, dig: Bytes, i: u64) : ByteBuf
+  requires byteLen(dig) = 32
+:=
+  if i >= 32 then out else
+  let no := if byteBufLen(out) < 1024 then byteBufPush(out, byteGet(dig, i)) else out;
+  pushDigits(no, dig, i + 1)
+
+partial def setDigZero(buf: MutBytes) : u64
+  requires byteLen(buf) = 32
+:= byteSet(buf, 31, 48)
+
+partial def pushU64(out: ByteBuf, v: u64) : ByteBuf :=
+  let dig := byteBuf(32);
+  let p := if byteBufLen(dig) = 32 then
+    (if v = 0 then (let w := setDigZero(byteBufMutBytes(dig)); if w > 255 then 32 else 31)
+     else fmtU64(byteBufMutBytes(dig), v, 32))
+  else 32;
+  if byteBufLen(dig) = 32 then pushDigits(out, byteBufBytes(dig), p) else out
+
+partial def main() : u64 uses [Io] :=
+  let s := byteBuf(4096);
+  let _in := if byteBufLen(s) = 4096 then initNfa(byteBufMutBytes(s)) else 0;
+  let _rl := if byteBufLen(s) = 4096 then runLines(byteBufMutBytes(s), 0) else 0;
+  let matches := if byteBufLen(s) = 4096 then byteBufGet64(s, 202) else 0;
+  let csum := if byteBufLen(s) = 4096 then byteBufGet64(s, 203) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := pushU64(out0, matches);
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let out3 := pushU64(out2, csum);
+  let out4 := if byteBufLen(out3) < 1024 then byteBufPush(out3, 10) else out3;
+  let w := writeAll(Io.stdout, byteBufBytes(out4), 0);
+  if w != 0 then 1 else 0

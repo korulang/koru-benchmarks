@@ -1,0 +1,233 @@
+-- Multi-threaded 4096x4096 Mandelbrot fractal (max_iter = 256) + per-row FNV-1a checksum.
+-- Uses Fire's built-in parFor (runtime/heap.c caps worker pool at MAX_THREADS = 8).
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+-- Buffer layout (4096 rows * 8 words = 32,768 words = 256 KiB):
+--   per row y at base = y * 8:
+--     0: zr, 1: zi, 2: it, 3: byte_acc, 4: rh, 5: inside, 6: total_iters, 7: unused
+
+def iter1(buf: Atomics, base: u64, cr: u64, ci: u64, f2: u64, f4: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let it := atomicLoad(buf, base + 2);
+  if it >= 256 then 0 else
+  let zr := atomicLoad(buf, base);
+  let zi := atomicLoad(buf, base + 1);
+  let zr2 := Float.mul(zr, zr);
+  let zi2 := Float.mul(zi, zi);
+  if Float.cmp(Float.add(zr2, zi2), f4) = 2 then 0 else
+  let nzi := Float.add(Float.mul(Float.mul(f2, zr), zi), ci);
+  let nzr := Float.add(Float.sub(zr2, zi2), cr);
+  let _0 := atomicStore(buf, base, nzr);
+  let _1 := atomicStore(buf, base + 1, nzi);
+  let _2 := atomicStore(buf, base + 2, Bit.add(it, 1));
+  0
+
+def iter4(buf: Atomics, base: u64, cr: u64, ci: u64, f2: u64, f4: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := iter1(buf, base, cr, ci, f2, f4);
+  let _1 := iter1(buf, base, cr, ci, f2, f4);
+  let _2 := iter1(buf, base, cr, ci, f2, f4);
+  iter1(buf, base, cr, ci, f2, f4)
+
+def iter16(buf: Atomics, base: u64, cr: u64, ci: u64, f2: u64, f4: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := iter4(buf, base, cr, ci, f2, f4);
+  let _1 := iter4(buf, base, cr, ci, f2, f4);
+  let _2 := iter4(buf, base, cr, ci, f2, f4);
+  iter4(buf, base, cr, ci, f2, f4)
+
+def iter64(buf: Atomics, base: u64, cr: u64, ci: u64, f2: u64, f4: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := iter16(buf, base, cr, ci, f2, f4);
+  let _1 := iter16(buf, base, cr, ci, f2, f4);
+  let _2 := iter16(buf, base, cr, ci, f2, f4);
+  iter16(buf, base, cr, ci, f2, f4)
+
+def iter256(buf: Atomics, base: u64, cr: u64, ci: u64, f2: u64, f4: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := iter64(buf, base, cr, ci, f2, f4);
+  let _1 := iter64(buf, base, cr, ci, f2, f4);
+  let _2 := iter64(buf, base, cr, ci, f2, f4);
+  iter64(buf, base, cr, ci, f2, f4)
+
+def px1(buf: Atomics, base: u64, x: u64, ci: u64, invW: u64, f15: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _z0 := atomicStore(buf, base, 0);
+  let _z1 := atomicStore(buf, base + 1, 0);
+  let _z2 := atomicStore(buf, base + 2, 0);
+  let cr := Float.sub(Float.mul(Float.fromU64(x), invW), f15);
+  let _it := iter256(buf, base, cr, ci, Float.fromU64(2), Float.fromU64(4));
+  let it := atomicLoad(buf, base + 2);
+  let _ti := atomicStore(buf, base + 6, Bit.add(atomicLoad(buf, base + 6), it));
+  let hit := if it = 256 then 1 else 0;
+  let _in := if hit = 1 then atomicStore(buf, base + 5, Bit.add(atomicLoad(buf, base + 5), 1)) else 0;
+  let acc := Bit.or(Bit.shl(atomicLoad(buf, base + 3), 1), hit);
+  if Bit.and(x, 7) = 7 then
+    let rh := Bit.mul(Bit.xor(atomicLoad(buf, base + 4), Bit.and(acc, 255)), 1_099_511_628_211);
+    let _rh := atomicStore(buf, base + 4, rh);
+    atomicStore(buf, base + 3, 0)
+  else
+    atomicStore(buf, base + 3, Bit.and(acc, 255))
+
+def px4(buf: Atomics, base: u64, x: u64, ci: u64, invW: u64, f15: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := px1(buf, base, x, ci, invW, f15);
+  let _1 := px1(buf, base, Bit.add(x, 1), ci, invW, f15);
+  let _2 := px1(buf, base, Bit.add(x, 2), ci, invW, f15);
+  px1(buf, base, Bit.add(x, 3), ci, invW, f15)
+
+def px16(buf: Atomics, base: u64, x: u64, ci: u64, invW: u64, f15: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := px4(buf, base, x, ci, invW, f15);
+  let _1 := px4(buf, base, Bit.add(x, 4), ci, invW, f15);
+  let _2 := px4(buf, base, Bit.add(x, 8), ci, invW, f15);
+  px4(buf, base, Bit.add(x, 12), ci, invW, f15)
+
+def px64(buf: Atomics, base: u64, x: u64, ci: u64, invW: u64, f15: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := px16(buf, base, x, ci, invW, f15);
+  let _1 := px16(buf, base, Bit.add(x, 16), ci, invW, f15);
+  let _2 := px16(buf, base, Bit.add(x, 32), ci, invW, f15);
+  px16(buf, base, Bit.add(x, 48), ci, invW, f15)
+
+def px256(buf: Atomics, base: u64, x: u64, ci: u64, invW: u64, f15: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := px64(buf, base, x, ci, invW, f15);
+  let _1 := px64(buf, base, Bit.add(x, 64), ci, invW, f15);
+  let _2 := px64(buf, base, Bit.add(x, 128), ci, invW, f15);
+  px64(buf, base, Bit.add(x, 192), ci, invW, f15)
+
+def px1024(buf: Atomics, base: u64, x: u64, ci: u64, invW: u64, f15: u64) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && base <= 32_760
+:=
+  let _0 := px256(buf, base, x, ci, invW, f15);
+  let _1 := px256(buf, base, Bit.add(x, 256), ci, invW, f15);
+  let _2 := px256(buf, base, Bit.add(x, 512), ci, invW, f15);
+  px256(buf, base, Bit.add(x, 768), ci, invW, f15)
+
+def rowWork(y: u64, buf: Atomics) : u64 uses [Atomic]
+  requires len(buf) = 32_768 && y < 4096
+:=
+  let base := y * 8;
+  let inv := Float.div(Float.fromU64(2), Float.fromU64(4096));
+  let ci := Float.sub(Float.mul(Float.fromU64(y), inv), Float.fromU64(1));
+  let f15 := Float.parse(lit("1.5"));
+  let rh0 := Bit.xor(14_695_981_039_346_656_037, Bit.mul(y + 1, 11_400_714_819_323_198_485));
+  let _0 := atomicStore(buf, base + 3, 0);
+  let _1 := atomicStore(buf, base + 4, rh0);
+  let _2 := atomicStore(buf, base + 5, 0);
+  let _3 := atomicStore(buf, base + 6, 0);
+  let _a := px1024(buf, base, 0, ci, inv, f15);
+  let _b := px1024(buf, base, 1024, ci, inv, f15);
+  let _c := px1024(buf, base, 2048, ci, inv, f15);
+  px1024(buf, base, 3072, ci, inv, f15)
+
+def red1(b: Atomics, y: u64) : u64 uses [Atomic]
+  requires len(b) = 32_768 && y < 4096
+:=
+  let base := y * 8;
+  let _0 := atomicStore(b, 0, if y = 0 then atomicLoad(b, 5) else Bit.add(atomicLoad(b, 0), atomicLoad(b, base + 5)));
+  let _1 := atomicStore(b, 1, if y = 0 then atomicLoad(b, 6) else Bit.add(atomicLoad(b, 1), atomicLoad(b, base + 6)));
+  atomicStore(b, 2, if y = 0 then atomicLoad(b, 4) else Bit.xor(atomicLoad(b, 2), atomicLoad(b, base + 4)))
+
+def red4(b: Atomics, y: u64) : u64 uses [Atomic]
+  requires len(b) = 32_768 && y <= 4092
+:=
+  let _0 := red1(b, y); let _1 := red1(b, y + 1); let _2 := red1(b, y + 2); red1(b, y + 3)
+
+def red16(b: Atomics, y: u64) : u64 uses [Atomic]
+  requires len(b) = 32_768 && y <= 4080
+:=
+  let _0 := red4(b, y); let _1 := red4(b, y + 4); let _2 := red4(b, y + 8); red4(b, y + 12)
+
+def red64(b: Atomics, y: u64) : u64 uses [Atomic]
+  requires len(b) = 32_768 && y <= 4032
+:=
+  let _0 := red16(b, y); let _1 := red16(b, y + 16); let _2 := red16(b, y + 32); red16(b, y + 48)
+
+def red256(b: Atomics, y: u64) : u64 uses [Atomic]
+  requires len(b) = 32_768 && y <= 3840
+:=
+  let _0 := red64(b, y); let _1 := red64(b, y + 64); let _2 := red64(b, y + 128); red64(b, y + 192)
+
+def red1024(b: Atomics, y: u64) : u64 uses [Atomic]
+  requires len(b) = 32_768 && y <= 3072
+:=
+  let _0 := red256(b, y); let _1 := red256(b, y + 256); let _2 := red256(b, y + 512); red256(b, y + 768)
+
+def redAll(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 32_768 && i = 0
+:=
+  let _0 := red1024(b, 0); let _1 := red1024(b, 1024); let _2 := red1024(b, 2048); red1024(b, 3072)
+
+def runWork(acc: MutBytes) : u64 uses [Atomic]
+  requires byteLen(acc) = 32
+:=
+  let b := buffer(32_768);
+  let b2 := parFor(b, 4096, rowWork);
+  let b3 := parFor(b2, 1, redAll);
+  if len(b3) = 32_768 then
+    let _0 := byteSet64(acc, 0, get(b3, 0));
+    let _1 := byteSet64(acc, 8, get(b3, 1));
+    byteSet64(acc, 16, get(b3, 2))
+  else 0
+
+partial def fmtU64(buf: MutBytes, v: u64, pos: u64) : u64
+  requires byteLen(buf) = 32 && pos <= 32
+:=
+  if v = 0 || pos = 0 then pos else
+  let np := pos - 1;
+  let w := byteSet(buf, np, 48 + v % 10);
+  if w > 255 then np else fmtU64(buf, v / 10, np)
+
+partial def pushDigits(out: ByteBuf, dig: Bytes, i: u64) : ByteBuf
+  requires byteLen(dig) = 32
+:=
+  if i >= 32 then out else
+  let no := if byteBufLen(out) < 1024 then byteBufPush(out, byteGet(dig, i)) else out;
+  pushDigits(no, dig, i + 1)
+
+partial def setDigZero(buf: MutBytes) : u64
+  requires byteLen(buf) = 32
+:= byteSet(buf, 31, 48)
+
+partial def pushU64(out: ByteBuf, v: u64) : ByteBuf :=
+  let dig := byteBuf(32);
+  let p := if byteBufLen(dig) = 32 then
+    (if v = 0 then (let w := setDigZero(byteBufMutBytes(dig)); if w > 255 then 32 else 31)
+     else fmtU64(byteBufMutBytes(dig), v, 32))
+  else 32;
+  if byteBufLen(dig) = 32 then pushDigits(out, byteBufBytes(dig), p) else out
+
+partial def main() : u64 uses [Io, Atomic] :=
+  let acc := byteBuf(32);
+  let _r := if byteBufLen(acc) = 32 then runWork(byteBufMutBytes(acc)) else 0;
+  let inside := if byteBufLen(acc) = 32 then byteBufGet64(acc, 0) else 0;
+  let iters := if byteBufLen(acc) = 32 then byteBufGet64(acc, 1) else 0;
+  let hash := if byteBufLen(acc) = 32 then byteBufGet64(acc, 2) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := pushU64(out0, inside);
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let out3 := pushU64(out2, iters);
+  let out4 := if byteBufLen(out3) < 1024 then byteBufPush(out3, 58) else out3;
+  let out5 := pushU64(out4, hash);
+  let out6 := if byteBufLen(out5) < 1024 then byteBufPush(out5, 10) else out5;
+  let w := writeAll(Io.stdout, byteBufBytes(out6), 0);
+  if w != 0 then 1 else 0

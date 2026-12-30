@@ -1,0 +1,144 @@
+# Unit tests for hbench runner target resolution, CSV parsing, RESULT= extraction, and median calculation.
+
+import "std/test" as test
+import "levenshtein" as lev
+import "runner" as runner
+
+def test_parse_langs_and_metadata() -> Void
+  langs = runner.parse_langs_csv(" C , rs , , Go , H ")
+  test.assert_eq_u64(langs.len.to_u64, 4, "parsed 4 non-empty langs")
+  test.assert_eq_str(langs[0], "c", "lowercase c")
+  test.assert_eq_str(langs[1], "rs", "lowercase rs")
+  test.assert_eq_str(langs[2], "go", "lowercase go")
+  test.assert_eq_str(langs[3], "h", "lowercase h")
+
+  test.assert_eq_str(runner.lang_tool("c", "clang"), "clang", "c compiler override")
+  test.assert_eq_str(runner.lang_tool("cpp", "gcc"), "g++", "cpp tool gcc")
+  test.assert_eq_str(runner.lang_tool("cpp", "clang"), "clang++", "cpp tool clang")
+  test.assert_eq_str(runner.lang_tool("scala", "gcc"), "scalac", "scala tool")
+  test.assert_eq_str(runner.lang_tool("ocaml", "gcc"), "ocamlopt", "ocaml tool")
+  test.assert_eq_str(runner.lang_tool("rb", "gcc"), "ruby", "rb tool")
+  test.assert_eq_str(runner.lang_tool("php", "gcc"), "php", "php tool")
+  test.assert_eq_str(runner.lang_tool("h", "gcc"), "hlc", "h tool")
+  test.assert_eq_str(runner.lang_tool("hv", "gcc"), "hvc", "hv tool")
+  test.assert_eq_str(runner.lang_tool("blood", "gcc"), "blood", "blood tool")
+  test.assert_eq_str(runner.lang_tool("fire", "gcc"), "fire", "fire tool")
+  test.assert_eq_str(runner.lang_tool("zig", "gcc"), "zig", "zig tool")
+  test.assert_eq_str(runner.lang_tool("aln", "gcc"), "alien", "aln tool")
+  test.assert_eq_str(runner.lang_tool("metl", "gcc"), "metal", "metl tool")
+  test.assert_eq_str(runner.lang_tool("swt", "gcc"), "sweat", "swt tool")
+  test.assert_eq_str(runner.lang_tool("unknown", "gcc"), "", "unknown lang tool")
+
+  test.assert_eq_str(runner.lang_ext("h"), "hln", "h extension")
+  test.assert_eq_str(runner.lang_ext("hv"), "hlv", "hv extension")
+  test.assert_eq_str(runner.lang_ext("blood"), "blood", "blood extension")
+  test.assert_eq_str(runner.lang_ext("fire"), "fire", "fire extension")
+  test.assert_eq_str(runner.lang_ext("cpp"), "cpp", "cpp extension")
+  test.assert_eq_str(runner.lang_ext("scala"), "scala", "scala extension")
+  test.assert_eq_str(runner.lang_ext("ocaml"), "ml", "ocaml extension")
+  test.assert_eq_str(runner.lang_ext("rb"), "rb", "rb extension")
+  test.assert_eq_str(runner.lang_ext("php"), "php", "php extension")
+  test.assert_eq_str(runner.lang_ext("zig"), "zig", "zig extension")
+  test.assert_eq_str(runner.lang_ext("aln"), "aln", "aln extension")
+  test.assert_eq_str(runner.lang_ext("metl"), "metl", "metl extension")
+  test.assert_eq_str(runner.lang_ext("swt"), "swt", "swt extension")
+  test.assert_eq_str(runner.lang_ext("rs"), "rs", "rs extension")
+  test.assert_eq_str(runner.lang_label("c", "clang"), "C (clang)", "c label")
+  test.assert_eq_str(runner.lang_label("zig", "gcc"), "Zig (zig)", "zig label")
+  test.assert_eq_str(runner.lang_label("h", "gcc"), "H (hlc)", "h label")
+  test.assert_eq_str(runner.lang_label("hv", "gcc"), "HV (hvc)", "hv label")
+  test.assert_eq_str(runner.lang_label("blood", "gcc"), "Blood (blood)", "blood label")
+  test.assert_eq_str(runner.lang_label("fire", "gcc"), "Fire (fire)", "fire label")
+  test.assert_eq_str(runner.lang_label("cpp", "gcc"), "C++ (g++)", "cpp label gcc")
+  test.assert_eq_str(runner.lang_label("cpp", "clang"), "C++ (clang++)", "cpp label clang")
+  test.assert_eq_str(runner.lang_label("scala", "gcc"), "Scala (scalac)", "scala label")
+  test.assert_eq_str(runner.lang_label("ocaml", "gcc"), "OCaml (ocamlopt)", "ocaml label")
+  test.assert_eq_str(runner.lang_label("rb", "gcc"), "Ruby (ruby)", "rb label")
+  test.assert_eq_str(runner.lang_label("php", "gcc"), "PHP (php)", "php label")
+  test.assert_eq_str(runner.lang_label("aln", "gcc"), "Alien (alien)", "aln label")
+  test.assert_eq_str(runner.lang_label("metl", "gcc"), "Metal (metal)", "metl label")
+  test.assert_eq_str(runner.lang_label("swt", "gcc"), "Sweat (sweat)", "swt label")
+end
+
+def test_extract_result_line_and_median() -> Void
+  out1 = "warmup log\nRESULT=123:456\n"
+  test.assert_eq_str(runner.extract_result_line(out1), "RESULT=123:456", "extract single result")
+
+  out2 = "RESULT=old\nmore output\n  RESULT=final_val  \n"
+  test.assert_eq_str(runner.extract_result_line(out2), "RESULT=final_val", "extract trimmed last RESULT=")
+
+  out3 = "no result here\n"
+  test.assert_eq_str(runner.extract_result_line(out3), "", "missing RESULT= returns empty")
+
+  empty = Array[F64].new()
+  test.assert(runner.median_f64(empty) == 0.0, "empty median is 0.0")
+
+  odd = [30.0, 10.0, 20.0]
+  med_odd = runner.median_f64(odd)
+  test.assert(med_odd > 19.999 and med_odd < 20.001, "odd median is 20.0")
+
+  even = [40.0, 10.0, 30.0, 20.0]
+  med_even = runner.median_f64(even)
+  test.assert(med_even > 24.999 and med_even < 25.001, "even median is 25.0")
+
+  mu = runner.mean_f64(even)
+  test.assert(mu > 24.999 and mu < 25.001, "mean is 25.0")
+
+  sd = runner.stddev_f64([2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0])
+  test.assert(sd > 2.13 and sd < 2.14, "sample stddev ~2.138")
+
+  p95 = runner.percentile_f64([10.0, 20.0, 30.0, 40.0, 50.0], 95.0)
+  test.assert(p95 > 47.99 and p95 < 48.01, "p95 linear interpolation is 48.0")
+
+  gm = runner.geomean_f64([1.0, 4.0])
+  test.assert(gm > 1.999 and gm < 2.001, "geomean(1, 4) == 2.0")
+end
+
+def test_resolve_bench_targets() -> Void
+  root = lev.resolve_hbench_root("")
+  empty_targets = Array[String].new()
+
+  all_b = runner.resolve_bench_targets(root, "all", empty_targets)
+  test.assert_eq_u64(all_b.len.to_u64, 20, "all suite resolves 20 benchmarks")
+
+  st_b = runner.resolve_bench_targets(root, "st", empty_targets)
+  test.assert_eq_u64(st_b.len.to_u64, 15, "st suite resolves 15 benchmarks")
+
+  mt_b = runner.resolve_bench_targets(root, "mt", empty_targets)
+  test.assert_eq_u64(mt_b.len.to_u64, 5, "mt suite resolves 5 benchmarks")
+  test.assert_eq_str(mt_b[0], "16_mt_mandelbrot", "first mt bench")
+
+  # Range, reversed range, name lookup, and deduplication
+  t1 = ["1-3", "6"]
+  r1 = runner.resolve_bench_targets(root, "all", t1)
+  test.assert_eq_u64(r1.len.to_u64, 4, "1-3 and 6 resolves 4 benchmarks")
+  test.assert_eq_str(r1[0], "01_sieve", "range start")
+  test.assert_eq_str(r1[3], "06_sha256", "explicit 6")
+
+  t2 = ["5-3,blake3,14"]
+  r2 = runner.resolve_bench_targets(root, "all", t2)
+  test.assert_eq_u64(r2.len.to_u64, 5, "reversed range + blake3 + dedup 14")
+  test.assert_eq_str(r2[0], "03_matmul", "reversed range starts at 03")
+  test.assert_eq_str(r2[3], "14_blake3", "blake3 matched 14")
+  test.assert_eq_str(r2[4], "19_mt_blake3", "blake3 matched 19")
+end
+
+
+def test_balanced_run_order() -> Void
+  counts = StaticArray[Usize, 9].zero()
+  r: Usize = 0
+  while r < 6
+    p: Usize = 0
+    while p < 3
+      idx = runner.sample_order_index(3, r, p)
+      counts[idx * 3 + p] += 1
+      p += 1
+    end
+    r += 1
+  end
+  i: Usize = 0
+  while i < 9
+    test.assert_eq_u64(counts[i].to_u64, 2, "balanced positions over two cycles")
+    i += 1
+  end
+end

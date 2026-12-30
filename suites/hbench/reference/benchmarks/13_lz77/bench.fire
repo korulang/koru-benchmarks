@@ -1,0 +1,220 @@
+-- Hash-table LZ77 compression + full round-trip decompression and FNV-1a over 16 MiB
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+def splitmixNext(s: u64) : u64 := Bit.add(s, 11_400_714_819_323_198_485)
+def splitmixOut(z0: u64) : u64 :=
+  let z1 := Bit.mul(Bit.xor(z0, Bit.shr(z0, 30)), 13_787_848_793_156_543_929);
+  let z2 := Bit.mul(Bit.xor(z1, Bit.shr(z1, 27)), 10_723_151_780_598_845_931);
+  Bit.xor(z2, Bit.shr(z2, 31))
+
+def loadU32(b: Bytes, off: u64) : u64
+  requires off <= 1_000_000_000 && off + 4 <= byteLen(b)
+:=
+  Bit.or(Bit.or(byteGet(b, off), Bit.shl(byteGet(b, off + 1), 8)),
+         Bit.or(Bit.shl(byteGet(b, off + 2), 16), Bit.shl(byteGet(b, off + 3), 24)))
+
+def hash4(v: u64) : u64 :=
+  Bit.shr(Bit.and(Bit.mul(v, 2_654_435_761), 4_294_967_295), 16)
+
+partial def copyPhrase(dst: MutBytes, pos: u64, ph: Bytes, k: u64, take: u64) : u64
+  requires byteLen(dst) = 16_777_216 && take <= byteLen(ph)
+:=
+  if k >= take || pos >= 16_777_216 || k >= 16_777_216 - pos then 0 else
+  let _ := byteSet(dst, pos + k, byteGet(ph, k));
+  copyPhrase(dst, pos, ph, k + 1, take)
+
+partial def fillRand(dst: MutBytes, pos: u64, z: u64, k: u64, run: u64) : u64
+  requires byteLen(dst) = 16_777_216
+:=
+  if k >= run || pos >= 16_777_216 || k >= 16_777_216 - pos then 0 else
+  let bv := Bit.and(Bit.xor(Bit.shr(z, Bit.mul(Bit.and(k, 7), 8)), Bit.add(pos, k)), 255);
+  let _ := byteSet(dst, pos + k, bv);
+  fillRand(dst, pos, z, k + 1, run)
+
+partial def buildCorpus(dst: MutBytes, ph: Bytes, pos: u64, rng: u64) : u64
+  requires byteLen(dst) = 16_777_216 && byteLen(ph) = 81
+:=
+  if pos >= 16_777_216 then 0 else
+  let nrng := splitmixNext(rng);
+  let z := splitmixOut(nrng);
+  if Bit.and(z, 3) != 0 then
+    let rem := 16_777_216 - pos;
+    let take := if rem > 81 then 81 else rem;
+    let _cp := copyPhrase(dst, pos, ph, 0, take);
+    let _ov := if take > 12 && pos + 11 < 16_777_216
+               then byteSet(dst, pos + 11, 48 + Bit.and(Bit.shr(z, 4), 7)) else 0;
+    buildCorpus(dst, ph, Bit.add(pos, take), nrng)
+  else
+    let rem := 16_777_216 - pos;
+    let r0 := 8 + Bit.and(Bit.shr(z, 8), 15);
+    let run := if r0 > rem then rem else r0;
+    let _fr := fillRand(dst, pos, z, 0, run);
+    buildCorpus(dst, ph, Bit.add(pos, run), nrng)
+
+-- State ByteBuf (524_288 + 64 bytes = 524_352):
+--   0..524_287    : ht[0..65535] (u64 slots, 0xFFFFFFFF sentinel)
+--   524_288..     : meta (0=op, 1=lit_start, 2=comp_len, 3=dec_len, 4=mismatch)
+
+partial def initHt(ht: MutBytes, i: u64) : u64
+  requires byteLen(ht) = 524_352
+:=
+  if i >= 65_536 then 0 else
+  let _ := byteSet64(ht, i * 8, 4_294_967_295);
+  initHt(ht, i + 1)
+
+partial def matchLen(src: Bytes, cand: u64, ip: u64, mlen: u64, maxL: u64) : u64
+  requires byteLen(src) = 16_777_216
+:=
+  if mlen >= maxL || Bit.add(cand, mlen) >= 16_777_216 || Bit.add(ip, mlen) >= 16_777_216 then mlen else
+  if byteGet(src, Bit.add(cand, mlen)) = byteGet(src, Bit.add(ip, mlen))
+  then matchLen(src, cand, ip, mlen + 1, maxL) else mlen
+
+partial def copyBytes(dst: MutBytes, doff: u64, src: Bytes, soff: u64, k: u64, n: u64) : u64
+  requires doff <= 1_000_000_000 && soff <= 1_000_000_000 && n <= 1_000_000_000
+  requires byteLen(dst) >= doff + n && byteLen(src) >= soff + n
+:=
+  if k >= n then 0 else
+  let _ := byteSet(dst, doff + k, byteGet(src, soff + k));
+  copyBytes(dst, doff, src, soff, k + 1, n)
+
+partial def flushLits(src: Bytes, comp: MutBytes, ht: MutBytes, limit: u64) : u64
+  requires byteLen(src) = 16_777_216 && byteLen(comp) = 17_301_568 && byteLen(ht) = 524_352 && limit <= 16_777_216
+:=
+  let ls := byteGet64(ht, 524_296);
+  if ls >= limit then 0 else
+  let diff := limit - ls;
+  let chunk := if diff > 128 then 128 else diff;
+  let op := byteGet64(ht, 524_288);
+  if op >= 17_301_568 || chunk >= 17_301_568 - op then 1 else
+  let _t := byteSet(comp, op, chunk - 1);
+  let _cp := copyBytes(comp, op + 1, src, ls, 0, chunk);
+  let _u := Bit.add(byteSet64(ht, 524_288, Bit.add(op + 1, chunk)), byteSet64(ht, 524_296, Bit.add(ls, chunk)));
+  flushLits(src, comp, ht, limit)
+
+partial def updateHtSpan(src: Bytes, ht: MutBytes, cur: u64, nextIp: u64) : u64
+  requires byteLen(src) = 16_777_216 && byteLen(ht) = 524_352
+:=
+  if cur >= nextIp || cur > 16_777_212 then 0 else
+  let h := hash4(loadU32(src, cur));
+  let _ := byteSet64(ht, Bit.and(h, 65_535) * 8, cur);
+  updateHtSpan(src, ht, cur + 1, nextIp)
+
+partial def compressLoop(src: Bytes, comp: MutBytes, ht: MutBytes, ip: u64) : u64
+  requires byteLen(src) = 16_777_216 && byteLen(comp) = 17_301_568 && byteLen(ht) = 524_352
+:=
+  if ip > 16_777_212 then
+    let _fl := flushLits(src, comp, ht, 16_777_216);
+    byteGet64(ht, 524_288)
+  else
+    let h := Bit.and(hash4(loadU32(src, ip)), 65_535);
+    let cand := byteGet64(ht, h * 8);
+    let _wh := byteSet64(ht, h * 8, ip);
+    let blen := if cand != 4_294_967_295 && ip > cand && ip - cand <= 32_767 then
+      let rem := 16_777_216 - ip;
+      let maxL := if rem > 131 then 131 else rem;
+      matchLen(src, cand, ip, 0, maxL)
+    else 0;
+    if blen >= 4 then
+      let _fl := flushLits(src, comp, ht, ip);
+      let op := byteGet64(ht, 524_288);
+      let dist := ip - cand;
+      let _w := if op <= 17_301_565 then
+        Bit.add(byteSet(comp, op, Bit.add(128, blen - 4)),
+                Bit.add(byteSet(comp, op + 1, Bit.and(dist, 255)),
+                        byteSet(comp, op + 2, Bit.and(Bit.shr(dist, 8), 255))))
+      else 0;
+      let nextIp := Bit.add(ip, blen);
+      let _u := Bit.add(byteSet64(ht, 524_288, Bit.add(op, 3)), byteSet64(ht, 524_296, nextIp));
+      let _uh := updateHtSpan(src, ht, ip + 1, nextIp);
+      compressLoop(src, comp, ht, nextIp)
+    else
+      compressLoop(src, comp, ht, ip + 1)
+
+partial def copyMatch(dec: MutBytes, op: u64, mpos: u64, k: u64, n: u64) : u64
+  requires byteLen(dec) = 16_777_216
+:=
+  if k >= n || op >= 16_777_216 || k >= 16_777_216 - op || mpos >= 16_777_216 || k >= 16_777_216 - mpos then 0 else
+  let _ := byteSet(dec, op + k, byteGet(dec, mpos + k));
+  copyMatch(dec, op, mpos, k + 1, n)
+
+partial def decompressLoop(comp: Bytes, dec: MutBytes, compLen: u64, ip: u64, op: u64) : u64
+  requires byteLen(comp) = 17_301_568 && byteLen(dec) = 16_777_216 && compLen <= 17_301_568
+:=
+  if ip >= compLen then op else
+  let tag := byteGet(comp, ip);
+  if tag < 128 then
+    let ln := tag + 1;
+    let _cp := if ln <= 17_301_567 && ip < 17_301_567 - ln && op <= 16_777_216 - ln
+               then copyBytes(dec, op, comp, ip + 1, 0, ln) else 0;
+    decompressLoop(comp, dec, compLen, Bit.add(ip + 1, ln), Bit.add(op, ln))
+  else
+    let ln := (tag - 128) + 4;
+    if ip >= 17_301_566 then op else
+    let dist := Bit.or(byteGet(comp, ip + 1), Bit.shl(byteGet(comp, ip + 2), 8));
+    let _cm := if dist <= op then copyMatch(dec, op, op - dist, 0, ln) else 0;
+    decompressLoop(comp, dec, compLen, Bit.add(ip, 3), Bit.add(op, ln))
+
+partial def verifyAndFnv(src: Bytes, dec: Bytes, i: u64, h: u64) : u64
+  requires byteLen(src) = 16_777_216 && byteLen(dec) = 16_777_216
+:=
+  if i >= 16_777_216 then h else
+  let b := byteGet(dec, i);
+  if b != byteGet(src, i) then 0 else
+  verifyAndFnv(src, dec, i + 1, Bit.mul(Bit.xor(h, b), 1_099_511_628_211))
+
+partial def fmtU64(buf: MutBytes, v: u64, pos: u64) : u64
+  requires byteLen(buf) = 32 && pos <= 32
+:=
+  if v = 0 || pos = 0 then pos else
+  let np := pos - 1;
+  let w := byteSet(buf, np, 48 + v % 10);
+  if w > 255 then np else fmtU64(buf, v / 10, np)
+
+partial def pushDigits(out: ByteBuf, dig: Bytes, i: u64) : ByteBuf
+  requires byteLen(dig) = 32
+:=
+  if i >= 32 then out else
+  let no := if byteBufLen(out) < 1024 then byteBufPush(out, byteGet(dig, i)) else out;
+  pushDigits(no, dig, i + 1)
+
+partial def setDigZero(buf: MutBytes) : u64
+  requires byteLen(buf) = 32
+:= byteSet(buf, 31, 48)
+
+partial def pushU64(out: ByteBuf, v: u64) : ByteBuf :=
+  let dig := byteBuf(32);
+  let p := if byteBufLen(dig) = 32 then
+    (if v = 0 then (let w := setDigZero(byteBufMutBytes(dig)); if w > 255 then 32 else 31)
+     else fmtU64(byteBufMutBytes(dig), v, 32))
+  else 32;
+  if byteBufLen(dig) = 32 then pushDigits(out, byteBufBytes(dig), p) else out
+
+partial def main() : u64 uses [Io] :=
+  let src := byteBuf(16_777_216);
+  let comp := byteBuf(17_301_568);
+  let dec := byteBuf(16_777_216);
+  let ht := byteBuf(524_352);
+  let _bc := if byteBufLen(src) = 16_777_216
+             then buildCorpus(byteBufMutBytes(src), lit("GET /api/v2/telemetry/frame?engine=bitters&shader=spirv16&pass=deferred HTTP/1.1\n"), 0, 1_311_768_467_463_790_320)
+             else 0;
+  let _ih := if byteBufLen(ht) = 524_352 then initHt(byteBufMutBytes(ht), 0) else 0;
+  let compLen := if byteBufLen(src) = 16_777_216 && byteBufLen(comp) = 17_301_568 && byteBufLen(ht) = 524_352
+                 then compressLoop(byteBufBytes(src), byteBufMutBytes(comp), byteBufMutBytes(ht), 0) else 0;
+  let decLen := if byteBufLen(comp) = 17_301_568 && byteBufLen(dec) = 16_777_216 && compLen <= 17_301_568
+                then decompressLoop(byteBufBytes(comp), byteBufMutBytes(dec), compLen, 0, 0) else 0;
+  let fnv := if decLen = 16_777_216 && byteBufLen(src) = 16_777_216 && byteBufLen(dec) = 16_777_216
+             then verifyAndFnv(byteBufBytes(src), byteBufBytes(dec), 0, 14_695_981_039_346_656_037) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := pushU64(out0, compLen);
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let out3 := pushU64(out2, fnv);
+  let out4 := if byteBufLen(out3) < 1024 then byteBufPush(out3, 10) else out3;
+  let w := writeAll(Io.stdout, byteBufBytes(out4), 0);
+  if w != 0 || decLen != 16_777_216 then 1 else 0

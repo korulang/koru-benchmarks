@@ -1,5 +1,6 @@
 """Verify the amount of work in an untimed copy of the generated program."""
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -25,7 +26,12 @@ elif lane == "koru-hoist":
     anchors = ("const n = koru_allocator().create(Node)", "koru_allocator().destroy(n);")
     expected = 16383
 else:
-    anchors = ("const __koru_n = __koru_a.create(Node)", "koru_allocator().destroy(__koru_n);")
+    # The allocator is chosen inside std/tree. Count the actual node release
+    # in either compiler version and reject missing or ambiguous sites.
+    releases = re.findall(r"\bkoru_(?:cached_)?allocator\(\)\.destroy\(__koru_n\);", code)
+    if len(releases) != 1:
+        sys.exit(f"{lane}: expected one node release site, found {len(releases)}")
+    anchors = ("const __koru_n = __koru_a.create(Node)", releases[0])
     expected = 19659600
     if lane == "koru-par" and ".spawnWg(" not in code:
         sys.exit("koru-par: missing worker dispatch")

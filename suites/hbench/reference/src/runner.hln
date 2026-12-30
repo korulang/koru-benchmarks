@@ -1,0 +1,2528 @@
+# Pure-H cross-language benchmark compiler, parity verifier, and timer for hbench.
+
+import "std/env" as env
+import "std/fs" as fs
+import "std/io" as io
+import "std/json" as json
+import "std/math" as math
+import "std/path" as path
+import "std/process" as process
+import "std/str" as str
+import "std/time" as time
+import "levenshtein" as lev
+import "chart" as chart
+
+class RunOptions
+  root_dir: String
+  cc: String
+  suite: String
+  langs: Array[String]
+  targets: Array[String]
+  warmup: I32
+  runs: I32
+  steady: Bool
+  check_only: Bool
+  interleave: Bool
+  no_rebuild: Bool
+  show_compile_time: Bool
+  show_binary_size: Bool
+  json_out: String
+  csv_out: String
+  chart_out: String
+  chart_theme: String
+  baseline_path: String
+
+  def initialize(@root_dir: String)
+    @cc = "gcc"
+    @suite = "all"
+    @langs = Array[String].new()
+    @langs.push("c")
+    @langs.push("zig")
+    @langs.push("rs")
+    @langs.push("d")
+    @langs.push("v")
+    @langs.push("go")
+    @langs.push("cs")
+    @langs.push("h")
+    @langs.push("hv")
+    @langs.push("aln")
+    @langs.push("metl")
+    @langs.push("swt")
+    @langs.push("blood")
+    @langs.push("cpp")
+    @langs.push("scala")
+    @langs.push("ocaml")
+    @langs.push("rb")
+    @langs.push("php")
+    @langs.push("fire")
+    @targets = Array[String].new()
+    @warmup = 1
+    @runs = 5
+    @steady = false
+    @check_only = false
+    @interleave = true
+    @no_rebuild = false
+    @show_compile_time = false
+    @show_binary_size = false
+    @json_out = ""
+    @csv_out = ""
+    @chart_out = ""
+    @chart_theme = "dark"
+    @baseline_path = ""
+  end
+end
+
+class DotnetInfo
+  found: Bool
+  csc_dll: String
+  tfm: String
+  fw_ver: String
+  refs: Array[String]
+
+  def initialize()
+    @found = false
+    @csc_dll = ""
+    @tfm = "net10.0"
+    @fw_ver = "10.0.0"
+    @refs = Array[String].new()
+  end
+end
+
+class ScalaInfo
+  found: Bool
+  cp: String
+
+  def initialize()
+    @found = false
+    @cp = ""
+  end
+end
+
+def has_ruby_yjit() -> Bool
+  match process.capture("ruby", ["--yjit", "-e", "exit(defined?(RubyVM::YJIT) && RubyVM::YJIT.enabled? ? 0 : 1)"])
+  when .ok(out)
+    return out.status == 0
+  when .err(_)
+    return false
+  end
+  false
+end
+
+def discover_bench_names(root_dir: String) -> Array[String]
+  out = Array[String].new()
+  broot = path.join(root_dir, "benchmarks")
+  if !fs.is_dir(broot)
+    return out
+  end
+  names = Array[String].new()
+  match fs.list_names(broot)
+  when .ok(v)
+    names = v
+  when .err(_)
+    return out
+  end
+  lev.sort_strings(names)
+  i: Usize = 0
+  while i < names.len
+    if fs.is_dir(path.join(broot, names[i]))
+      out.push(names[i])
+    end
+    i += 1
+  end
+  out
+end
+
+def contains_str(arr: Array[String], val: String) -> Bool
+  i: Usize = 0
+  while i < arr.len
+    if arr[i] == val
+      return true
+    end
+    i += 1
+  end
+  false
+end
+
+def resolve_bench_targets(root_dir: String, suite: String, targets: Array[String]) -> Array[String]
+  all_names = discover_bench_names(root_dir)
+  if targets.len == 0
+    if suite == "all"
+      return all_names
+    end
+    filtered = Array[String].new()
+    i: Usize = 0
+    while i < all_names.len
+      num = lev.bench_number(all_names[i])
+      if suite == "st" and num >= 1 and num <= 15
+        filtered.push(all_names[i])
+      elsif suite == "mt" and num >= 16
+        filtered.push(all_names[i])
+      end
+      i += 1
+    end
+    return filtered
+  end
+
+  out = Array[String].new()
+  ti: Usize = 0
+  while ti < targets.len
+    parts = str.split(targets[ti], ',')
+    pi: Usize = 0
+    while pi < parts.len
+      tok = str.trim(parts[pi])
+      if tok.len == 0
+        pi += 1
+        next
+      end
+      low = str.to_lower(tok)
+      if low == "all"
+        k: Usize = 0
+        while k < all_names.len
+          if !contains_str(out, all_names[k])
+            out.push(all_names[k])
+          end
+          k += 1
+        end
+      elsif low == "st"
+        k: Usize = 0
+        while k < all_names.len
+          num = lev.bench_number(all_names[k])
+          if num >= 1 and num <= 15 and !contains_str(out, all_names[k])
+            out.push(all_names[k])
+          end
+          k += 1
+        end
+      elsif low == "mt"
+        k: Usize = 0
+        while k < all_names.len
+          num = lev.bench_number(all_names[k])
+          if num >= 16 and !contains_str(out, all_names[k])
+            out.push(all_names[k])
+          end
+          k += 1
+        end
+      else
+        dash_opt = str.index_of(tok, "-")
+        handled_range = false
+        if dash_opt != nil and dash_opt > 0 and dash_opt + 1 < tok.len
+          left_s = tok.slice(0, dash_opt).to_string
+          right_s = tok.slice(dash_opt + 1, tok.len).to_string
+          lo_opt = str.parse_i64(left_s)
+          hi_opt = str.parse_i64(right_s)
+          if lo_opt != nil and hi_opt != nil
+            handled_range = true
+            lo = lo_opt.to_i32
+            hi = hi_opt.to_i32
+            if lo > hi
+              tmp = lo
+              lo = hi
+              hi = tmp
+            end
+            k: Usize = 0
+            while k < all_names.len
+              num = lev.bench_number(all_names[k])
+              if num >= lo and num <= hi and !contains_str(out, all_names[k])
+                out.push(all_names[k])
+              end
+              k += 1
+            end
+          end
+        end
+
+        if !handled_range
+          num_opt = str.parse_i64(tok)
+          if num_opt != nil
+            want = num_opt.to_i32
+            k: Usize = 0
+            while k < all_names.len
+              if lev.bench_number(all_names[k]) == want and !contains_str(out, all_names[k])
+                out.push(all_names[k])
+              end
+              k += 1
+            end
+          else
+            k: Usize = 0
+            while k < all_names.len
+              if str.contains(str.to_lower(all_names[k]), low) and !contains_str(out, all_names[k])
+                out.push(all_names[k])
+              end
+              k += 1
+            end
+          end
+        end
+      end
+      pi += 1
+    end
+    ti += 1
+  end
+  out
+end
+
+def print_benchmark_list(root_dir: String) -> Void
+  names = discover_bench_names(root_dir)
+  puts("Available hbench benchmarks:\n")
+  i: Usize = 0
+  while i < names.len
+    nm = names[i]
+    num = lev.bench_number(nm)
+    tag = "ST"
+    if num >= 16
+      tag = "MT"
+    end
+    desc = lev.bench_description(nm)
+    puts("  #{lev.pad_right(nm, 20)}  [#{tag}]  #{desc}")
+    i += 1
+  end
+  puts("\nTotal: #{names.len} benchmarks (ST: 01-15, MT: 16-20)")
+  puts("Languages: c,cpp,zig,rs,d,v,go,cs,scala,h,hv,aln,metl,swt,blood,ocaml,rb,php,fire")
+end
+
+def cxx_tool(cc: String) -> String
+  if str.contains(cc, "clang")
+    return "clang++"
+  end
+  "g++"
+end
+
+def lang_tool(lang: String, cc: String) -> String
+  if lang == "c"
+    return cc
+  elsif lang == "cpp"
+    return cxx_tool(cc)
+  elsif lang == "zig"
+    return "zig"
+  elsif lang == "rs"
+    return "rustc"
+  elsif lang == "d"
+    return "ldc2"
+  elsif lang == "v"
+    return "v"
+  elsif lang == "go"
+    return "go"
+  elsif lang == "cs"
+    return "dotnet"
+  elsif lang == "scala"
+    return "scalac"
+  elsif lang == "h"
+    return "hlc"
+  elsif lang == "hv"
+    return "hvc"
+  elsif lang == "blood"
+    return "blood"
+  elsif lang == "aln"
+    return "alien"
+  elsif lang == "metl"
+    return "metal"
+  elsif lang == "swt"
+    return "sweat"
+  elsif lang == "ocaml"
+    return "ocamlopt"
+  elsif lang == "rb"
+    return "ruby"
+  elsif lang == "php"
+    return "php"
+  elsif lang == "fire"
+    return "fire"
+  end
+  ""
+end
+
+def lang_ext(lang: String) -> String
+  if lang == "h"
+    return "hln"
+  elsif lang == "hv"
+    return "hlv"
+  elsif lang == "ocaml"
+    return "ml"
+  end
+  lang
+end
+
+def lang_label(lang: String, cc: String) -> String
+  if lang == "c"
+    return "C (#{cc})"
+  elsif lang == "cpp"
+    return "C++ (#{cxx_tool(cc)})"
+  elsif lang == "zig"
+    return "Zig (zig)"
+  elsif lang == "rs"
+    return "Rust (rustc)"
+  elsif lang == "d"
+    return "D (ldc2)"
+  elsif lang == "v"
+    return "V (v -prod)"
+  elsif lang == "go"
+    return "Go (go)"
+  elsif lang == "cs"
+    return "C# (.NET)"
+  elsif lang == "scala"
+    return "Scala (scalac)"
+  elsif lang == "h"
+    return "H (hlc)"
+  elsif lang == "hv"
+    return "HV (hvc)"
+  elsif lang == "blood"
+    return "Blood (blood)"
+  elsif lang == "aln"
+    return "Alien (alien)"
+  elsif lang == "metl"
+    return "Metal (metal)"
+  elsif lang == "swt"
+    return "Sweat (sweat)"
+  elsif lang == "ocaml"
+    return "OCaml (ocamlopt)"
+  elsif lang == "rb"
+    return "Ruby (ruby)"
+  elsif lang == "php"
+    return "PHP (php)"
+  elsif lang == "fire"
+    return "Fire (fire)"
+  end
+  lang
+end
+
+def detect_version(prog: String, arg1: String) -> String
+  argv = Array[String].new()
+  argv.push(arg1)
+  out = process.ProcessOutput.zero()
+  match process.capture(prog, argv)
+  when .ok(v)
+    out = v
+  when .err(_)
+    return "unavailable"
+  end
+  txt = str.trim(out.stdout)
+  if txt.len == 0
+    txt = str.trim(out.stderr)
+  end
+  lines = str.split(txt, '\n')
+  if lines.len > 0 and lines[0].len > 0
+    first = str.trim(lines[0])
+    pos_opt = str.index_of(first, "Alien -- ")
+    if pos_opt != nil
+      return first.slice(pos_opt, first.len).to_string
+    end
+    return first
+  end
+  "unavailable"
+end
+
+def find_dotnet_info() -> DotnetInfo
+  info = DotnetInfo.new()
+  dn_opt = process.look_path("dotnet")
+  if dn_opt == nil
+    return info
+  end
+
+  roots = Array[String].new()
+  roots.push("/usr/share/dotnet")
+  roots.push("/usr/lib/dotnet")
+  match fs.realpath(dn_opt)
+  when .ok(rp)
+    roots.push(path.dirname(rp))
+  when .err(_)
+  end
+
+  match process.capture("dotnet", ["--list-sdks"])
+  when .ok(out)
+    lines = str.split(out.stdout, 10)
+    si: Usize = 0
+    while si < lines.len
+      parts = str.split(lines[si], 91)
+      if parts.len == 2
+        sdk_root = str.split(parts[1], 93)[0]
+        roots.push(path.dirname(sdk_root))
+      end
+      si += 1
+    end
+  when .err(_)
+  end
+
+  ri: Usize = 0
+  while ri < roots.len
+    r = roots[ri]
+    sdk_dir = path.join(r, "sdk")
+    packs_dir = path.join(path.join(r, "packs"), "Microsoft.NETCore.App.Ref")
+    if fs.is_dir(sdk_dir) and fs.is_dir(packs_dir)
+      sdks = Array[String].new()
+      packs = Array[String].new()
+      have_both = true
+      match fs.list_names(sdk_dir)
+      when .ok(v)
+        sdks = v
+      when .err(_)
+        have_both = false
+      end
+      match fs.list_names(packs_dir)
+      when .ok(v)
+        packs = v
+      when .err(_)
+        have_both = false
+      end
+      if have_both
+        lev.sort_strings(sdks)
+        lev.sort_strings(packs)
+        csc_found = ""
+        si: Usize = 0
+        while si < sdks.len
+          cand = path.join(path.join(path.join(path.join(sdk_dir, sdks[si]), "Roslyn"), "bincore"), "csc.dll")
+          if fs.is_file(cand)
+            csc_found = cand
+          end
+          si += 1
+        end
+
+        ref_dir_found = ""
+        tfm_found = "net10.0"
+        pi: Usize = 0
+        while pi < packs.len
+          ref_base = path.join(path.join(packs_dir, packs[pi]), "ref")
+          if fs.is_dir(ref_base)
+            match fs.list_names(ref_base)
+            when .ok(tfms)
+              lev.sort_strings(tfms)
+              ti: Usize = 0
+              while ti < tfms.len
+                if str.starts_with(tfms[ti], "net")
+                  cand_ref = path.join(ref_base, tfms[ti])
+                  if fs.is_dir(cand_ref)
+                    ref_dir_found = cand_ref
+                    tfm_found = tfms[ti]
+                  end
+                end
+                ti += 1
+              end
+            when .err(_)
+            end
+          end
+          pi += 1
+        end
+
+        if csc_found.len > 0 and ref_dir_found.len > 0
+          match fs.list_names(ref_dir_found)
+          when .ok(dlls)
+            lev.sort_strings(dlls)
+            di: Usize = 0
+            while di < dlls.len
+              if str.ends_with(dlls[di], ".dll")
+                info.refs.push(path.join(ref_dir_found, dlls[di]))
+              end
+              di += 1
+            end
+            if info.refs.len > 0
+              info.found = true
+              info.csc_dll = csc_found
+              info.tfm = tfm_found
+              if tfm_found.len > 3
+                info.fw_ver = tfm_found.slice(3, tfm_found.len).to_string + ".0"
+              end
+              return info
+            end
+          when .err(_)
+          end
+        end
+      end
+    end
+    ri += 1
+  end
+  info
+end
+
+def add_scala_lib_jars(dir: String, jars: Array[String]) -> Void
+  if !fs.is_dir(dir)
+    return
+  end
+  match fs.list_names(dir)
+  when .ok(names)
+    lev.sort_strings(names)
+    i: Usize = 0
+    while i < names.len
+      nm = names[i]
+      if str.ends_with(nm, ".jar") and (str.starts_with(nm, "scala3-library") or str.starts_with(nm, "scala-library")) and !str.contains(nm, "sources") and !str.contains(nm, "javadoc")
+        full = path.join(dir, nm)
+        if !contains_str(jars, full)
+          jars.push(full)
+        end
+      end
+      i += 1
+    end
+  when .err(_)
+  end
+end
+
+def extract_exec_launcher_root(bin_path: String) -> String
+  txt_opt = fs.read_file(bin_path)
+  if txt_opt == nil
+    return ""
+  end
+  lim = txt_opt.len
+  if lim > 512
+    lim = 512
+  end
+  head = txt_opt.slice(0, lim).to_string
+  pos_opt = str.index_of(head, "exec \"")
+  if pos_opt == nil
+    return ""
+  end
+  start = pos_opt + 6
+  rest = head.slice(start, head.len).to_string
+  end_opt = str.index_of(rest, "\"")
+  if end_opt == nil
+    return ""
+  end
+  target = rest.slice(0, end_opt).to_string
+  path.dirname(path.dirname(target))
+end
+
+def find_scala_info() -> ScalaInfo
+  info = ScalaInfo.new()
+  if process.look_path("java") == nil
+    return info
+  end
+  roots = Array[String].new()
+  sc_opt = process.look_path("scalac")
+  if sc_opt != nil
+    match fs.realpath(sc_opt)
+    when .ok(rp)
+      roots.push(path.dirname(path.dirname(rp)))
+    when .err(_)
+    end
+    lr = extract_exec_launcher_root(sc_opt)
+    if lr.len > 0
+      roots.push(lr)
+    end
+  end
+  s_opt = process.look_path("scala")
+  if s_opt != nil
+    match fs.realpath(s_opt)
+    when .ok(rp2)
+      roots.push(path.dirname(path.dirname(rp2)))
+    when .err(_)
+    end
+    lr2 = extract_exec_launcher_root(s_opt)
+    if lr2.len > 0
+      roots.push(lr2)
+    end
+  end
+  roots.push("/usr/share/scala")
+  roots.push("/usr/lib/scala")
+
+  ri: Usize = 0
+  while ri < roots.len
+    r = roots[ri]
+    jars = Array[String].new()
+    add_scala_lib_jars(path.join(r, "lib"), jars)
+    m2 = path.join(path.join(path.join(r, "maven2"), "org"), "scala-lang")
+    if fs.is_dir(m2)
+      arts = ["scala3-library_3", "scala-library"]
+      ai: Usize = 0
+      while ai < arts.len
+        adir = path.join(m2, arts[ai])
+        if fs.is_dir(adir)
+          match fs.list_names(adir)
+          when .ok(vers)
+            lev.sort_strings(vers)
+            if vers.len > 0
+              add_scala_lib_jars(path.join(adir, vers[vers.len - 1]), jars)
+            end
+          when .err(_)
+          end
+        end
+        ai += 1
+      end
+    end
+    if jars.len > 0
+      info.found = true
+      info.cp = str.join(jars, ":")
+      return info
+    end
+    ri += 1
+  end
+  info
+end
+
+def extract_result_line(stdout_txt: String) -> String
+  lines = str.split(stdout_txt, '\n')
+  res = ""
+  i: Usize = 0
+  while i < lines.len
+    ln = str.trim(lines[i])
+    if str.starts_with(ln, "RESULT=")
+      res = ln
+    end
+    i += 1
+  end
+  res
+end
+
+def sort_f64(arr: Array[F64]) -> Void
+  i: Usize = 0
+  while i < arr.len
+    best = i
+    j = i + 1
+    while j < arr.len
+      if arr[j] < arr[best]
+        best = j
+      end
+      j += 1
+    end
+    if best != i
+      tmp = arr[i]
+      arr[i] = arr[best]
+      arr[best] = tmp
+    end
+    i += 1
+  end
+end
+
+def median_f64(arr: Array[F64]) -> F64
+  if arr.len == 0
+    return 0.0
+  end
+  cp = Array[F64].new()
+  i: Usize = 0
+  while i < arr.len
+    cp.push(arr[i])
+    i += 1
+  end
+  sort_f64(cp)
+  mid = cp.len / 2
+  if (cp.len & 1) == 1
+    return cp[mid]
+  end
+  (cp[mid - 1] + cp[mid]) * 0.5
+end
+
+def mean_f64(arr: Array[F64]) -> F64
+  if arr.len == 0
+    return 0.0
+  end
+  sum: F64 = 0.0
+  i: Usize = 0
+  while i < arr.len
+    sum += arr[i]
+    i += 1
+  end
+  sum / arr.len.to_f64
+end
+
+def stddev_f64(arr: Array[F64]) -> F64
+  if arr.len < 2
+    return 0.0
+  end
+  mu = mean_f64(arr)
+  var_sum: F64 = 0.0
+  i: Usize = 0
+  while i < arr.len
+    d = arr[i] - mu
+    var_sum += d * d
+    i += 1
+  end
+  math.sqrt(var_sum / (arr.len - 1).to_f64)
+end
+
+def percentile_f64(arr: Array[F64], p: F64) -> F64
+  if arr.len == 0
+    return 0.0
+  end
+  cp = Array[F64].new()
+  i: Usize = 0
+  while i < arr.len
+    cp.push(arr[i])
+    i += 1
+  end
+  sort_f64(cp)
+  if cp.len == 1 or p <= 0.0
+    return cp[0]
+  end
+  if p >= 100.0
+    return cp[cp.len - 1]
+  end
+  pos = (p / 100.0) * (cp.len - 1).to_f64
+  lo = pos.to_usize
+  hi = lo + 1
+  if hi >= cp.len
+    return cp[cp.len - 1]
+  end
+  frac = pos - lo.to_f64
+  cp[lo] + (cp[hi] - cp[lo]) * frac
+end
+
+extern "C" def c_log(x: F64) -> F64 = "log"
+
+def geomean_f64(ratios: Array[F64]) -> F64
+  if ratios.len == 0
+    return 0.0
+  end
+  lnsum: F64 = 0.0
+  cnt: Usize = 0
+  i: Usize = 0
+  while i < ratios.len
+    if ratios[i] > 0.0
+      lnsum += c_log(ratios[i])
+      cnt += 1
+    end
+    i += 1
+  end
+  if cnt == 0
+    return 0.0
+  end
+  math.exp_f64(lnsum / cnt.to_f64)
+end
+
+def output_bin_path(lang: String, out_bin: String) -> String
+  if lang == "cs"
+    return "#{out_bin}.dll"
+  elsif lang == "scala"
+    return "#{out_bin}.jar"
+  elsif lang == "rb"
+    return "#{out_bin}.rb"
+  elsif lang == "php"
+    return "#{out_bin}.php"
+  end
+  out_bin
+end
+
+def file_size_bytes(fpath: String) -> I64
+  sz = fs.file_size(fpath)
+  if sz == nil
+    return 0
+  end
+  sz
+end
+
+def sample_order_index(count: Usize, round_index: Usize, position: Usize) -> Usize
+  if count == 0
+    return 0
+  end
+  start = round_index % count
+  if ((round_index / count) % 2) == 1
+    return (start + count - position) % count
+  end
+  (start + position) % count
+end
+
+def complete_row(row: SummaryRow) -> Bool
+  i: Usize = 0
+  while i < row.ok_flags.len
+    if !row.ok_flags[i]
+      return false
+    end
+    i += 1
+  end
+  row.ok_flags.len > 0
+end
+
+def cpu_model_name() -> String
+  if env.os_name() != "linux"
+    return ""
+  end
+  txt_opt = fs.read_file("/proc/cpuinfo")
+  if txt_opt == nil
+    return ""
+  end
+  lines = str.split(txt_opt, '\n')
+  i: Usize = 0
+  while i < lines.len
+    ln = lines[i]
+    if str.starts_with(ln, "model name")
+      col = str.index_of(ln, ":")
+      if col != nil
+        return str.trim(ln.slice(col + 1, ln.len).to_string)
+      end
+    end
+    i += 1
+  end
+  ""
+end
+
+def fmt_f3(v: F64) -> String
+  neg = v < 0.0
+  av = v
+  if neg
+    av = -av
+  end
+  scaled = (av * 1000.0 + 0.5).to_i64
+  whole = scaled / 1000
+  frac = scaled % 1000
+  fstr = "#{frac}"
+  while fstr.len < 3
+    fstr = "0" + fstr
+  end
+  prefix = ""
+  if neg
+    prefix = "-"
+  end
+  "#{prefix}#{whole}.#{fstr}"
+end
+
+def compile_bench_lang_timed(lang: String, cc: String, src: String, out_bin: String, dn: DotnetInfo, out_ms: Ptr[F64]) -> Bool
+  out_ms.* = 0.0
+  prog = lang_tool(lang, cc)
+  argv = Array[String].new()
+
+  if lang == "c"
+    argv.push("-O3")
+    argv.push("-std=c11")
+    argv.push("-pthread")
+    argv.push(src)
+    argv.push("-lm")
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "cpp"
+    argv.push("-O3")
+    argv.push("-std=c++20")
+    argv.push("-pthread")
+    argv.push(src)
+    argv.push("-lm")
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "zig"
+    zcache = path.join(fs.temp_dir(), "hbench_zigcache")
+    argv.push("build-exe")
+    argv.push("-O")
+    argv.push("ReleaseFast")
+    argv.push("--cache-dir")
+    argv.push(zcache)
+    argv.push("--global-cache-dir")
+    argv.push(zcache)
+    argv.push(src)
+    argv.push("-femit-bin=#{out_bin}")
+  elsif lang == "rs"
+    argv.push("-C")
+    argv.push("opt-level=3")
+    argv.push(src)
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "d"
+    argv.push("-O3")
+    argv.push("-release")
+    argv.push("-boundscheck=off")
+    argv.push(src)
+    argv.push("-of=#{out_bin}")
+  elsif lang == "v"
+    argv.push("-prod")
+    argv.push(src)
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "go"
+    _ = env.set("GO111MODULE", "off")
+    _ = env.set("GOCACHE", path.join(fs.temp_dir(), "hbench_gocache"))
+    argv.push("build")
+    argv.push("-o")
+    argv.push(out_bin)
+    argv.push(src)
+  elsif lang == "cs"
+    if !dn.found
+      process.eputs("  [cs] dotnet Roslyn csc.dll or Microsoft.NETCore.App.Ref not found")
+      return false
+    end
+    _ = env.set("DOTNET_CLI_TELEMETRY_OPTOUT", "1")
+    _ = env.set("DOTNET_SKIP_FIRST_TIME_EXPERIENCE", "1")
+    dll_path = "#{out_bin}.dll"
+    rc_path = "#{out_bin}.runtimeconfig.json"
+    rc_json = "{\"runtimeOptions\":{\"tfm\":\"#{dn.tfm}\",\"framework\":{\"name\":\"Microsoft.NETCore.App\",\"version\":\"#{dn.fw_ver}\"}}}"
+    _ = fs.write_file(rc_path, rc_json)
+    argv.push(dn.csc_dll)
+    argv.push("-nologo")
+    argv.push("-optimize+")
+    argv.push("-target:exe")
+    argv.push("-out:#{dll_path}")
+    ri: Usize = 0
+    while ri < dn.refs.len
+      argv.push("-r:#{dn.refs[ri]}")
+      ri += 1
+    end
+    argv.push(src)
+  elsif lang == "scala"
+    argv.push("-d")
+    argv.push("#{out_bin}.jar")
+    argv.push(src)
+  elsif lang == "ocaml"
+    content_opt = fs.read_file(src)
+    if content_opt == nil
+      process.eputs("  [ocaml] cannot read #{src}")
+      return false
+    end
+    staged_ml = "#{out_bin}.ml"
+    _ = fs.write_file(staged_ml, content_opt)
+    argv.push("-O2")
+    argv.push("-nodynlink")
+    argv.push(staged_ml)
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "rb"
+    content_opt = fs.read_file(src)
+    if content_opt == nil
+      process.eputs("  [rb] cannot read #{src}")
+      return false
+    end
+    _ = fs.write_file("#{out_bin}.rb", content_opt)
+    argv.push("-c")
+    argv.push("#{out_bin}.rb")
+  elsif lang == "php"
+    content_opt = fs.read_file(src)
+    if content_opt == nil
+      process.eputs("  [php] cannot read #{src}")
+      return false
+    end
+    _ = fs.write_file("#{out_bin}.php", content_opt)
+    argv.push("-l")
+    argv.push("#{out_bin}.php")
+  elsif lang == "h"
+    argv.push("-O3")
+    argv.push("--no-gc")
+    argv.push(src)
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "hv"
+    argv.push("build")
+    argv.push(src)
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "blood"
+    stage_dir = out_bin + "_blood_pkg"
+    src_dir = path.join(stage_dir, "src")
+    _ = fs.mkdir_all(src_dir)
+    _ = fs.write_file(path.join(stage_dir, "package.blood"), "Package { name: \"bench\", entry: \"bench.main\" }\n")
+    content_opt = fs.read_file(src)
+    if content_opt == nil
+      process.eputs("  [blood] cannot read #{src}")
+      return false
+    end
+    _ = fs.write_file(path.join(src_dir, "main.blood"), content_opt)
+    db_dir = path.join(stage_dir, ".blood/store")
+    prog = "sh"
+    argv.push("-c")
+    argv.push("cd '#{stage_dir}' && blood build --db '#{db_dir}' bench.main --release --opt 3 -o '#{out_bin}'")
+  elsif lang == "aln"
+    argv.push("--file")
+    argv.push(src)
+    argv.push("-O2")
+    argv.push("--out-elf")
+    argv.push(out_bin)
+  elsif lang == "metl"
+    argv.push("build")
+    argv.push(src)
+    argv.push("--io")
+    if str.contains(src, "_mt_")
+      argv.push("--workers")
+    end
+    argv.push("--opt")
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "swt"
+    argv.push("build")
+    argv.push(src)
+    argv.push("--release")
+    argv.push("-o")
+    argv.push(out_bin)
+  elsif lang == "fire"
+    argv.push("build")
+    argv.push(src)
+    argv.push("--fast")
+    argv.push("-o")
+    argv.push(out_bin)
+  else
+    process.eputs("  [#{lang}] unsupported language")
+    return false
+  end
+
+  t0 = time.monotonic_ns()
+  out = process.ProcessOutput.zero()
+  match process.capture(prog, argv)
+  when .ok(v)
+    out = v
+  when .err(e)
+    out_ms.* = (time.monotonic_ns() - t0).to_f64 / 1000000.0
+    process.eputs("  [#{lang}] COMPILE ERROR: #{e}")
+    return false
+  end
+  out_ms.* = (time.monotonic_ns() - t0).to_f64 / 1000000.0
+  if out.status != 0
+    process.eputs("  [#{lang}] COMPILE FAILED (exit #{out.status})")
+    if str.trim(out.stdout).len > 0
+      process.eputs(str.trim(out.stdout))
+    end
+    if str.trim(out.stderr).len > 0
+      process.eputs(str.trim(out.stderr))
+    end
+    return false
+  end
+  true
+end
+
+def compile_bench_lang(lang: String, cc: String, src: String, out_bin: String, dn: DotnetInfo) -> Bool
+  cms: F64 = 0.0
+  compile_bench_lang_timed(lang, cc, src, out_bin, dn, &cms)
+end
+
+struct RunSample
+  ok: Bool
+  ms: F64
+  result_line: String
+  err_msg: String
+end
+
+def exec_bench_lang(lang: String, out_bin: String, sc: ScalaInfo, rb_yjit: Bool) -> RunSample
+  prog = out_bin
+  argv = Array[String].new()
+  if lang == "cs"
+    prog = "dotnet"
+    argv.push("#{out_bin}.dll")
+  elsif lang == "scala"
+    if sc.found
+      prog = "java"
+      argv.push("-cp")
+      argv.push("#{out_bin}.jar:#{sc.cp}")
+      argv.push("Bench")
+    else
+      prog = "scala"
+      argv.push("run")
+      argv.push("--jar")
+      argv.push("#{out_bin}.jar")
+      argv.push("--main-class")
+      argv.push("Bench")
+    end
+  elsif lang == "rb"
+    prog = "ruby"
+    if rb_yjit
+      argv.push("--yjit")
+      argv.push("--yjit-call-threshold=1")
+    end
+    argv.push("#{out_bin}.rb")
+  elsif lang == "php"
+    prog = "php"
+    argv.push("-d")
+    argv.push("opcache.enable_cli=1")
+    argv.push("-d")
+    argv.push("opcache.jit=tracing")
+    argv.push("-d")
+    argv.push("opcache.jit_buffer_size=64M")
+    argv.push("-d")
+    argv.push("memory_limit=-1")
+    argv.push("#{out_bin}.php")
+  end
+
+  t0 = time.monotonic_ns()
+  out = process.ProcessOutput.zero()
+  match process.capture(prog, argv)
+  when .ok(v)
+    out = v
+  when .err(e)
+    elapsed_err = (time.monotonic_ns() - t0).to_f64 / 1000000.0
+    return RunSample.new(false, elapsed_err, "", e)
+  end
+  elapsed_ms = (time.monotonic_ns() - t0).to_f64 / 1000000.0
+  if out.status != 0
+    return RunSample.new(false, elapsed_ms, "", "exit #{out.status}: #{str.trim(out.stderr)}")
+  end
+  result_count: Usize = 0
+  output_lines = str.split(out.stdout, '\n')
+  oi: Usize = 0
+  while oi < output_lines.len
+    if str.starts_with(str.trim(output_lines[oi]), "RESULT=")
+      result_count += 1
+    end
+    oi += 1
+  end
+  rline = extract_result_line(out.stdout)
+  if result_count != 1 or rline == "RESULT="
+    return RunSample.new(false, elapsed_ms, "", "expected exactly one nonempty RESULT= line")
+  end
+  if rline.len == 0
+    return RunSample.new(false, elapsed_ms, "", "missing RESULT= line")
+  end
+  RunSample.new(true, elapsed_ms, rline, "")
+end
+
+def is_steady_lang(lang: String) -> Bool
+  lang == "c" or lang == "h" or lang == "hv" or lang == "aln"
+end
+
+def replace_once(text: String, needle: String, repl: String) -> String?
+  pos_opt = str.index_of(text, needle)
+  if pos_opt == nil
+    return nil
+  end
+  before = text.slice(0, pos_opt).to_string
+  after = text.slice(pos_opt + needle.len, text.len).to_string
+  before + repl + after
+end
+
+def steady_c_driver_src() -> String
+  ls = Array[String].new()
+  ls.push("#define _POSIX_C_SOURCE 200809L")
+  ls.push("#include <stdio.h>")
+  ls.push("#include <stdlib.h>")
+  ls.push("#include <time.h>")
+  ls.push("")
+  ls.push("extern int hbench_steady_entry(void);")
+  ls.push("")
+  ls.push("static long long hbench_mono_ns(void) {")
+  ls.push("    struct timespec ts;")
+  ls.push("    clock_gettime(CLOCK_MONOTONIC, &ts);")
+  ls.push("    return (long long)ts.tv_sec * 1000000000LL + (long long)ts.tv_nsec;")
+  ls.push("}")
+  ls.push("")
+  ls.push("int main(int argc, char **argv) {")
+  ls.push("    int warmup = argc >= 3 ? atoi(argv[1]) : 1;")
+  ls.push("    int runs = argc >= 3 ? atoi(argv[2]) : 5;")
+  ls.push("    if (warmup < 0) warmup = 0;")
+  ls.push("    if (runs < 1) runs = 1;")
+  ls.push("    for (int w = 0; w < warmup; w++) {")
+  ls.push("        int rc = hbench_steady_entry();")
+  ls.push("        if (rc != 0) return rc;")
+  ls.push("    }")
+  ls.push("    for (int r = 0; r < runs; r++) {")
+  ls.push("        long long t0 = hbench_mono_ns();")
+  ls.push("        int rc = hbench_steady_entry();")
+  ls.push("        long long t1 = hbench_mono_ns();")
+  ls.push("        if (rc != 0) return rc;")
+  ls.push("        printf(\"STEADY_NS=%lld\\n\", t1 - t0);")
+  ls.push("    }")
+  ls.push("    return 0;")
+  ls.push("}")
+  str.join(ls, "\n") + "\n"
+end
+
+def steady_h_prelude() -> String
+  ls = Array[String].new()
+  ls.push("import \"std/process\" as hbench_steady_proc")
+  ls.push("import \"std/str\" as hbench_steady_str")
+  ls.push("import \"std/time\" as hbench_steady_time")
+  str.join(ls, "\n") + "\n\n"
+end
+
+def steady_h_driver_src() -> String
+  interp = "#" + "{t1 - t0}"
+  ls = Array[String].new()
+  ls.push("")
+  ls.push("")
+  ls.push("def main() -> I32")
+  ls.push("  argv = hbench_steady_proc.args()")
+  ls.push("  warmup: I32 = 1")
+  ls.push("  runs: I32 = 5")
+  ls.push("  if argv.len >= 3")
+  ls.push("    w_opt = hbench_steady_str.parse_i64(argv[1])")
+  ls.push("    r_opt = hbench_steady_str.parse_i64(argv[2])")
+  ls.push("    if w_opt != nil and w_opt >= 0")
+  ls.push("      warmup = w_opt.to_i32")
+  ls.push("    end")
+  ls.push("    if r_opt != nil and r_opt > 0")
+  ls.push("      runs = r_opt.to_i32")
+  ls.push("    end")
+  ls.push("  end")
+  ls.push("  fn_slot: Fn() -> I32 = &hbench_steady_entry")
+  ls.push("  fn_ptr = &fn_slot")
+  ls.push("  w: I32 = 0")
+  ls.push("  while w < warmup")
+  ls.push("    cb = fn_ptr.volatile_load()")
+  ls.push("    rc = cb()")
+  ls.push("    if rc != 0")
+  ls.push("      return rc")
+  ls.push("    end")
+  ls.push("    w += 1")
+  ls.push("  end")
+  ls.push("  r: I32 = 0")
+  ls.push("  while r < runs")
+  ls.push("    cb = fn_ptr.volatile_load()")
+  ls.push("    t0 = hbench_steady_time.monotonic_ns()")
+  ls.push("    rc = cb()")
+  ls.push("    t1 = hbench_steady_time.monotonic_ns()")
+  ls.push("    if rc != 0")
+  ls.push("      return rc")
+  ls.push("    end")
+  ls.push("    puts(\"STEADY_NS=" + interp + "\")")
+  ls.push("    r += 1")
+  ls.push("  end")
+  ls.push("  0")
+  ls.push("end")
+  str.join(ls, "\n") + "\n"
+end
+
+def steady_hv_prelude() -> String
+  ls = Array[String].new()
+  ls.push("@[opaque]")
+  ls.push("extern \"C\" def hbench_steady_argc() -> I32 = \"hl_argc\"")
+  ls.push("@[opaque]")
+  ls.push("extern \"C\" def hbench_steady_argv(idx: I32) -> Ptr[U8] = \"hl_argv\"")
+  ls.push("@[opaque]")
+  ls.push("extern \"C\" def hbench_steady_mono_ns() -> I64 = \"hl_time_monotonic_ns\"")
+  str.join(ls, "\n") + "\n\n"
+end
+
+def steady_hv_driver_src() -> String
+  interp = "#" + "{t1 - t0}"
+  ls = Array[String].new()
+  ls.push("")
+  ls.push("")
+  ls.push("@[nogc]")
+  ls.push("def hbench_steady_parse_i32(p: Ptr[U8], fallback: I32) -> I32")
+  ls.push("  if bitcast[Usize](p) == 0")
+  ls.push("    return fallback")
+  ls.push("  end")
+  ls.push("  v: I32 = 0")
+  ls.push("  i: Usize = 0")
+  ls.push("  have: Bool = false")
+  ls.push("  while p[i] != 0")
+  ls.push("    c = p[i]")
+  ls.push("    if c >= 48 and c <= 57")
+  ls.push("      v = v * 10 + (c - 48).to_i32")
+  ls.push("      have = true")
+  ls.push("    else")
+  ls.push("      return fallback")
+  ls.push("    end")
+  ls.push("    i += 1")
+  ls.push("  end")
+  ls.push("  if !have")
+  ls.push("    return fallback")
+  ls.push("  end")
+  ls.push("  v")
+  ls.push("end")
+  ls.push("")
+  ls.push("def main() -> I32")
+  ls.push("  argc = hbench_steady_argc()")
+  ls.push("  warmup: I32 = 1")
+  ls.push("  runs: I32 = 5")
+  ls.push("  if argc >= 3")
+  ls.push("    w_val = hbench_steady_parse_i32(hbench_steady_argv(1), -1)")
+  ls.push("    r_val = hbench_steady_parse_i32(hbench_steady_argv(2), -1)")
+  ls.push("    if w_val >= 0")
+  ls.push("      warmup = w_val")
+  ls.push("    end")
+  ls.push("    if r_val > 0")
+  ls.push("      runs = r_val")
+  ls.push("    end")
+  ls.push("  end")
+  ls.push("  fn_slot = &hbench_steady_entry")
+  ls.push("  fn_ptr = &fn_slot")
+  ls.push("  w: I32 = 0")
+  ls.push("  while w < warmup")
+  ls.push("    cb = fn_ptr.volatile_load()")
+  ls.push("    rc = cb()")
+  ls.push("    if rc != 0")
+  ls.push("      return rc")
+  ls.push("    end")
+  ls.push("    w += 1")
+  ls.push("  end")
+  ls.push("  r: I32 = 0")
+  ls.push("  while r < runs")
+  ls.push("    cb = fn_ptr.volatile_load()")
+  ls.push("    t0 = hbench_steady_mono_ns()")
+  ls.push("    rc = cb()")
+  ls.push("    t1 = hbench_steady_mono_ns()")
+  ls.push("    if rc != 0")
+  ls.push("      return rc")
+  ls.push("    end")
+  ls.push("    puts(\"STEADY_NS=" + interp + "\")")
+  ls.push("    r += 1")
+  ls.push("  end")
+  ls.push("  0")
+  ls.push("end")
+  str.join(ls, "\n") + "\n"
+end
+
+def steady_aln_driver_src() -> String
+  ls = Array[String].new()
+  ls.push("")
+  ls.push("")
+  ls.push("(def- hbench-steady-warmup ((i i64) (n i64)) -> i64 !io")
+  ls.push("  (if (fx>= i n)")
+  ls.push("    0")
+  ls.push("    (let ((rc (hbench-steady-entry)))")
+  ls.push("      (if (fx= rc 0)")
+  ls.push("        (hbench-steady-warmup (fx+ i 1) n)")
+  ls.push("        rc))))")
+  ls.push("")
+  ls.push("(def- hbench-steady-runs ((i i64) (n i64)) -> i64 !io")
+  ls.push("  (if (fx>= i n)")
+  ls.push("    0")
+  ls.push("    (let* ((t0 (sys-time-ns))")
+  ls.push("           (rc (hbench-steady-entry))")
+  ls.push("           (t1 (sys-time-ns)))")
+  ls.push("      (if (fx= rc 0)")
+  ls.push("        (let ((_ (print (cat \"STEADY_NS=\" (str (fx- t1 t0))))))")
+  ls.push("          (hbench-steady-runs (fx+ i 1) n))")
+  ls.push("        rc))))")
+  ls.push("")
+  ls.push("(def xa-cli-main () -> i64 !io")
+  ls.push("  (let* ((args (sys-argv))")
+  ls.push("         (warmup (if (fx> (len args) 1) (int (at args 1)) 1))")
+  ls.push("         (runs (if (fx> (len args) 2) (int (at args 2)) 5))")
+  ls.push("         (wrc (hbench-steady-warmup 0 warmup)))")
+  ls.push("    (if (fx= wrc 0)")
+  ls.push("      (hbench-steady-runs 0 runs)")
+  ls.push("      wrc)))")
+  str.join(ls, "\n") + "\n"
+end
+
+def run_compile_cmd(lang: String, prog: String, argv: Array[String]) -> Bool
+  out = process.ProcessOutput.zero()
+  match process.capture(prog, argv)
+  when .ok(v)
+    out = v
+  when .err(e)
+    process.eputs("  [#{lang}] COMPILE ERROR: #{e}")
+    return false
+  end
+  if out.status != 0
+    process.eputs("  [#{lang}] COMPILE FAILED (exit #{out.status})")
+    if str.trim(out.stdout).len > 0
+      process.eputs(str.trim(out.stdout))
+    end
+    if str.trim(out.stderr).len > 0
+      process.eputs(str.trim(out.stderr))
+    end
+    return false
+  end
+  true
+end
+
+def compile_steady_lang(lang: String, cc: String, bname: String, src: String, build_dir: String, out_bin: String) -> Bool
+  if lang == "c"
+    drv_path = path.join(build_dir, "_hbench_steady_c.c")
+    _ = fs.write_file(drv_path, steady_c_driver_src())
+    unit_obj = path.join(build_dir, "#{bname}_c_steady_unit.o")
+    argv1 = Array[String].new()
+    argv1.push("-O3")
+    argv1.push("-std=c11")
+    argv1.push("-pthread")
+    argv1.push("-Dmain=hbench_steady_entry")
+    argv1.push("-c")
+    argv1.push(src)
+    argv1.push("-o")
+    argv1.push(unit_obj)
+    if !run_compile_cmd("c", cc, argv1)
+      return false
+    end
+    argv2 = Array[String].new()
+    argv2.push("-O3")
+    argv2.push("-std=c11")
+    argv2.push("-pthread")
+    argv2.push(unit_obj)
+    argv2.push(drv_path)
+    argv2.push("-lm")
+    argv2.push("-o")
+    argv2.push(out_bin)
+    return run_compile_cmd("c", cc, argv2)
+  elsif lang == "h"
+    raw_opt = fs.read_file(src)
+    if raw_opt == nil
+      process.eputs("  [h] cannot read #{src}")
+      return false
+    end
+    raw = raw_opt
+    repl_hdr = "@[export(\"hbench_steady_entry\")]\ndef hbench_steady_entry() -> I32"
+    wrapped_opt = replace_once(raw, "\ndef main() -> I32", "\n" + repl_hdr)
+    if wrapped_opt == nil and str.starts_with(raw, "def main() -> I32")
+      wrapped_opt = replace_once(raw, "def main() -> I32", repl_hdr)
+    end
+    if wrapped_opt == nil
+      process.eputs("  [h] cannot locate 'def main() -> I32' in #{src}")
+      return false
+    end
+    drv_path = path.join(build_dir, "_hbench_steady_c.c")
+    _ = fs.write_file(drv_path, steady_c_driver_src())
+    wrapped_src = path.join(build_dir, "#{bname}_h_steady.hln")
+    unit_obj = path.join(build_dir, "#{bname}_h_steady_unit.o")
+    _ = fs.write_file(wrapped_src, wrapped_opt)
+    argv1 = Array[String].new()
+    argv1.push("-c")
+    argv1.push("-O3")
+    argv1.push("--no-gc")
+    argv1.push(wrapped_src)
+    argv1.push("-o")
+    argv1.push(unit_obj)
+    if !run_compile_cmd("h", "hlc", argv1)
+      return false
+    end
+    argv2 = Array[String].new()
+    argv2.push("-O3")
+    argv2.push("-std=c11")
+    argv2.push("-pthread")
+    argv2.push(unit_obj)
+    argv2.push(drv_path)
+    argv2.push("-lm")
+    argv2.push("-o")
+    argv2.push(out_bin)
+    return run_compile_cmd("h", cc, argv2)
+  elsif lang == "hv"
+    raw_opt = fs.read_file(src)
+    if raw_opt == nil
+      process.eputs("  [hv] cannot read #{src}")
+      return false
+    end
+    raw = raw_opt
+    repl_hdr = "def hbench_steady_entry() -> I32"
+    wrapped_opt = replace_once(raw, "\ndef main() -> I32", "\n" + repl_hdr)
+    if wrapped_opt == nil and str.starts_with(raw, "def main() -> I32")
+      wrapped_opt = replace_once(raw, "def main() -> I32", repl_hdr)
+    end
+    if wrapped_opt == nil
+      process.eputs("  [hv] cannot locate 'def main() -> I32' in #{src}")
+      return false
+    end
+    wrapped_src = path.join(build_dir, "#{bname}_hv_steady.hlv")
+    _ = fs.write_file(wrapped_src, steady_hv_prelude() + wrapped_opt + steady_hv_driver_src())
+    argv = Array[String].new()
+    argv.push("build")
+    argv.push(wrapped_src)
+    argv.push("-o")
+    argv.push(out_bin)
+    return run_compile_cmd("hv", "hvc", argv)
+  elsif lang == "aln"
+    raw_opt = fs.read_file(src)
+    if raw_opt == nil
+      process.eputs("  [aln] cannot read #{src}")
+      return false
+    end
+    wrapped_opt = replace_once(raw_opt, "(def xa-cli-main () -> i64 !io", "(def- hbench-steady-entry () -> i64 !io")
+    if wrapped_opt == nil
+      process.eputs("  [aln] cannot locate '(def xa-cli-main () -> i64 !io' in #{src}")
+      return false
+    end
+    wrapped_src = path.join(build_dir, "#{bname}_aln_steady.aln")
+    _ = fs.write_file(wrapped_src, wrapped_opt + steady_aln_driver_src())
+    argv = Array[String].new()
+    argv.push("--file")
+    argv.push(wrapped_src)
+    argv.push("-O2")
+    argv.push("--out-elf")
+    argv.push(out_bin)
+    return run_compile_cmd("aln", "alien", argv)
+  end
+  process.eputs("  [#{lang}] steady mode not supported")
+  false
+end
+
+class SteadyRunResult
+  ok: Bool
+  result_line: String
+  samples: Array[F64]
+  min_ms: F64
+  max_ms: F64
+  err_msg: String
+
+  def initialize()
+    @ok = false
+    @result_line = ""
+    @samples = Array[F64].new()
+    @min_ms = 1000000000000000.0
+    @max_ms = 0.0
+    @err_msg = ""
+  end
+end
+
+def exec_steady_lang(out_bin: String, warmup: I32, runs: I32) -> SteadyRunResult
+  res = SteadyRunResult.new()
+  argv = Array[String].new()
+  argv.push("#{warmup}")
+  argv.push("#{runs}")
+
+  out = process.ProcessOutput.zero()
+  match process.capture(out_bin, argv)
+  when .ok(v)
+    out = v
+  when .err(e)
+    res.err_msg = e
+    return res
+  end
+  if out.status != 0
+    res.err_msg = "exit #{out.status}: #{str.trim(out.stderr)}"
+    return res
+  end
+
+  lines = str.split(out.stdout, '\n')
+  result_count: I32 = 0
+  first_result = ""
+  i: Usize = 0
+  while i < lines.len
+    ln = str.trim(lines[i])
+    if str.starts_with(ln, "RESULT=")
+      if result_count == 0
+        first_result = ln
+      elsif ln != first_result
+        res.err_msg = "nondeterministic in-process result: #{ln} != #{first_result}"
+        return res
+      end
+      result_count += 1
+    elsif str.starts_with(ln, "STEADY_NS=")
+      ns_str = ln.slice(10, ln.len).to_string
+      ns_opt = str.parse_i64(ns_str)
+      if ns_opt == nil
+        res.err_msg = "invalid STEADY_NS line: #{ln}"
+        return res
+      end
+      ms = ns_opt.to_f64 / 1000000.0
+      res.samples.push(ms)
+      if ms < res.min_ms
+        res.min_ms = ms
+      end
+      if ms > res.max_ms
+        res.max_ms = ms
+      end
+    end
+    i += 1
+  end
+
+  expected_results = warmup + runs
+  if result_count != expected_results
+    res.err_msg = "emitted #{result_count} RESULT= lines, expected #{expected_results}"
+    return res
+  end
+  if res.samples.len.to_i32 != runs
+    res.err_msg = "emitted #{res.samples.len} STEADY_NS= lines, expected #{runs}"
+    return res
+  end
+  res.ok = true
+  res.result_line = first_result
+  res
+end
+
+class SummaryRow
+  bench_name: String
+  result_line: String
+  medians: Array[F64]
+  means: Array[F64]
+  mins: Array[F64]
+  maxs: Array[F64]
+  stddevs: Array[F64]
+  p95s: Array[F64]
+  compile_ms: Array[F64]
+  binary_bytes: Array[I64]
+  samples_all: Array[Array[F64]]
+  ok_flags: Array[Bool]
+
+  def initialize(@bench_name: String, @result_line: String)
+    @medians = Array[F64].new()
+    @means = Array[F64].new()
+    @mins = Array[F64].new()
+    @maxs = Array[F64].new()
+    @stddevs = Array[F64].new()
+    @p95s = Array[F64].new()
+    @compile_ms = Array[F64].new()
+    @binary_bytes = Array[I64].new()
+    @samples_all = Array[Array[F64]].new()
+    @ok_flags = Array[Bool].new()
+  end
+end
+
+def lookup_baseline_median(base_doc: json.JsonValue?, bname: String, lang: String) -> F64?
+  if base_doc == nil
+    return nil
+  end
+  benches_opt = json.obj_get(base_doc, "benchmarks")
+  if benches_opt == nil
+    return nil
+  end
+  b_opt = json.obj_get(benches_opt, bname)
+  if b_opt == nil
+    return nil
+  end
+  tm_opt = json.obj_get(b_opt, "timings_ms")
+  if tm_opt == nil
+    return nil
+  end
+  l_opt = json.obj_get(tm_opt, lang)
+  if l_opt == nil
+    return nil
+  end
+  m_opt = json.obj_get(l_opt, "median")
+  if m_opt == nil
+    return nil
+  end
+  json.as_f64(m_opt)
+end
+
+def fmt_signed_pct(pct: F64) -> String
+  if pct >= 0.0
+    return "+#{lev.fmt_f1(pct)}%"
+  end
+  "#{lev.fmt_f1(pct)}%"
+end
+
+def fmt_sample_line(
+    lang: String,
+    med: F64,
+    mn: F64,
+    mx: F64,
+    sd: F64,
+    p95: F64,
+    base_med: F64,
+    comp_ms: F64,
+    bin_bytes: I64,
+    opts: RunOptions,
+    prev_med: F64?
+  ) -> String
+  line = "  #{lev.pad_right(lang, 8)} : median=#{lev.pad_left(lev.fmt_f2(med), 9)} ms  min=#{lev.pad_left(lev.fmt_f2(mn), 9)}  max=#{lev.pad_left(lev.fmt_f2(mx), 9)}  sd=#{lev.pad_left(lev.fmt_f2(sd), 6)}  p95=#{lev.pad_left(lev.fmt_f2(p95), 8)}"
+  if base_med > 0.0
+    ratio = med / base_med
+    line = line + "  (#{lev.fmt_f2(ratio)}x)"
+  end
+  if prev_med != nil and prev_med > 0.0
+    delta = ((med - prev_med) / prev_med) * 100.0
+    line = line + "  [vs base #{fmt_signed_pct(delta)}]"
+  end
+  if opts.show_compile_time
+    line = line + "  cc=#{lev.fmt_f1(comp_ms)} ms"
+  end
+  if opts.show_binary_size
+    kb = bin_bytes.to_f64 / 1024.0
+    line = line + "  sz=#{lev.fmt_f1(kb)} KiB"
+  end
+  line
+end
+
+def write_json_report(
+    out_path: String,
+    opts: RunOptions,
+    compilers: Array[String],
+    summary: Array[SummaryRow],
+    geomeans: Array[F64],
+    base_lang: String,
+    cpu_model: String
+  ) -> Bool
+  root_fields = Array[json.JsonField].new()
+  root_fields.push(json.JsonField.new("platform", json.j_str("#{env.os_name()} #{env.arch_name()}")))
+  if cpu_model.len > 0
+    root_fields.push(json.JsonField.new("cpu", json.j_str(cpu_model)))
+  end
+  mode_s = "cold"
+  if opts.steady
+    mode_s = "steady"
+  end
+  root_fields.push(json.JsonField.new("mode", json.j_str(mode_s)))
+  measurement = "process_lifetime"
+  order = "rotating"
+  verification_runs: I64 = 1
+  additional_warmup: I64 = 0
+  if opts.warmup > 1
+    additional_warmup = (opts.warmup - 1).to_i64
+  end
+  if !opts.interleave
+    order = "grouped"
+  end
+  if opts.steady
+    measurement = "in_process"
+    order = "grouped_sessions"
+    verification_runs = 0
+    additional_warmup = opts.warmup.to_i64
+  end
+  root_fields.push(json.JsonField.new("measurement", json.j_str(measurement)))
+  root_fields.push(json.JsonField.new("order", json.j_str(order)))
+  root_fields.push(json.JsonField.new("reference_checked", json.j_bool(true)))
+  root_fields.push(json.JsonField.new("verification_runs", json.j_int(verification_runs)))
+  root_fields.push(json.JsonField.new("additional_warmup_runs", json.j_int(additional_warmup)))
+  root_fields.push(json.JsonField.new("warmup", json.j_int(opts.warmup.to_i64)))
+  root_fields.push(json.JsonField.new("runs", json.j_int(opts.runs.to_i64)))
+  root_fields.push(json.JsonField.new("interleaved", json.j_bool(opts.interleave and !opts.steady)))
+  root_fields.push(json.JsonField.new("baseline_lang", json.j_str(base_lang)))
+
+  comp_fields = Array[json.JsonField].new()
+  li: Usize = 0
+  while li < opts.langs.len
+    comp_fields.push(json.JsonField.new(opts.langs[li], json.j_str(compilers[li])))
+    li += 1
+  end
+  root_fields.push(json.JsonField.new("compilers", json.j_obj(comp_fields)))
+
+  b_fields = Array[json.JsonField].new()
+  si: Usize = 0
+  while si < summary.len
+    row = summary[si]
+    b_med: F64 = 0.0
+    if row.ok_flags.len > 0 and row.ok_flags[0]
+      b_med = row.medians[0]
+    end
+    t_fields = Array[json.JsonField].new()
+    li = 0
+    while li < opts.langs.len
+      if row.ok_flags[li]
+        lf = Array[json.JsonField].new()
+        lf.push(json.JsonField.new("median", json.j_num(row.medians[li])))
+        lf.push(json.JsonField.new("mean", json.j_num(row.means[li])))
+        lf.push(json.JsonField.new("min", json.j_num(row.mins[li])))
+        lf.push(json.JsonField.new("max", json.j_num(row.maxs[li])))
+        lf.push(json.JsonField.new("stddev", json.j_num(row.stddevs[li])))
+        lf.push(json.JsonField.new("p95", json.j_num(row.p95s[li])))
+        if b_med > 0.0
+          lf.push(json.JsonField.new("ratio_vs_base", json.j_num(row.medians[li] / b_med)))
+        end
+        lf.push(json.JsonField.new("compile_ms", json.j_num(row.compile_ms[li])))
+        lf.push(json.JsonField.new("binary_bytes", json.j_int(row.binary_bytes[li])))
+        s_arr = Array[json.JsonValue].new()
+        svec = row.samples_all[li]
+        qi: Usize = 0
+        while qi < svec.len
+          s_arr.push(json.j_num(svec[qi]))
+          qi += 1
+        end
+        lf.push(json.JsonField.new("samples", json.j_arr(s_arr)))
+        t_fields.push(json.JsonField.new(opts.langs[li], json.j_obj(lf)))
+      end
+      li += 1
+    end
+    bf = Array[json.JsonField].new()
+    bf.push(json.JsonField.new("result", json.j_str(row.result_line)))
+    bf.push(json.JsonField.new("timings_ms", json.j_obj(t_fields)))
+    b_fields.push(json.JsonField.new(row.bench_name, json.j_obj(bf)))
+    si += 1
+  end
+  root_fields.push(json.JsonField.new("benchmarks", json.j_obj(b_fields)))
+
+  shared = Array[json.JsonValue].new()
+  si = 0
+  while si < summary.len
+    if complete_row(summary[si])
+      shared.push(json.j_str(summary[si].bench_name))
+    end
+    si += 1
+  end
+  root_fields.push(json.JsonField.new("geomean_workloads", json.j_arr(shared)))
+  gm_fields = Array[json.JsonField].new()
+  li = 0
+  while li < opts.langs.len
+    if geomeans[li] > 0.0
+      gm_fields.push(json.JsonField.new(opts.langs[li], json.j_num(geomeans[li])))
+    end
+    li += 1
+  end
+  root_fields.push(json.JsonField.new("geomean_vs_base", json.j_obj(gm_fields)))
+
+  payload = json.stringify(json.j_obj(root_fields)) + "\n"
+  if !fs.write_file(out_path, payload)
+    process.eputs("error: failed to write JSON report '#{out_path}'")
+    return false
+  end
+  true
+end
+
+def write_csv_report(out_path: String, opts: RunOptions, summary: Array[SummaryRow]) -> Bool
+  lines = Array[String].new()
+  lines.push("benchmark,lang,median_ms,mean_ms,min_ms,max_ms,stddev_ms,p95_ms,ratio_vs_base,compile_ms,binary_bytes")
+  si: Usize = 0
+  while si < summary.len
+    row = summary[si]
+    b_med: F64 = 0.0
+    if row.ok_flags.len > 0 and row.ok_flags[0]
+      b_med = row.medians[0]
+    end
+    li: Usize = 0
+    while li < opts.langs.len
+      if row.ok_flags[li]
+        ratio: F64 = 0.0
+        if b_med > 0.0
+          ratio = row.medians[li] / b_med
+        end
+        lines.push("#{row.bench_name},#{opts.langs[li]},#{fmt_f3(row.medians[li])},#{fmt_f3(row.means[li])},#{fmt_f3(row.mins[li])},#{fmt_f3(row.maxs[li])},#{fmt_f3(row.stddevs[li])},#{fmt_f3(row.p95s[li])},#{fmt_f3(ratio)},#{fmt_f3(row.compile_ms[li])},#{row.binary_bytes[li]}")
+      end
+      li += 1
+    end
+    si += 1
+  end
+  if !fs.write_file(out_path, str.join(lines, "\n") + "\n")
+    process.eputs("error: failed to write CSV report '#{out_path}'")
+    return false
+  end
+  true
+end
+
+def run_benchmarks(opts: RunOptions) -> I32
+  if opts.langs.len == 0 or opts.warmup < 0 or opts.runs < 1
+    process.eputs("error: require languages, warmup >= 0, and runs >= 1")
+    return 2
+  end
+  # Validate languages & compiler binaries
+  li: Usize = 0
+  while li < opts.langs.len
+    lang = opts.langs[li]
+    prev: Usize = 0
+    while prev < li
+      if opts.langs[prev] == lang
+        process.eputs("error: duplicate language '#{lang}'")
+        return 2
+      end
+      prev += 1
+    end
+    tool = lang_tool(lang, opts.cc)
+    if tool.len == 0
+      process.eputs("error: unknown language '#{lang}'")
+      return 2
+    end
+    if opts.steady and !is_steady_lang(lang)
+      process.eputs("error: --steady is currently supported for: c, h, hv, aln (got '#{lang}')")
+      return 2
+    end
+    if !opts.no_rebuild and process.look_path(tool) == nil
+      process.eputs("error: compiler '#{tool}' not found in PATH")
+      return 2
+    end
+    li += 1
+  end
+
+  benches = resolve_bench_targets(opts.root_dir, opts.suite, opts.targets)
+  if benches.len == 0
+    process.eputs("error: no benchmarks matched")
+    return 2
+  end
+
+  expected_text = fs.read_file(path.join(path.join(opts.root_dir, "benchmarks"), "expected.json"))
+  if expected_text == nil
+    process.eputs("error: missing benchmark reference results")
+    return 2
+  end
+  expected_doc: json.JsonValue? = nil
+  match json.parse(expected_text)
+  when .ok(v)
+    expected_doc = v
+  when .err(_)
+    process.eputs("error: invalid benchmark reference results")
+    return 2
+  end
+  if expected_doc == nil
+    return 2
+  end
+  has_mt_bench = false
+  ei: Usize = 0
+  while ei < benches.len
+    if json.obj_get_str(expected_doc, benches[ei]) == nil
+      process.eputs("error: missing reference result for #{benches[ei]}")
+      return 2
+    end
+    if str.contains(benches[ei], "_mt_")
+      has_mt_bench = true
+    end
+    ei += 1
+  end
+  if has_mt_bench and contains_str(opts.langs, "php")
+    par_args = ["-r", "exit(class_exists('parallel\\\\Runtime') ? 0 : 1);"]
+    match process.capture("php", par_args)
+    when .ok(out)
+      if out.status != 0
+        process.eputs("error: PHP MT measurements require ext-parallel; serial fallback is not a parallel benchmark")
+        return 2
+      end
+    when .err(_)
+      process.eputs("error: unable to check PHP ext-parallel")
+      return 2
+    end
+  end
+
+  base_doc: json.JsonValue? = nil
+  if opts.baseline_path.len > 0
+    btxt_opt = fs.read_file(opts.baseline_path)
+    if btxt_opt == nil
+      process.eputs("error: cannot read baseline file '#{opts.baseline_path}'")
+      return 2
+    end
+    match json.parse(btxt_opt)
+    when .ok(v)
+      base_doc = v
+    when .err(e)
+      process.eputs("error: invalid baseline JSON '#{opts.baseline_path}': #{e}")
+      return 2
+    end
+  end
+
+  build_dir = path.join(opts.root_dir, "build")
+  _ = fs.mkdir_all(build_dir)
+  dn = find_dotnet_info()
+  sc = find_scala_info()
+  rb_yjit = has_ruby_yjit()
+
+  cpu_model = cpu_model_name()
+  puts("Platform : #{env.os_name()} #{env.arch_name()}")
+  if cpu_model.len > 0
+    puts("CPU      : #{cpu_model}")
+  end
+  compiler_vers = Array[String].new()
+  li = 0
+  while li < opts.langs.len
+    lang = opts.langs[li]
+    tool = lang_tool(lang, opts.cc)
+    ver_arg = "--version"
+    if lang == "v" or lang == "go" or lang == "zig"
+      ver_arg = "version"
+    elsif lang == "scala" or lang == "ocaml"
+      ver_arg = "-version"
+    elsif lang == "aln"
+      ver_arg = "--help"
+    end
+    ver = "metal x86_64 (no --version flag)"
+    if lang == "rb" and rb_yjit
+      ver = detect_version(tool, ver_arg)
+      match process.capture(tool, ["--yjit", "--version"])
+      when .ok(vout)
+        vlines = str.split(str.trim(vout.stdout), '\n')
+        if vlines.len > 0 and vlines[0].len > 0
+          ver = str.trim(vlines[0])
+        end
+      when .err(_)
+      end
+    elsif lang != "metl"
+      ver = detect_version(tool, ver_arg)
+    end
+    compiler_vers.push(ver)
+    puts("Compiler : #{lang_label(lang, opts.cc)} -> #{ver}")
+    li += 1
+  end
+  mode_str = "cold"
+  if opts.steady
+    mode_str = "steady"
+  end
+  if opts.steady
+    puts("Measure  : in-process iterations; languages run in separate sessions")
+  else
+    puts("Measure  : full process lifetime, including startup and JIT compilation")
+  end
+  puts("Settings : mode=#{mode_str}, suite=#{opts.suite}, warmup=#{opts.warmup}, runs=#{opts.runs}, interleave=#{opts.interleave}, no_rebuild=#{opts.no_rebuild}, check_only=#{opts.check_only}")
+  puts("")
+
+  summary = Array[SummaryRow].new()
+  failures: I32 = 0
+  base_lang = opts.langs[0]
+
+  bi: Usize = 0
+  while bi < benches.len
+    bname = benches[bi]
+    expected_result = json.obj_get_str(expected_doc, bname) ?? ""
+    bdir = path.join(path.join(opts.root_dir, "benchmarks"), bname)
+    puts("=== #{bname} ===")
+    process.flush_stdout()
+
+    bins = Array[String].new()
+    comp_ms_arr = Array[F64].new()
+    bin_sz_arr = Array[I64].new()
+    compile_ok = true
+    li = 0
+    while li < opts.langs.len
+      lang = opts.langs[li]
+      src = path.join(bdir, "bench.#{lang_ext(lang)}")
+      out_bin = path.join(build_dir, "#{bname}_#{lang}")
+      if opts.steady
+        out_bin = path.join(build_dir, "#{bname}_#{lang}_steady")
+      end
+      bins.push(out_bin)
+      real_bin = output_bin_path(lang, out_bin)
+      c_ms: F64 = 0.0
+
+      if opts.no_rebuild and fs.is_file(real_bin)
+        comp_ms_arr.push(0.0)
+        bin_sz_arr.push(file_size_bytes(real_bin))
+      elsif !fs.is_file(src)
+        process.eputs("  [#{lang}] MISSING #{src}")
+        comp_ms_arr.push(0.0)
+        bin_sz_arr.push(0)
+        compile_ok = false
+        failures += 1
+      else
+        if opts.steady
+          t0c = time.monotonic_ns()
+          ok_s = compile_steady_lang(lang, opts.cc, bname, src, build_dir, out_bin)
+          c_ms = (time.monotonic_ns() - t0c).to_f64 / 1000000.0
+          if !ok_s
+            compile_ok = false
+            failures += 1
+          end
+        else
+          if !compile_bench_lang_timed(lang, opts.cc, src, out_bin, dn, &c_ms)
+            compile_ok = false
+            failures += 1
+          end
+        end
+        comp_ms_arr.push(c_ms)
+        bin_sz_arr.push(file_size_bytes(real_bin))
+      end
+      li += 1
+    end
+
+    if !compile_ok
+      bi += 1
+      next
+    end
+
+    if opts.steady
+      eff_warmup = opts.warmup
+      eff_runs = opts.runs
+      if opts.check_only
+        eff_warmup = 0
+        eff_runs = 2
+      end
+
+      steady_results = Array[SteadyRunResult].new()
+      run_ok = true
+      li = 0
+      while li < opts.langs.len
+        lang = opts.langs[li]
+        sr = exec_steady_lang(bins[li], eff_warmup, eff_runs)
+        if !sr.ok
+          process.eputs("  [#{lang}] RUN FAILED: #{sr.err_msg}")
+          run_ok = false
+          failures += 1
+        end
+        steady_results.push(sr)
+        li += 1
+      end
+
+      if !run_ok
+        bi += 1
+        next
+      end
+
+      canonical = steady_results[0].result_line
+      mismatch = canonical != expected_result
+      li = 1
+      while li < steady_results.len
+        if steady_results[li].result_line != canonical
+          mismatch = true
+        end
+        li += 1
+      end
+
+      if mismatch
+        process.eputs("  PARITY MISMATCH in #{bname}:")
+        process.eputs("    expected: #{expected_result}")
+        li = 0
+        while li < opts.langs.len
+          process.eputs("    #{opts.langs[li]}: #{steady_results[li].result_line}")
+          li += 1
+        end
+        failures += 1
+        bi += 1
+        next
+      end
+
+      puts("  parity   : OK (#{canonical})")
+      process.flush_stdout()
+      if opts.check_only
+        bi += 1
+        next
+      end
+
+      row = SummaryRow.new(bname, canonical)
+      base_med: F64 = 0.0
+      li = 0
+      while li < opts.langs.len
+        lang = opts.langs[li]
+        sr = steady_results[li]
+        med = median_f64(sr.samples)
+        mu = mean_f64(sr.samples)
+        sd = stddev_f64(sr.samples)
+        p95 = percentile_f64(sr.samples, 95.0)
+        if li == 0
+          base_med = med
+        end
+        row.medians.push(med)
+        row.means.push(mu)
+        row.mins.push(sr.min_ms)
+        row.maxs.push(sr.max_ms)
+        row.stddevs.push(sd)
+        row.p95s.push(p95)
+        row.compile_ms.push(comp_ms_arr[li])
+        row.binary_bytes.push(bin_sz_arr[li])
+        row.samples_all.push(sr.samples)
+        row.ok_flags.push(true)
+        prev_m = lookup_baseline_median(base_doc, bname, lang)
+        puts(fmt_sample_line(lang, med, sr.min_ms, sr.max_ms, sd, p95, base_med, comp_ms_arr[li], bin_sz_arr[li], opts, prev_m))
+        process.flush_stdout()
+        li += 1
+      end
+      summary.push(row)
+      bi += 1
+      next
+    end
+
+    # Parity verification (also acts as 1st warmup)
+    results_seen = Array[String].new()
+    parity_ok = true
+    li = 0
+    while li < opts.langs.len
+      lang = opts.langs[li]
+      sample = exec_bench_lang(lang, bins[li], sc, rb_yjit)
+      if !sample.ok
+        process.eputs("  [#{lang}] RUN FAILED: #{sample.err_msg}")
+        parity_ok = false
+        failures += 1
+        results_seen.push("")
+      else
+        results_seen.push(sample.result_line)
+      end
+      li += 1
+    end
+
+    if !parity_ok
+      bi += 1
+      next
+    end
+
+    canonical = results_seen[0]
+    mismatch = canonical != expected_result
+    li = 1
+    while li < results_seen.len
+      if results_seen[li] != canonical
+        mismatch = true
+      end
+      li += 1
+    end
+
+    if mismatch
+      process.eputs("  PARITY MISMATCH in #{bname}:")
+      process.eputs("    expected: #{expected_result}")
+      li = 0
+      while li < opts.langs.len
+        process.eputs("    #{opts.langs[li]}: #{results_seen[li]}")
+        li += 1
+      end
+      failures += 1
+      bi += 1
+      next
+    end
+
+    puts("  parity   : OK (#{canonical})")
+    process.flush_stdout()
+    if opts.check_only
+      bi += 1
+      next
+    end
+
+    # Remaining warmups
+    samples_by_lang = Array[Array[F64]].new()
+    mins_by_lang = Array[F64].new()
+    maxs_by_lang = Array[F64].new()
+    ok_by_lang = Array[Bool].new()
+    li = 0
+    while li < opts.langs.len
+      samples_by_lang.push(Array[F64].new())
+      mins_by_lang.push(1000000000000000.0)
+      maxs_by_lang.push(0.0)
+      ok_by_lang.push(true)
+      li += 1
+    end
+
+    if opts.interleave
+      w: I32 = 1
+      while w < opts.warmup
+        li = 0
+        while li < opts.langs.len
+          idx = sample_order_index(opts.langs.len, w.to_usize - 1, li)
+          if ok_by_lang[idx]
+            warm = exec_bench_lang(opts.langs[idx], bins[idx], sc, rb_yjit)
+            if !warm.ok or warm.result_line != canonical
+              process.eputs("  [#{opts.langs[idx]}] WARMUP FAILED")
+              ok_by_lang[idx] = false
+              failures += 1
+            end
+          end
+          li += 1
+        end
+        w += 1
+      end
+      r: I32 = 0
+      while r < opts.runs
+        pos: Usize = 0
+        while pos < opts.langs.len
+          li = sample_order_index(opts.langs.len, r.to_usize, pos)
+          if ok_by_lang[li]
+            s = exec_bench_lang(opts.langs[li], bins[li], sc, rb_yjit)
+            if !s.ok or s.result_line != canonical
+              process.eputs("  [#{opts.langs[li]}] NONDETERMINISTIC OR FAILED: #{s.result_line} (#{s.err_msg})")
+              failures += 1
+              ok_by_lang[li] = false
+            else
+              samples_by_lang[li].push(s.ms)
+              if s.ms < mins_by_lang[li]
+                mins_by_lang[li] = s.ms
+              end
+              if s.ms > maxs_by_lang[li]
+                maxs_by_lang[li] = s.ms
+              end
+            end
+          end
+          pos += 1
+        end
+        r += 1
+      end
+    else
+      li = 0
+      while li < opts.langs.len
+        lang = opts.langs[li]
+        w: I32 = 1
+        while w < opts.warmup
+          warm = exec_bench_lang(lang, bins[li], sc, rb_yjit)
+          if !warm.ok or warm.result_line != canonical
+            process.eputs("  [#{lang}] WARMUP FAILED")
+            ok_by_lang[li] = false
+            failures += 1
+            break
+          end
+          w += 1
+        end
+        if ok_by_lang[li]
+          r: I32 = 0
+          while r < opts.runs
+            s = exec_bench_lang(lang, bins[li], sc, rb_yjit)
+            if !s.ok or s.result_line != canonical
+              process.eputs("  [#{lang}] NONDETERMINISTIC OR FAILED: #{s.result_line} (#{s.err_msg})")
+              failures += 1
+              ok_by_lang[li] = false
+              break
+            end
+            samples_by_lang[li].push(s.ms)
+            if s.ms < mins_by_lang[li]
+              mins_by_lang[li] = s.ms
+            end
+            if s.ms > maxs_by_lang[li]
+              maxs_by_lang[li] = s.ms
+            end
+            r += 1
+          end
+        end
+        li += 1
+      end
+    end
+
+    row = SummaryRow.new(bname, canonical)
+    base_med: F64 = 0.0
+    li = 0
+    while li < opts.langs.len
+      lang = opts.langs[li]
+      sv = samples_by_lang[li]
+      if ok_by_lang[li] and sv.len > 0
+        med = median_f64(sv)
+        mu = mean_f64(sv)
+        sd = stddev_f64(sv)
+        p95 = percentile_f64(sv, 95.0)
+        if li == 0
+          base_med = med
+        end
+        row.medians.push(med)
+        row.means.push(mu)
+        row.mins.push(mins_by_lang[li])
+        row.maxs.push(maxs_by_lang[li])
+        row.stddevs.push(sd)
+        row.p95s.push(p95)
+        row.compile_ms.push(comp_ms_arr[li])
+        row.binary_bytes.push(bin_sz_arr[li])
+        row.samples_all.push(sv)
+        row.ok_flags.push(true)
+        prev_m = lookup_baseline_median(base_doc, bname, lang)
+        puts(fmt_sample_line(lang, med, mins_by_lang[li], maxs_by_lang[li], sd, p95, base_med, comp_ms_arr[li], bin_sz_arr[li], opts, prev_m))
+        process.flush_stdout()
+      else
+        row.medians.push(0.0)
+        row.means.push(0.0)
+        row.mins.push(0.0)
+        row.maxs.push(0.0)
+        row.stddevs.push(0.0)
+        row.p95s.push(0.0)
+        row.compile_ms.push(comp_ms_arr[li])
+        row.binary_bytes.push(bin_sz_arr[li])
+        row.samples_all.push(Array[F64].new())
+        row.ok_flags.push(false)
+      end
+      li += 1
+    end
+
+    summary.push(row)
+    bi += 1
+  end
+
+  geomeans = Array[F64].new()
+  li = 0
+  while li < opts.langs.len
+    ratios = Array[F64].new()
+    si: Usize = 0
+    while si < summary.len
+      r = summary[si]
+      if complete_row(r) and r.medians[0] > 0.0
+        ratios.push(r.medians[li] / r.medians[0])
+      end
+      si += 1
+    end
+    geomeans.push(geomean_f64(ratios))
+    li += 1
+  end
+
+  if !opts.check_only and summary.len > 0
+    if opts.steady
+      puts("\n## Summary (Steady-State Median ms)\n")
+    else
+      puts("\n## Summary (Median ms)\n")
+    end
+    hdr = "| Benchmark |"
+    sep = "| :--- |"
+    li = 0
+    while li < opts.langs.len
+      hdr = hdr + " " + lang_label(opts.langs[li], opts.cc) + " |"
+      sep = sep + " ---: |"
+      li += 1
+    end
+    puts(hdr)
+    puts(sep)
+
+    si: Usize = 0
+    while si < summary.len
+      r = summary[si]
+      line = "| `#{r.bench_name}` |"
+      li = 0
+      while li < opts.langs.len
+        if r.ok_flags[li]
+          line = line + " #{lev.fmt_f2(r.medians[li])} ms |"
+        else
+          line = line + " ERR |"
+        end
+        li += 1
+      end
+      puts(line)
+      si += 1
+    end
+
+    gm_line = "| **Geomean (vs #{base_lang})** |"
+    li = 0
+    while li < opts.langs.len
+      if geomeans[li] > 0.0
+        gm_line = gm_line + " **#{lev.fmt_f2(geomeans[li])}x** |"
+      else
+        gm_line = gm_line + " — |"
+      end
+      li += 1
+    end
+    puts(gm_line)
+
+    if opts.show_compile_time
+      puts("\n## Compile Time (ms)\n")
+      puts(hdr)
+      puts(sep)
+      si = 0
+      while si < summary.len
+        r = summary[si]
+        cl = "| `#{r.bench_name}` |"
+        li = 0
+        while li < opts.langs.len
+          cl = cl + " #{lev.fmt_f1(r.compile_ms[li])} ms |"
+          li += 1
+        end
+        puts(cl)
+        si += 1
+      end
+    end
+
+    if opts.show_binary_size
+      puts("\n## Binary Size (KiB)\n")
+      puts(hdr)
+      puts(sep)
+      si = 0
+      while si < summary.len
+        r = summary[si]
+        sl = "| `#{r.bench_name}` |"
+        li = 0
+        while li < opts.langs.len
+          sl = sl + " #{lev.fmt_f1(r.binary_bytes[li].to_f64 / 1024.0)} KiB |"
+          li += 1
+        end
+        puts(sl)
+        si += 1
+      end
+    end
+
+    if opts.json_out.len > 0
+      if !write_json_report(opts.json_out, opts, compiler_vers, summary, geomeans, base_lang, cpu_model)
+        failures += 1
+      end
+    end
+    if opts.chart_out.len > 0
+      chart_json = opts.json_out
+      wrote_tmp = false
+      if chart_json.len == 0
+        chart_json = path.join(opts.chart_out, "hbench_results.json")
+        _ = fs.mkdir_all(opts.chart_out)
+        if write_json_report(chart_json, opts, compiler_vers, summary, geomeans, base_lang, cpu_model)
+          wrote_tmp = true
+        else
+          failures += 1
+        end
+      end
+      if (opts.json_out.len > 0 or wrote_tmp) and chart.write_charts_from_json_themed(chart_json, opts.chart_out, "hbench", opts.chart_theme) != 0
+        failures += 1
+      end
+    end
+    if opts.csv_out.len > 0
+      if !write_csv_report(opts.csv_out, opts, summary)
+        failures += 1
+      end
+    end
+  end
+
+  if failures > 0
+    return 1
+  end
+  0
+end
+
+def read_prompt(reader: io.BufReader, prompt_text: String) -> String?
+  process.print(prompt_text)
+  process.flush_stdout()
+  match reader.read_line()
+  when .ok(v)
+    return v
+  when .err(_)
+    return nil
+  end
+end
+
+def parse_langs_csv(raw: String) -> Array[String]
+  out = Array[String].new()
+  parts = str.split(raw, ',')
+  i: Usize = 0
+  while i < parts.len
+    item = str.to_lower(str.trim(parts[i]))
+    if item.len > 0
+      out.push(item)
+    end
+    i += 1
+  end
+  out
+end
+
+def prompt_run_settings(reader: io.BufReader, opts: RunOptions) -> Bool
+  l_opt = read_prompt(reader, "Languages [c,cpp,zig,rs,d,v,go,cs,scala,h,hv,aln,metl,swt,blood,ocaml,rb,php,fire]: ")
+  if l_opt == nil
+    return false
+  end
+  lt = str.trim(l_opt)
+  if lt.len > 0
+    parsed = parse_langs_csv(lt)
+    if parsed.len > 0
+      opts.langs = parsed
+    end
+  end
+  if opts.check_only
+    return true
+  end
+
+  w_opt = read_prompt(reader, "Warmup runs [1]: ")
+  if w_opt == nil
+    return false
+  end
+  wt = str.trim(w_opt)
+  if wt.len > 0
+    wn = str.parse_i64(wt)
+    if wn != nil and wn >= 0
+      opts.warmup = wn.to_i32
+    end
+  end
+
+  r_opt = read_prompt(reader, "Timed runs [5]: ")
+  if r_opt == nil
+    return false
+  end
+  rt = str.trim(r_opt)
+  if rt.len > 0
+    rn = str.parse_i64(rt)
+    if rn != nil and rn > 0
+      opts.runs = rn.to_i32
+    end
+  end
+  true
+end

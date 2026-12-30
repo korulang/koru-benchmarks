@@ -29,8 +29,8 @@
     {
       "kernels": ["binarytrees"],
       "langs": ["koru-hoist"],
-      "class": "workload-elision-artifact",
-      "note": "One construction, check and disposal for 1200 identical iterations. Exclude from allocation comparisons."
+      "class": "compiler-hoisting",
+      "note": "Include in the main program-time ranking. The compiler builds, checks and disposes of one tree for 1200 identical iterations. Exclude from allocation-throughput rankings."
     },
     {
       "kernels": ["binarytrees"],

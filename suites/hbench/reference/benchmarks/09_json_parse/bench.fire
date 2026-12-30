@@ -1,0 +1,305 @@
+-- Recursive-descent JSON parser over 100,000 synthetic records (~15 MiB)
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+-- State ByteBuf (len = 64):
+--   0  : pos
+--   8  : obj_count
+--   16 : str_bytes
+--   24 : int_sum (two's-complement i64 in u64)
+--   32 : dec_sum (two's-complement i64 in u64)
+--   40 : true_count
+--   48 : json_len
+
+partial def appendBytes(dst: MutBytes, pos: u64, src: Bytes, si: u64) : u64
+  requires byteLen(dst) = 12_800_064
+:=
+  if si >= byteLen(src) || pos >= 12_800_064 then pos else
+  let w := byteSet(dst, pos, byteGet(src, si));
+  if w > 255 then pos else appendBytes(dst, pos + 1, src, si + 1)
+
+partial def appendDigits(dst: MutBytes, pos: u64, dig: Bytes, di: u64) : u64
+  requires byteLen(dst) = 12_800_064 && byteLen(dig) = 32
+:=
+  if di >= 32 || pos >= 12_800_064 then pos else
+  let w := byteSet(dst, pos, byteGet(dig, di));
+  if w > 255 then pos else appendDigits(dst, pos + 1, dig, di + 1)
+
+partial def fmtRev(dig: MutBytes, v: u64, p: u64) : u64
+  requires byteLen(dig) = 32 && p <= 32
+:=
+  if v = 0 || p = 0 then p else
+  let np := p - 1;
+  let w := byteSet(dig, np, 48 + v % 10);
+  if w > 255 then np else fmtRev(dig, v / 10, np)
+
+partial def appendU64(dst: MutBytes, pos: u64, v: u64) : u64
+  requires byteLen(dst) = 12_800_064
+:=
+  if pos >= 12_800_064 then pos else
+  if v = 0 then
+    let w := byteSet(dst, pos, 48);
+    if w > 255 then pos else pos + 1
+  else
+    let dig := byteBuf(32);
+    let sp := if byteBufLen(dig) = 32 then fmtRev(byteBufMutBytes(dig), v, 32) else 32;
+    if byteBufLen(dig) = 32 then appendDigits(dst, pos, byteBufBytes(dig), sp) else pos
+
+partial def buildJson(dst: MutBytes, i: u64, pos: u64) : u64
+  requires byteLen(dst) = 12_800_064
+:=
+  if i >= 100_000 || pos >= 12_799_936 then pos else
+  let p0 := if i > 0 then (let w := byteSet(dst, pos, 44); if w > 255 then pos else pos + 1) else pos;
+  let p1 := appendBytes(dst, p0, lit("{\"id\":"), 0);
+  let p2 := appendU64(dst, p1, i);
+  let p3 := if i % 3 != 0 then appendBytes(dst, p2, lit(",\"active\":true,\"score\":"), 0)
+            else appendBytes(dst, p2, lit(",\"active\":false,\"score\":"), 0);
+  let p4 := appendU64(dst, p3, (i * 17) % 1000);
+  let p5 := if p4 < 12_800_064 then (let w := byteSet(dst, p4, 46); if w > 255 then p4 else p4 + 1) else p4;
+  let frac := (i * 31) % 100;
+  let p6 := if frac < 10 && p5 < 12_800_064 then (let w := byteSet(dst, p5, 48); if w > 255 then p5 else p5 + 1) else p5;
+  let p7 := appendU64(dst, p6, frac);
+  let p8 := if Bit.and(i, 1) = 0 then appendBytes(dst, p7, lit(",\"tags\":[\"alpha\","), 0)
+            else appendBytes(dst, p7, lit(",\"tags\":[\"gamma\","), 0);
+  let p9 := if Bit.and(i, 2) = 0 then appendBytes(dst, p8, lit("\"beta\"],\"meta\":{\"x\":"), 0)
+            else appendBytes(dst, p8, lit("\"delta\"],\"meta\":{\"x\":"), 0);
+  let p10 := appendU64(dst, p9, (i * 13) % 500);
+  let p11 := appendBytes(dst, p10, lit(",\"y\":"), 0);
+  let ymag := (i * 7) % 500;
+  let p12 := if ymag > 0 && p11 < 12_800_064 then (let w := byteSet(dst, p11, 45); if w > 255 then p11 else p11 + 1) else p11;
+  let p13 := appendU64(dst, p12, ymag);
+  let p14 := appendBytes(dst, p13, lit("}}"), 0);
+  buildJson(dst, i + 1, p14)
+
+partial def skipWs(buf: Bytes, st: MutBytes, jlen: u64) : u64
+  requires byteLen(buf) = 12_800_064 && byteLen(st) = 1088 && jlen <= 12_800_064
+:=
+  let pos := byteGet64(st, 0);
+  if pos >= jlen then 0 else
+  let c := byteGet(buf, pos);
+  if c = 32 || c = 10 || c = 13 || c = 9 then
+    let w := byteSet64(st, 0, pos + 1);
+    if w > 255 then w else skipWs(buf, st, jlen)
+  else 0
+
+partial def parseStringLoop(buf: Bytes, st: MutBytes, jlen: u64, pos: u64, sbytes: u64) : u64
+  requires byteLen(buf) = 12_800_064 && byteLen(st) = 1088 && jlen <= 12_800_064
+:=
+  if pos >= jlen then
+    Bit.add(byteSet64(st, 0, pos), byteSet64(st, 16, sbytes))
+  else
+    let c := byteGet(buf, pos);
+    let p1 := pos + 1;
+    if c = 34 then
+      Bit.add(byteSet64(st, 0, p1), byteSet64(st, 16, sbytes))
+    else if c = 92 && p1 < jlen then
+      parseStringLoop(buf, st, jlen, p1 + 1, Bit.add(sbytes, 1))
+    else
+      parseStringLoop(buf, st, jlen, p1, Bit.add(sbytes, 1))
+
+partial def parseString(buf: Bytes, st: MutBytes, jlen: u64) : u64
+  requires byteLen(buf) = 12_800_064 && byteLen(st) = 1088 && jlen <= 12_800_064
+:=
+  parseStringLoop(buf, st, jlen, Bit.add(byteGet64(st, 0), 1), byteGet64(st, 16))
+
+partial def parseIntDigits(buf: Bytes, jlen: u64, pos: u64, acc: u64) : u64
+  requires byteLen(buf) = 12_800_064 && jlen <= 12_800_064
+:=
+  if pos >= jlen then acc else
+  let c := byteGet(buf, pos);
+  if c >= 48 && c <= 57 then
+    parseIntDigits(buf, jlen, pos + 1, Bit.add(Bit.mul(acc, 10), c - 48))
+  else acc
+
+partial def skipDigits(buf: Bytes, jlen: u64, pos: u64) : u64
+  requires byteLen(buf) = 12_800_064 && jlen <= 12_800_064
+:=
+  if pos >= jlen then pos else
+  let c := byteGet(buf, pos);
+  if c >= 48 && c <= 57 then skipDigits(buf, jlen, pos + 1) else pos
+
+partial def parseFrac(buf: Bytes, jlen: u64, pos: u64, frac: u64, digits: u64) : u64
+  requires byteLen(buf) = 12_800_064 && jlen <= 12_800_064
+:=
+  if pos >= jlen then
+    if digits = 0 then Bit.mul(frac, 100) else if digits = 1 then Bit.mul(frac, 10) else frac
+  else
+    let c := byteGet(buf, pos);
+    if c >= 48 && c <= 57 then
+      let nf := if digits < 2 then Bit.add(Bit.mul(frac, 10), c - 48) else frac;
+      let nd := if digits < 2 then digits + 1 else digits;
+      parseFrac(buf, jlen, pos + 1, nf, nd)
+    else
+      if digits = 0 then Bit.mul(frac, 100) else if digits = 1 then Bit.mul(frac, 10) else frac
+
+partial def parseNumber(buf: Bytes, st: MutBytes, jlen: u64) : u64
+  requires byteLen(buf) = 12_800_064 && byteLen(st) = 1088 && jlen <= 12_800_064
+:=
+  let p0 := byteGet64(st, 0);
+  let neg := if p0 < jlen && byteGet(buf, p0) = 45 then 1 else 0;
+  let p1 := if neg = 1 then p0 + 1 else p0;
+  let iv := parseIntDigits(buf, jlen, p1, 0);
+  let p2 := skipDigits(buf, jlen, p1);
+  if p2 < jlen && byteGet(buf, p2) = 46 then
+    let p3 := p2 + 1;
+    let frac := parseFrac(buf, jlen, p3, 0, 0);
+    let p4 := skipDigits(buf, jlen, p3);
+    let mag := Bit.add(Bit.mul(iv, 100), frac);
+    let cur := byteGet64(st, 32);
+    let ncur := if neg = 1 then Bit.sub(cur, mag) else Bit.add(cur, mag);
+    Bit.add(byteSet64(st, 0, p4), byteSet64(st, 32, ncur))
+  else
+    let cur := byteGet64(st, 24);
+    let ncur := if neg = 1 then Bit.sub(cur, iv) else Bit.add(cur, iv);
+    Bit.add(byteSet64(st, 0, p2), byteSet64(st, 24, ncur))
+
+-- Iterative stack-based recursive-descent JSON parser over st state:
+--   0..47    : pos, obj_count, str_bytes, int_sum, dec_sum, true_count
+--   48..55   : stack pointer sp (u64)
+--   56..63   : scratch
+--   64..1087 : frame stack (mode: 1 = obj after value, 2 = arr after value)
+
+partial def parseJsonLoop(buf: Bytes, st: MutBytes, jlen: u64, mode: u64) : u64
+  requires byteLen(buf) = 12_800_064 && byteLen(st) = 1088 && jlen <= 12_800_064
+:=
+  if mode = 0 then
+    let _sw := skipWs(buf, st, jlen);
+    let pos := byteGet64(st, 0);
+    if pos >= jlen then 0 else
+    let c := byteGet(buf, pos);
+    if c = 123 then
+      let _c := byteSet64(st, 8, Bit.add(byteGet64(st, 8), 1));
+      let _o := byteSet64(st, 0, pos + 1);
+      let _sw2 := skipWs(buf, st, jlen);
+      let p2 := byteGet64(st, 0);
+      if p2 < jlen && byteGet(buf, p2) = 125 then
+        let _ := byteSet64(st, 0, p2 + 1);
+        parseJsonLoop(buf, st, jlen, 3)
+      else
+        let _sw3 := skipWs(buf, st, jlen);
+        let _ks := parseString(buf, st, jlen);
+        let _sw4 := skipWs(buf, st, jlen);
+        let pc := byteGet64(st, 0);
+        let _cl := if pc < jlen && byteGet(buf, pc) = 58 then byteSet64(st, 0, pc + 1) else 0;
+        let sp := byteGet64(st, 48);
+        let _ps := if sp < 128 then byteSet64(st, 64 + sp * 8, 1) + byteSet64(st, 48, sp + 1) else 0;
+        parseJsonLoop(buf, st, jlen, 0)
+    else if c = 91 then
+      let _o := byteSet64(st, 0, pos + 1);
+      let _sw2 := skipWs(buf, st, jlen);
+      let p2 := byteGet64(st, 0);
+      if p2 < jlen && byteGet(buf, p2) = 93 then
+        let _ := byteSet64(st, 0, p2 + 1);
+        parseJsonLoop(buf, st, jlen, 3)
+      else
+        let sp := byteGet64(st, 48);
+        let _ps := if sp < 128 then byteSet64(st, 64 + sp * 8, 2) + byteSet64(st, 48, sp + 1) else 0;
+        parseJsonLoop(buf, st, jlen, 0)
+    else if c = 34 then
+      let _ := parseString(buf, st, jlen);
+      parseJsonLoop(buf, st, jlen, 3)
+    else if c = 116 then
+      let _ := Bit.add(byteSet64(st, 40, Bit.add(byteGet64(st, 40), 1)), byteSet64(st, 0, Bit.add(pos, 4)));
+      parseJsonLoop(buf, st, jlen, 3)
+    else if c = 102 then
+      let _ := byteSet64(st, 0, Bit.add(pos, 5));
+      parseJsonLoop(buf, st, jlen, 3)
+    else if c = 110 then
+      let _ := byteSet64(st, 0, Bit.add(pos, 4));
+      parseJsonLoop(buf, st, jlen, 3)
+    else
+      let _ := parseNumber(buf, st, jlen);
+      parseJsonLoop(buf, st, jlen, 3)
+  else
+    let sp := byteGet64(st, 48);
+    if sp = 0 || sp > 128 then 0 else
+    let frame := byteGet64(st, 64 + (sp - 1) * 8);
+    let _sw := skipWs(buf, st, jlen);
+    let p := byteGet64(st, 0);
+    if p >= jlen then 0 else
+    let ch := byteGet(buf, p);
+    if frame = 1 then
+      if ch = 44 then
+        let _ := byteSet64(st, 0, p + 1);
+        let _sw2 := skipWs(buf, st, jlen);
+        let _ks := parseString(buf, st, jlen);
+        let _sw3 := skipWs(buf, st, jlen);
+        let pc := byteGet64(st, 0);
+        let _cl := if pc < jlen && byteGet(buf, pc) = 58 then byteSet64(st, 0, pc + 1) else 0;
+        parseJsonLoop(buf, st, jlen, 0)
+      else if ch = 125 then
+        let _ := Bit.add(byteSet64(st, 0, p + 1), byteSet64(st, 48, sp - 1));
+        parseJsonLoop(buf, st, jlen, 3)
+      else 0
+    else
+      if ch = 44 then
+        let _ := byteSet64(st, 0, p + 1);
+        parseJsonLoop(buf, st, jlen, 0)
+      else if ch = 93 then
+        let _ := Bit.add(byteSet64(st, 0, p + 1), byteSet64(st, 48, sp - 1));
+        parseJsonLoop(buf, st, jlen, 3)
+      else 0
+
+partial def fmtU64(buf: MutBytes, v: u64, pos: u64) : u64
+  requires byteLen(buf) = 32 && pos <= 32
+:=
+  if v = 0 || pos = 0 then pos else
+  let np := pos - 1;
+  let w := byteSet(buf, np, 48 + v % 10);
+  if w > 255 then np else fmtU64(buf, v / 10, np)
+
+partial def pushDigits(out: ByteBuf, dig: Bytes, i: u64) : ByteBuf
+  requires byteLen(dig) = 32
+:=
+  if i >= 32 then out else
+  let no := if byteBufLen(out) < 1024 then byteBufPush(out, byteGet(dig, i)) else out;
+  pushDigits(no, dig, i + 1)
+
+partial def setDigZero(buf: MutBytes) : u64
+  requires byteLen(buf) = 32
+:= byteSet(buf, 31, 48)
+
+partial def pushU64(out: ByteBuf, v: u64) : ByteBuf :=
+  let dig := byteBuf(32);
+  let p := if byteBufLen(dig) = 32 then
+    (if v = 0 then (let w := setDigZero(byteBufMutBytes(dig)); if w > 255 then 32 else 31)
+     else fmtU64(byteBufMutBytes(dig), v, 32))
+  else 32;
+  if byteBufLen(dig) = 32 then pushDigits(out, byteBufBytes(dig), p) else out
+
+partial def fillJson(m: MutBytes) : u64 requires byteLen(m) = 12_800_064 :=
+  let _open := byteSet(m, 0, 91);
+  let p := buildJson(m, 0, 1);
+  let _close := if p < 12_800_064 then byteSet(m, p, 93) else 0;
+  if p < 12_800_064 then p + 1 else p
+
+partial def main() : u64 uses [Io] :=
+  let buf := byteBuf(12_800_064);
+  let st := byteBuf(1088);
+  let jlen := if byteBufLen(buf) = 12_800_064 then fillJson(byteBufMutBytes(buf)) else 0;
+  let _r := if byteBufLen(buf) = 12_800_064 && byteBufLen(st) = 1088 && jlen <= 12_800_064
+            then parseJsonLoop(byteBufBytes(buf), byteBufMutBytes(st), jlen, 0) else 0;
+  let oc := if byteBufLen(st) = 1088 then byteBufGet64(st, 1) else 0;
+  let sb := if byteBufLen(st) = 1088 then byteBufGet64(st, 2) else 0;
+  let isum := if byteBufLen(st) = 1088 then byteBufGet64(st, 3) else 0;
+  let dsum := if byteBufLen(st) = 1088 then byteBufGet64(st, 4) else 0;
+  let tc := if byteBufLen(st) = 1088 then byteBufGet64(st, 5) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := pushU64(out0, oc);
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let out3 := pushU64(out2, sb);
+  let out4 := if byteBufLen(out3) < 1024 then byteBufPush(out3, 58) else out3;
+  let out5 := pushU64(out4, isum);
+  let out6 := if byteBufLen(out5) < 1024 then byteBufPush(out5, 58) else out5;
+  let out7 := pushU64(out6, dsum);
+  let out8 := if byteBufLen(out7) < 1024 then byteBufPush(out7, 58) else out7;
+  let out9 := pushU64(out8, tc);
+  let out10 := if byteBufLen(out9) < 1024 then byteBufPush(out9, 10) else out9;
+  let w := writeAll(Io.stdout, byteBufBytes(out10), 0);
+  if w != 0 then 1 else 0

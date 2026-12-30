@@ -1,0 +1,307 @@
+-- Multi-threaded binary tree churn (depth 4..16, 2 rounds) using flat index-arenas + parFor.
+-- Uses Fire's built-in parFor (runtime/heap.c caps worker pool at MAX_THREADS = 8).
+-- Note: Fire has no recursive heap pointers; trees are built and traversed inside
+--       disjoint u64-packed (left<<32 | right) index-arena slices.
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+-- Pool layout for parFor across depths 4..16:
+--   4_194_304 u64 words = 32 MiB shared arena pool (reused per depth pass):
+--     depth 4  (131_072 trees): parFor(4096), 32 trees/worker, 32-word arena slice/worker (131k words)
+--     depth 6  (32_768 trees):  parFor(4096), 8 trees/worker, 128-word slice/worker (524k words)
+--     depth 8  (8_192 trees):   parFor(4096), 2 trees/worker, 512-word slice/worker (2M words)
+--     depth 10 (2_048 trees):   parFor(2048), 1 tree/worker, 2048-word slice/worker (4M words)
+--     depth 12 (512 trees):     parFor(512),  1 tree/worker, 8192-word slice/worker (4M words)
+--     depth 14 (128 trees) + depth 16 (32 trees) + stretch(17) + long_lived(16):
+--       built/checked sequentially in flat ByteBuf arena (no parFor overhead needed below MIN_WORDS=512).
+--   Plus 4096 sum slots at 4_194_304 .. 4_198_399 -> total buffer = 4_198_400 words (~32.03 MiB).
+
+-- Total arena build+check helpers (0 = leaf, node id = 1-based offset relative to base).
+-- Each word at (base + id - 1) stores (left << 32) | right (0 = leaf).
+
+-- Combined build+check for even depths: returns check count; nodes packed contiguously [id .. id + 2^(d+1) - 2].
+def bcD0(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 8192 && base + id <= 4_194_304
+:=
+  let _w := atomicStore(b, Bit.add(base, id - 1), 0);
+  let v := atomicLoad(b, Bit.add(base, id - 1));
+  if v = 0 then 1 else 0
+
+def bcD1(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 8189 && base + id + 2 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 2;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD0(b, base, l);
+  let cr := bcD0(b, base, r);
+  let pair := atomicLoad(b, Bit.add(base, id - 1));
+  if pair = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD2(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 8185 && base + id + 6 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 4;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD1(b, base, l);
+  let cr := bcD1(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD3(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 8177 && base + id + 14 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 8;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD2(b, base, l);
+  let cr := bcD2(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD4(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 8161 && base + id + 30 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 16;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD3(b, base, l);
+  let cr := bcD3(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD5(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 8129 && base + id + 62 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 32;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD4(b, base, l);
+  let cr := bcD4(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD6(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 8065 && base + id + 126 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 64;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD5(b, base, l);
+  let cr := bcD5(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD7(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 7937 && base + id + 254 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 128;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD6(b, base, l);
+  let cr := bcD6(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD8(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 7681 && base + id + 510 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 256;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD7(b, base, l);
+  let cr := bcD7(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD9(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 7169 && base + id + 1022 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 512;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD8(b, base, l);
+  let cr := bcD8(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD10(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 6145 && base + id + 2046 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 1024;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD9(b, base, l);
+  let cr := bcD9(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD11(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id > 0 && id <= 4097 && base + id + 4094 <= 4_194_304
+:=
+  let l := id + 1;
+  let r := id + 2048;
+  let _w := atomicStore(b, Bit.add(base, id - 1), Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD10(b, base, l);
+  let cr := bcD10(b, base, r);
+  if atomicLoad(b, Bit.add(base, id - 1)) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def bcD12(b: Atomics, base: u64, id: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base < 4_194_304 && id = 1 && base + 8192 <= 4_194_304
+:=
+  let l := 2;
+  let r := 4097;
+  let _w := atomicStore(b, base, Bit.or(Bit.shl(l, 32), r));
+  let cl := bcD11(b, base, l);
+  let cr := bcD11(b, base, r);
+  if atomicLoad(b, base) = 0 then 0 else Bit.add(1, Bit.add(cl, cr))
+
+def wD4_4(b: Atomics, base: u64) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && base <= 4_194_272
+:=
+  Bit.add(Bit.add(bcD4(b, base, 1), bcD4(b, base, 1)), Bit.add(bcD4(b, base, 1), bcD4(b, base, 1)))
+
+def wD4(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && i < 4096
+:=
+  let base := i * 32;
+  let s0 := Bit.add(Bit.add(wD4_4(b, base), wD4_4(b, base)), Bit.add(wD4_4(b, base), wD4_4(b, base)));
+  let s1 := Bit.add(Bit.add(wD4_4(b, base), wD4_4(b, base)), Bit.add(wD4_4(b, base), wD4_4(b, base)));
+  atomicStore(b, Bit.add(4_194_304, i), Bit.add(atomicLoad(b, Bit.add(4_194_304, i)), Bit.add(s0, s1)))
+
+def wD6(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && i < 4096
+:=
+  let base := i * 128;
+  let s0 := Bit.add(Bit.add(bcD6(b, base, 1), bcD6(b, base, 1)), Bit.add(bcD6(b, base, 1), bcD6(b, base, 1)));
+  let s1 := Bit.add(Bit.add(bcD6(b, base, 1), bcD6(b, base, 1)), Bit.add(bcD6(b, base, 1), bcD6(b, base, 1)));
+  atomicStore(b, Bit.add(4_194_304, i), Bit.add(atomicLoad(b, Bit.add(4_194_304, i)), Bit.add(s0, s1)))
+
+def wD8(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && i < 4096
+:=
+  let base := i * 512;
+  let s := Bit.add(bcD8(b, base, 1), bcD8(b, base, 1));
+  atomicStore(b, Bit.add(4_194_304, i), Bit.add(atomicLoad(b, Bit.add(4_194_304, i)), s))
+
+def wD10(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && i < 2048
+:=
+  let s := bcD10(b, i * 2048, 1);
+  atomicStore(b, Bit.add(4_194_304, i), Bit.add(atomicLoad(b, Bit.add(4_194_304, i)), s))
+
+def wD12(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 4_198_400 && i < 512
+:=
+  let s := bcD12(b, i * 8192, 1);
+  atomicStore(b, Bit.add(4_194_304, i), Bit.add(atomicLoad(b, Bit.add(4_194_304, i)), s))
+
+-- Sequential arena helpers for depth 14 (128 trees), depth 16 (32 trees), stretch (17), long_lived (16).
+partial def buildTreeMut(m: MutBytes, depth: u64, nextId: u64) : u64
+  requires byteLen(m) = 4_194_304
+:=
+  if nextId = 0 || nextId >= 262_144 then nextId else
+  let off := (nextId - 1) * 16;
+  if depth = 0 then
+    let _0 := byteSet64(m, off, 0);
+    let _1 := byteSet64(m, off + 8, 0);
+    nextId + 1
+  else
+    let leftId := nextId + 1;
+    let rightId := buildTreeMut(m, depth - 1, leftId);
+    let afterRight := buildTreeMut(m, depth - 1, rightId);
+    let _0 := byteSet64(m, off, leftId);
+    let _1 := byteSet64(m, off + 8, rightId);
+    afterRight
+
+partial def checkTreeMut(m: MutBytes, id: u64) : u64
+  requires byteLen(m) = 4_194_304
+:=
+  if id = 0 || id >= 262_144 then 0 else
+  let off := (id - 1) * 16;
+  let l := byteGet64(m, off);
+  if l = 0 then 1 else
+  let r := byteGet64(m, off + 8);
+  Bit.add(1, Bit.add(checkTreeMut(m, l), checkTreeMut(m, r)))
+
+partial def depthIters(m: MutBytes, depth: u64, rem: u64, acc: u64) : u64
+  requires byteLen(m) = 4_194_304
+:=
+  if rem = 0 then acc else
+  let endId := buildTreeMut(m, depth, 1);
+  let c := if endId > 1 then checkTreeMut(m, 1) else 0;
+  depthIters(m, depth, rem - 1, Bit.add(acc, c))
+
+partial def fmtU64(buf: MutBytes, v: u64, pos: u64) : u64
+  requires byteLen(buf) = 32 && pos <= 32
+:=
+  if v = 0 || pos = 0 then pos else
+  let np := pos - 1;
+  let w := byteSet(buf, np, 48 + v % 10);
+  if w > 255 then np else fmtU64(buf, v / 10, np)
+
+partial def pushDigits(out: ByteBuf, dig: Bytes, i: u64) : ByteBuf
+  requires byteLen(dig) = 32
+:=
+  if i >= 32 then out else
+  let no := if byteBufLen(out) < 1024 then byteBufPush(out, byteGet(dig, i)) else out;
+  pushDigits(no, dig, i + 1)
+
+partial def setDigZero(buf: MutBytes) : u64
+  requires byteLen(buf) = 32
+:= byteSet(buf, 31, 48)
+
+partial def pushU64(out: ByteBuf, v: u64) : ByteBuf :=
+  let dig := byteBuf(32);
+  let p := if byteBufLen(dig) = 32 then
+    (if v = 0 then (let w := setDigZero(byteBufMutBytes(dig)); if w > 255 then 32 else 31)
+     else fmtU64(byteBufMutBytes(dig), v, 32))
+  else 32;
+  if byteBufLen(dig) = 32 then pushDigits(out, byteBufBytes(dig), p) else out
+
+def sumS4(b: Atomics, i: u64) : u64 uses [Atomic] requires len(b) = 4_198_400 && i <= 4092 :=
+  let o := Bit.add(4_194_304, i);
+  Bit.add(Bit.add(atomicLoad(b, o), atomicLoad(b, o + 1)), Bit.add(atomicLoad(b, o + 2), atomicLoad(b, o + 3)))
+def sumS16(b: Atomics, i: u64) : u64 uses [Atomic] requires len(b) = 4_198_400 && i <= 4080 :=
+  Bit.add(Bit.add(sumS4(b, i), sumS4(b, i + 4)), Bit.add(sumS4(b, i + 8), sumS4(b, i + 12)))
+def sumS64(b: Atomics, i: u64) : u64 uses [Atomic] requires len(b) = 4_198_400 && i <= 4032 :=
+  Bit.add(Bit.add(sumS16(b, i), sumS16(b, i + 16)), Bit.add(sumS16(b, i + 32), sumS16(b, i + 48)))
+def sumS256(b: Atomics, i: u64) : u64 uses [Atomic] requires len(b) = 4_198_400 && i <= 3840 :=
+  Bit.add(Bit.add(sumS64(b, i), sumS64(b, i + 64)), Bit.add(sumS64(b, i + 128), sumS64(b, i + 192)))
+def sumS1024(b: Atomics, i: u64) : u64 uses [Atomic] requires len(b) = 4_198_400 && i <= 3072 :=
+  Bit.add(Bit.add(sumS256(b, i), sumS256(b, i + 256)), Bit.add(sumS256(b, i + 512), sumS256(b, i + 768)))
+def redAll(i: u64, b: Atomics) : u64 uses [Atomic] requires len(b) = 4_198_400 && i = 0 :=
+  atomicStore(b, 0, Bit.add(Bit.add(sumS1024(b, 0), sumS1024(b, 1024)), Bit.add(sumS1024(b, 2048), sumS1024(b, 3072))))
+
+def runParTrees(out: MutBytes) : u64 uses [Atomic]
+  requires byteLen(out) = 16
+:=
+  let b0 := buffer(4_198_400);
+  let b1 := parFor(b0, 4096, wD4);
+  let b2 := parFor(b1, 4096, wD6);
+  let b3 := parFor(b2, 4096, wD8);
+  let b4 := parFor(b3, 2048, wD10);
+  let b5 := parFor(b4, 512, wD12);
+  let b6 := parFor(b5, 1, redAll);
+  if len(b6) = 4_198_400 then byteSet64(out, 0, get(b6, 0)) else 0
+
+partial def main() : u64 uses [Io, Atomic] :=
+  let arena := byteBuf(4_194_304);
+  let longArena := byteBuf(4_194_304);
+  let pOut := byteBuf(16);
+  let stretchEnd := if byteBufLen(arena) = 4_194_304 then buildTreeMut(byteBufMutBytes(arena), 17, 1) else 0;
+  let stretchCheck := if byteBufLen(arena) = 4_194_304 && stretchEnd > 1 then checkTreeMut(byteBufMutBytes(arena), 1) else 0;
+  let longEnd := if byteBufLen(longArena) = 4_194_304 then buildTreeMut(byteBufMutBytes(longArena), 16, 1) else 0;
+  let _pt := if byteBufLen(pOut) = 16 then runParTrees(byteBufMutBytes(pOut)) else 0;
+  let parSum := if byteBufLen(pOut) = 16 then byteBufGet64(pOut, 0) else 0;
+  let s14 := if byteBufLen(arena) = 4_194_304 then depthIters(byteBufMutBytes(arena), 14, 128, 0) else 0;
+  let s16 := if byteBufLen(arena) = 4_194_304 then depthIters(byteBufMutBytes(arena), 16, 32, 0) else 0;
+  let totalCheck := Bit.add(parSum, Bit.add(s14, s16));
+  let longCheck := if byteBufLen(longArena) = 4_194_304 && longEnd > 1 then checkTreeMut(byteBufMutBytes(longArena), 1) else 0;
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let out1 := pushU64(out0, stretchCheck);
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let out3 := pushU64(out2, totalCheck);
+  let out4 := if byteBufLen(out3) < 1024 then byteBufPush(out3, 58) else out3;
+  let out5 := pushU64(out4, longCheck);
+  let out6 := if byteBufLen(out5) < 1024 then byteBufPush(out5, 10) else out5;
+  let w := writeAll(Io.stdout, byteBufBytes(out6), 0);
+  if w != 0 then 1 else 0

@@ -1,0 +1,13 @@
+[package]
+name = "hbench"
+version = "0.5.0"
+license = "BSD-3-Clause"
+
+[build]
+entry = "src/main.hln"
+opt = 2
+
+[dependencies]
+hlgui = { github = "hlangdev/hllibs", tag = "v0.5.3", subdir = "hlgui" }
+hlgraphics = { github = "hlangdev/hllibs", tag = "v0.5.3", subdir = "hlgraphics" }
+hlwin = { github = "hlangdev/hllibs", tag = "v0.5.3", subdir = "hlwin" }

@@ -1,0 +1,262 @@
+-- 512x512 3D sphere + checkerboard plane ray tracer (shadow rays, up to 4 reflection bounces)
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+-- Spheres ByteBuf (6 spheres * 8 f64 fields * 8 bytes = 384 bytes):
+--   cx, cy, cz, r, cr, cg, cb, refl
+-- State ByteBuf (512 bytes):
+--   0..15   : ro.x, ro.y, ro.z at 0, 8, 16
+--   24..40  : rd.x, rd.y, rd.z at 24, 32, 40
+--   48..64  : accum.x, accum.y, accum.z at 48, 56, 64
+--   72      : weight
+--   80      : best_t
+--   88..104 : out_n (x,y,z)
+--   112..128: out_col (r,g,b)
+--   136     : out_refl
+--   144     : hit (0/1)
+--   152..168: sum_r, sum_g, sum_b
+--   176..192: cam (0, 0.35, 1.2)
+--   200..216: light (4.0, 6.0, -1.0)
+--   224..240: p (hit point)
+--   248..264: ldir
+--   272     : ldist
+--   280     : shadow_hit
+--   288..304: constants: 1e30, 1e-4, 1e-6, -1e-6
+--   320..336: 1.5, 0.5, 0.14, 0.86
+--   352..368: 0.6, 0.01, -1.6, 2.0
+
+def fS(m: MutBytes, base: u64, cx: u64, cy: u64, cz: u64, rad: u64) : u64
+  requires byteLen(m) = 384 && base <= 320
+:=
+  Bit.add(Bit.add(byteSet64(m, base, cx), byteSet64(m, base + 8, cy)),
+          Bit.add(byteSet64(m, base + 16, cz), byteSet64(m, base + 24, rad)))
+
+def fSC(m: MutBytes, base: u64, cr: u64, cg: u64, cb: u64, rf: u64) : u64
+  requires byteLen(m) = 384 && base <= 320
+:=
+  Bit.add(Bit.add(byteSet64(m, base + 32, cr), byteSet64(m, base + 40, cg)),
+          Bit.add(byteSet64(m, base + 48, cb), byteSet64(m, base + 56, rf)))
+
+def initSpheres(m: MutBytes) : u64 requires byteLen(m) = 384 :=
+  let _0 := Bit.add(fS(m, 0, Float.parse(lit("0.0")), Float.parse(lit("0.0")), Float.parse(lit("-4.5")), Float.parse(lit("1.0"))), fSC(m, 0, Float.parse(lit("0.90")), Float.parse(lit("0.25")), Float.parse(lit("0.20")), Float.parse(lit("0.35"))));
+  let _1 := Bit.add(fS(m, 64, Float.parse(lit("-2.1")), Float.parse(lit("-0.2")), Float.parse(lit("-5.2")), Float.parse(lit("0.8"))), fSC(m, 64, Float.parse(lit("0.20")), Float.parse(lit("0.85")), Float.parse(lit("0.30")), Float.parse(lit("0.25"))));
+  let _2 := Bit.add(fS(m, 128, Float.parse(lit("2.0")), Float.parse(lit("0.1")), Float.parse(lit("-5.0")), Float.parse(lit("0.9"))), fSC(m, 128, Float.parse(lit("0.20")), Float.parse(lit("0.45")), Float.parse(lit("0.95")), Float.parse(lit("0.45"))));
+  let _3 := Bit.add(fS(m, 192, Float.parse(lit("-0.8")), Float.parse(lit("1.2")), Float.parse(lit("-6.2")), Float.parse(lit("0.7"))), fSC(m, 192, Float.parse(lit("0.95")), Float.parse(lit("0.85")), Float.parse(lit("0.20")), Float.parse(lit("0.30"))));
+  let _4 := Bit.add(fS(m, 256, Float.parse(lit("1.1")), Float.parse(lit("-0.4")), Float.parse(lit("-3.2")), Float.parse(lit("0.45"))), fSC(m, 256, Float.parse(lit("0.85")), Float.parse(lit("0.30")), Float.parse(lit("0.90")), Float.parse(lit("0.50"))));
+  let _5 := Bit.add(fS(m, 320, Float.parse(lit("-1.2")), Float.parse(lit("-0.55")), Float.parse(lit("-3.4")), Float.parse(lit("0.35"))), fSC(m, 320, Float.parse(lit("0.25")), Float.parse(lit("0.90")), Float.parse(lit("0.90")), Float.parse(lit("0.40"))));
+  0
+
+def initState(st: MutBytes) : u64 requires byteLen(st) = 512 :=
+  let _c := Bit.add(Bit.add(byteSet64(st, 176, Float.parse(lit("0.0"))), byteSet64(st, 184, Float.parse(lit("0.35")))), byteSet64(st, 192, Float.parse(lit("1.2"))));
+  let _l := Bit.add(Bit.add(byteSet64(st, 200, Float.parse(lit("4.0"))), byteSet64(st, 208, Float.parse(lit("6.0")))), byteSet64(st, 216, Float.parse(lit("-1.0"))));
+  let _k := Bit.add(Bit.add(Bit.add(byteSet64(st, 288, Float.parse(lit("1e30"))), byteSet64(st, 296, Float.parse(lit("0.0001")))), byteSet64(st, 304, Float.parse(lit("0.000001")))), byteSet64(st, 312, Float.parse(lit("-0.000001"))));
+  let _k2 := Bit.add(Bit.add(Bit.add(byteSet64(st, 320, Float.parse(lit("1.5"))), byteSet64(st, 328, Float.parse(lit("0.5")))), byteSet64(st, 336, Float.parse(lit("0.14")))), byteSet64(st, 344, Float.parse(lit("0.86"))));
+  let _k3 := Bit.add(Bit.add(Bit.add(byteSet64(st, 352, Float.parse(lit("0.6"))), byteSet64(st, 360, Float.parse(lit("0.01")))), byteSet64(st, 368, Float.parse(lit("-1.6")))), byteSet64(st, 376, Float.parse(lit("2.0"))));
+  0
+
+def dot3(ax: u64, ay: u64, az: u64, bx: u64, byy: u64, bz: u64) : u64 :=
+  Float.add(Float.add(Float.mul(ax, bx), Float.mul(ay, byy)), Float.mul(az, bz))
+
+partial def checkSpheres(sp: Bytes, st: MutBytes, i: u64) : u64
+  requires byteLen(sp) = 384 && byteLen(st) = 512
+:=
+  if i >= 6 then 0 else
+  let base := i * 64;
+  let cx := byteGet64(sp, base);
+  let cy := byteGet64(sp, base + 8);
+  let cz := byteGet64(sp, base + 16);
+  let rad := byteGet64(sp, base + 24);
+  let ocx := Float.sub(byteGet64(st, 0), cx);
+  let ocy := Float.sub(byteGet64(st, 8), cy);
+  let ocz := Float.sub(byteGet64(st, 16), cz);
+  let b := dot3(ocx, ocy, ocz, byteGet64(st, 24), byteGet64(st, 32), byteGet64(st, 40));
+  let c := Float.sub(dot3(ocx, ocy, ocz, ocx, ocy, ocz), Float.mul(rad, rad));
+  let disc := Float.sub(Float.mul(b, b), c);
+  let eps := byteGet64(st, 296);
+  let _u := if Float.cmp(disc, 0) = 2 then
+    let s := Float.sqrt(disc);
+    let t0 := Float.sub(Float.neg(b), s);
+    let t := if Float.cmp(t0, eps) = 0 then Float.add(Float.neg(b), s) else t0;
+    if Float.cmp(t, eps) = 2 && Float.cmp(t, byteGet64(st, 80)) = 0 then
+      let px := Float.add(byteGet64(st, 0), Float.mul(byteGet64(st, 24), t));
+      let py := Float.add(byteGet64(st, 8), Float.mul(byteGet64(st, 32), t));
+      let pz := Float.add(byteGet64(st, 16), Float.mul(byteGet64(st, 40), t));
+      let invr := Float.div(Float.fromU64(1), rad);
+      let _bt := Bit.add(byteSet64(st, 80, t), byteSet64(st, 144, 1));
+      let _n := Bit.add(Bit.add(byteSet64(st, 88, Float.mul(Float.sub(px, cx), invr)), byteSet64(st, 96, Float.mul(Float.sub(py, cy), invr))), byteSet64(st, 104, Float.mul(Float.sub(pz, cz), invr)));
+      let _cl := Bit.add(Bit.add(Bit.add(byteSet64(st, 112, byteGet64(sp, base + 32)), byteSet64(st, 120, byteGet64(sp, base + 40))), byteSet64(st, 128, byteGet64(sp, base + 48))), byteSet64(st, 136, byteGet64(sp, base + 56)));
+      0
+    else 0
+  else 0;
+  checkSpheres(sp, st, i + 1)
+
+partial def intersectScene(sp: Bytes, st: MutBytes) : u64
+  requires byteLen(sp) = 384 && byteLen(st) = 512
+:=
+  let _r := Bit.add(byteSet64(st, 80, byteGet64(st, 288)), byteSet64(st, 144, 0));
+  let _cs := checkSpheres(sp, st, 0);
+  let rdy := byteGet64(st, 32);
+  let _pl := if Float.cmp(rdy, byteGet64(st, 312)) = 0 || Float.cmp(rdy, byteGet64(st, 304)) = 2 then
+    let t := Float.div(Float.sub(Float.parse(lit("-1.0")), byteGet64(st, 8)), rdy);
+    if Float.cmp(t, byteGet64(st, 296)) = 2 && Float.cmp(t, byteGet64(st, 80)) = 0 then
+      let px := Float.add(byteGet64(st, 0), Float.mul(byteGet64(st, 24), t));
+      let pz := Float.add(byteGet64(st, 16), Float.mul(byteGet64(st, 40), t));
+      let f15 := byteGet64(st, 320);
+      let cx := Float.toI64(Float.floor(Float.mul(px, f15)));
+      let cz := Float.toI64(Float.floor(Float.mul(pz, f15)));
+      let chk := Bit.and(Bit.add(cx, cz), 1);
+      let _bt := Bit.add(byteSet64(st, 80, t), byteSet64(st, 144, 1));
+      let _n := Bit.add(Bit.add(byteSet64(st, 88, 0), byteSet64(st, 96, Float.fromU64(1))), byteSet64(st, 104, 0));
+      let _cl := if chk != 0 then
+        Bit.add(Bit.add(byteSet64(st, 112, Float.parse(lit("0.85"))), byteSet64(st, 120, Float.parse(lit("0.85")))), byteSet64(st, 128, Float.parse(lit("0.85"))))
+      else
+        Bit.add(Bit.add(byteSet64(st, 112, Float.parse(lit("0.20"))), byteSet64(st, 120, Float.parse(lit("0.22")))), byteSet64(st, 128, Float.parse(lit("0.26"))));
+      byteSet64(st, 136, Float.parse(lit("0.20")))
+    else 0
+  else 0;
+  byteGet64(st, 144)
+
+partial def inShadow(sp: Bytes, st: MutBytes, i: u64) : u64
+  requires byteLen(sp) = 384 && byteLen(st) = 512
+:=
+  if i >= 6 then 0 else
+  let base := i * 64;
+  let eps := byteGet64(st, 296);
+  let px := Float.add(byteGet64(st, 224), Float.mul(byteGet64(st, 88), eps));
+  let py := Float.add(byteGet64(st, 232), Float.mul(byteGet64(st, 96), eps));
+  let pz := Float.add(byteGet64(st, 240), Float.mul(byteGet64(st, 104), eps));
+  let ocx := Float.sub(px, byteGet64(sp, base));
+  let ocy := Float.sub(py, byteGet64(sp, base + 8));
+  let ocz := Float.sub(pz, byteGet64(sp, base + 16));
+  let rad := byteGet64(sp, base + 24);
+  let b := dot3(ocx, ocy, ocz, byteGet64(st, 248), byteGet64(st, 256), byteGet64(st, 264));
+  let c := Float.sub(dot3(ocx, ocy, ocz, ocx, ocy, ocz), Float.mul(rad, rad));
+  let disc := Float.sub(Float.mul(b, b), c);
+  if Float.cmp(disc, 0) = 2 then
+    let t := Float.sub(Float.neg(b), Float.sqrt(disc));
+    if Float.cmp(t, eps) = 2 && Float.cmp(t, byteGet64(st, 272)) = 0 then 1
+    else inShadow(sp, st, i + 1)
+  else inShadow(sp, st, i + 1)
+
+partial def traceBounces(sp: Bytes, st: MutBytes, bounce: u64) : u64
+  requires byteLen(sp) = 384 && byteLen(st) = 512
+:=
+  if bounce >= 4 then 0 else
+  let hit := intersectScene(sp, st);
+  let w := byteGet64(st, 72);
+  if hit = 0 then
+    let sky := Float.mul(byteGet64(st, 328), Float.add(byteGet64(st, 32), Float.fromU64(1)));
+    let br := Float.add(Float.parse(lit("0.15")), Float.mul(Float.parse(lit("0.35")), sky));
+    let bg := Float.add(Float.parse(lit("0.25")), Float.mul(Float.parse(lit("0.45")), sky));
+    let bb := Float.add(Float.parse(lit("0.45")), Float.mul(Float.parse(lit("0.50")), sky));
+    let _ := Bit.add(Bit.add(byteSet64(st, 48, Float.add(byteGet64(st, 48), Float.mul(br, w))), byteSet64(st, 56, Float.add(byteGet64(st, 56), Float.mul(bg, w)))), byteSet64(st, 64, Float.add(byteGet64(st, 64), Float.mul(bb, w))));
+    0
+  else
+    let t := byteGet64(st, 80);
+    let px := Float.add(byteGet64(st, 0), Float.mul(byteGet64(st, 24), t));
+    let py := Float.add(byteGet64(st, 8), Float.mul(byteGet64(st, 32), t));
+    let pz := Float.add(byteGet64(st, 16), Float.mul(byteGet64(st, 40), t));
+    let _p := Bit.add(Bit.add(byteSet64(st, 224, px), byteSet64(st, 232, py)), byteSet64(st, 240, pz));
+    let tlx := Float.sub(byteGet64(st, 200), px);
+    let tly := Float.sub(byteGet64(st, 208), py);
+    let tlz := Float.sub(byteGet64(st, 216), pz);
+    let ldist := Float.sqrt(dot3(tlx, tly, tlz, tlx, tly, tlz));
+    let invl := Float.div(Float.fromU64(1), ldist);
+    let ldx := Float.mul(tlx, invl);
+    let ldy := Float.mul(tly, invl);
+    let ldz := Float.mul(tlz, invl);
+    let _ld := Bit.add(Bit.add(Bit.add(byteSet64(st, 248, ldx), byteSet64(st, 256, ldy)), byteSet64(st, 264, ldz)), byteSet64(st, 272, ldist));
+    let sh := inShadow(sp, st, 0);
+    let nx := byteGet64(st, 88);
+    let ny := byteGet64(st, 96);
+    let nz := byteGet64(st, 104);
+    let rdx := byteGet64(st, 24);
+    let rdy := byteGet64(st, 32);
+    let rdz := byteGet64(st, 40);
+    let ndl := dot3(nx, ny, nz, ldx, ldy, ldz);
+    let diff := if sh = 0 && Float.cmp(ndl, 0) = 2 then ndl else 0;
+    let spec := if sh = 0 && Float.cmp(ndl, 0) = 2 then
+      let hx := Float.sub(ldx, rdx);
+      let hy := Float.sub(ldy, rdy);
+      let hz := Float.sub(ldz, rdz);
+      let hinv := Float.div(Float.fromU64(1), Float.sqrt(dot3(hx, hy, hz, hx, hy, hz)));
+      let ndh := dot3(nx, ny, nz, Float.mul(hx, hinv), Float.mul(hy, hinv), Float.mul(hz, hinv));
+      if Float.cmp(ndh, 0) = 2 then
+        let p2 := Float.mul(ndh, ndh);
+        let p4 := Float.mul(p2, p2);
+        let p8 := Float.mul(p4, p4);
+        let p16 := Float.mul(p8, p8);
+        Float.mul(Float.mul(p16, p16), byteGet64(st, 352))
+      else 0
+    else 0;
+    let shade := Float.add(byteGet64(st, 336), Float.mul(byteGet64(st, 344), diff));
+    let refl := byteGet64(st, 136);
+    let lw := Float.mul(w, Float.sub(Float.fromU64(1), refl));
+    let lr := Float.add(Float.mul(byteGet64(st, 112), shade), spec);
+    let lg := Float.add(Float.mul(byteGet64(st, 120), shade), spec);
+    let lb := Float.add(Float.mul(byteGet64(st, 128), shade), spec);
+    let _ac := Bit.add(Bit.add(byteSet64(st, 48, Float.add(byteGet64(st, 48), Float.mul(lr, lw))), byteSet64(st, 56, Float.add(byteGet64(st, 56), Float.mul(lg, lw)))), byteSet64(st, 64, Float.add(byteGet64(st, 64), Float.mul(lb, lw))));
+    let nw := Float.mul(w, refl);
+    if Float.cmp(nw, byteGet64(st, 360)) = 0 then 0 else
+    let rdn2 := Float.mul(byteGet64(st, 376), dot3(rdx, rdy, rdz, nx, ny, nz));
+    let rx := Float.sub(rdx, Float.mul(nx, rdn2));
+    let ry := Float.sub(rdy, Float.mul(ny, rdn2));
+    let rz := Float.sub(rdz, Float.mul(nz, rdn2));
+    let rinv := Float.div(Float.fromU64(1), Float.sqrt(dot3(rx, ry, rz, rx, ry, rz)));
+    let eps := byteGet64(st, 296);
+    let _nw := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(st, 72, nw), byteSet64(st, 24, Float.mul(rx, rinv))), byteSet64(st, 32, Float.mul(ry, rinv))), byteSet64(st, 40, Float.mul(rz, rinv))), byteSet64(st, 0, Float.add(px, Float.mul(nx, eps)))), byteSet64(st, 8, Float.add(py, Float.mul(ny, eps)))), byteSet64(st, 16, Float.add(pz, Float.mul(nz, eps))));
+    traceBounces(sp, st, bounce + 1)
+
+def clamp01(x: u64) : u64 :=
+  let f1 := Float.fromU64(1);
+  if Float.cmp(x, f1) = 2 then f1 else if Float.cmp(x, 0) = 0 then 0 else x
+
+partial def renderX(sp: Bytes, st: MutBytes, y: u64, v: u64, x: u64) : u64
+  requires byteLen(sp) = 384 && byteLen(st) = 512
+:=
+  if x >= 512 then 0 else
+  let f512 := Float.fromU64(512);
+  let u := Float.sub(Float.div(Float.mul(Float.fromU64(2), Float.add(Float.fromU64(x), byteGet64(st, 328))), f512), Float.fromU64(1));
+  let rz := byteGet64(st, 368);
+  let inv := Float.div(Float.fromU64(1), Float.sqrt(dot3(u, v, rz, u, v, rz)));
+  let _init := Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(Bit.add(byteSet64(st, 0, byteGet64(st, 176)), byteSet64(st, 8, byteGet64(st, 184))), byteSet64(st, 16, byteGet64(st, 192))), byteSet64(st, 24, Float.mul(u, inv))), byteSet64(st, 32, Float.mul(v, inv))), byteSet64(st, 40, Float.mul(rz, inv))), byteSet64(st, 48, 0)), byteSet64(st, 56, 0)), byteSet64(st, 64, 0)), byteSet64(st, 72, Float.fromU64(1)));
+  let _tr := traceBounces(sp, st, 0);
+  let _s := Bit.add(Bit.add(byteSet64(st, 152, Float.add(byteGet64(st, 152), clamp01(byteGet64(st, 48)))), byteSet64(st, 160, Float.add(byteGet64(st, 160), clamp01(byteGet64(st, 56))))), byteSet64(st, 168, Float.add(byteGet64(st, 168), clamp01(byteGet64(st, 64)))));
+  renderX(sp, st, y, v, x + 1)
+
+partial def renderY(sp: Bytes, st: MutBytes, y: u64) : u64
+  requires byteLen(sp) = 384 && byteLen(st) = 512
+:=
+  if y >= 512 then 0 else
+  let f512 := Float.fromU64(512);
+  let v := Float.sub(Float.fromU64(1), Float.div(Float.mul(Float.fromU64(2), Float.add(Float.fromU64(y), byteGet64(st, 328))), f512));
+  let _rx := renderX(sp, st, y, v, 0);
+  renderY(sp, st, y + 1)
+
+partial def main() : u64 uses [Io] :=
+  let sp := byteBuf(384);
+  let st := byteBuf(512);
+  let _is := if byteBufLen(sp) = 384 then initSpheres(byteBufMutBytes(sp)) else 0;
+  let _it := if byteBufLen(st) = 512 then initState(byteBufMutBytes(st)) else 0;
+  let _ry := if byteBufLen(sp) = 384 && byteBufLen(st) = 512
+             then renderY(byteBufBytes(sp), byteBufMutBytes(st), 0) else 0;
+  let f100 := Float.fromU64(100);
+  let fhalf := byteBufGet64(st, 41);
+  let qr := Float.toI64(Float.add(Float.mul(if byteBufLen(st) = 512 then byteBufGet64(st, 19) else 0, f100), fhalf));
+  let qg := Float.toI64(Float.add(Float.mul(if byteBufLen(st) = 512 then byteBufGet64(st, 20) else 0, f100), fhalf));
+  let qb := Float.toI64(Float.add(Float.mul(if byteBufLen(st) = 512 then byteBufGet64(st, 21) else 0, f100), fhalf));
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let r1 := Float.format(Float.fromI64(qr), lit("%.0f"), mutBuf(out0));
+  let out1 := if byteBufLen(out0) < 1024 then byteBufPush(out0, 58) else out0;
+  let r2 := Float.format(Float.fromI64(qg), lit("%.0f"), mutBuf(out1));
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let r3 := Float.format(Float.fromI64(qb), lit("%.0f"), mutBuf(out2));
+  let out3 := if byteBufLen(out2) < 1024 then byteBufPush(out2, 10) else out2;
+  let w := writeAll(Io.stdout, byteBufBytes(out3), 0);
+  if r1 != 0 || r2 != 0 || r3 != 0 || w != 0 then 1 else 0

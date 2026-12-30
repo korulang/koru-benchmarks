@@ -1,0 +1,439 @@
+-- Multi-threaded 1024x1024 3D ray tracer (4x4 AA, shadow rays, up to 4 reflection bounces).
+-- Uses Fire's built-in parFor (runtime/heap.c caps worker pool at MAX_THREADS = 8).
+
+partial def writeAll(fd: u64, s: Bytes, off: u64) : u64 uses [Io]
+  requires off <= byteLen(s)
+:=
+  if off = byteLen(s) then 0 else
+  let n := try Io.write(fd, s)
+           catch Io.Denied then 0 catch Io.Invalid then 0 catch Io.Failure then 0;
+  if n = 0 || n > byteLen(s) - off then 1 else writeAll(fd, s, off + n)
+
+-- Buffer layout (total = 176_224 u64 words = ~1.34 MiB):
+--   0 .. 47       : spheres (6 * 8 f64 fields: cx, cy, cz, r, cr, cg, cb, refl)
+--   48 .. 95      : constants
+--   96 .. 12_383  : output strip sums (4096 chunks * 3: rr, rg, rb)
+--   12_384 .. 176_223 : per-chunk scratch (4096 chunks * 40 words)
+-- Each chunk i (0..4095) covers y = i >> 2, x = (i & 3) * 256 .. +255.
+
+def setSp(b: Atomics, idx: u64, cx: u64, cy: u64, cz: u64, rad: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && idx < 6
+:=
+  let o := idx * 8;
+  let _0 := atomicStore(b, o, cx);
+  let _1 := atomicStore(b, o + 1, cy);
+  let _2 := atomicStore(b, o + 2, cz);
+  atomicStore(b, o + 3, rad)
+
+def setSpC(b: Atomics, idx: u64, cr: u64, cg: u64, cb: u64, rf: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && idx < 6
+:=
+  let o := idx * 8;
+  let _0 := atomicStore(b, o + 4, cr);
+  let _1 := atomicStore(b, o + 5, cg);
+  let _2 := atomicStore(b, o + 6, cb);
+  atomicStore(b, o + 7, rf)
+
+def initConsts(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 176_224 && i = 0
+:=
+  let _0 := setSp(b, 0, Float.parse(lit("0.0")), Float.parse(lit("0.0")), Float.parse(lit("-4.5")), Float.parse(lit("1.0")));
+  let _1 := setSpC(b, 0, Float.parse(lit("0.90")), Float.parse(lit("0.25")), Float.parse(lit("0.20")), Float.parse(lit("0.35")));
+  let _2 := setSp(b, 1, Float.parse(lit("-2.1")), Float.parse(lit("-0.2")), Float.parse(lit("-5.2")), Float.parse(lit("0.8")));
+  let _3 := setSpC(b, 1, Float.parse(lit("0.20")), Float.parse(lit("0.85")), Float.parse(lit("0.30")), Float.parse(lit("0.25")));
+  let _4 := setSp(b, 2, Float.parse(lit("2.0")), Float.parse(lit("0.1")), Float.parse(lit("-5.0")), Float.parse(lit("0.9")));
+  let _5 := setSpC(b, 2, Float.parse(lit("0.20")), Float.parse(lit("0.45")), Float.parse(lit("0.95")), Float.parse(lit("0.45")));
+  let _6 := setSp(b, 3, Float.parse(lit("-0.8")), Float.parse(lit("1.2")), Float.parse(lit("-6.2")), Float.parse(lit("0.7")));
+  let _7 := setSpC(b, 3, Float.parse(lit("0.95")), Float.parse(lit("0.85")), Float.parse(lit("0.20")), Float.parse(lit("0.30")));
+  let _8 := setSp(b, 4, Float.parse(lit("1.1")), Float.parse(lit("-0.4")), Float.parse(lit("-3.2")), Float.parse(lit("0.45")));
+  let _9 := setSpC(b, 4, Float.parse(lit("0.85")), Float.parse(lit("0.30")), Float.parse(lit("0.90")), Float.parse(lit("0.50")));
+  let _10 := setSp(b, 5, Float.parse(lit("-1.2")), Float.parse(lit("-0.55")), Float.parse(lit("-3.4")), Float.parse(lit("0.35")));
+  let _11 := setSpC(b, 5, Float.parse(lit("0.25")), Float.parse(lit("0.90")), Float.parse(lit("0.90")), Float.parse(lit("0.40")));
+  -- Constants at 48..79
+  let _c0 := atomicStore(b, 48, Float.parse(lit("1e30")));
+  let _c1 := atomicStore(b, 49, Float.parse(lit("0.0001")));
+  let _c2 := atomicStore(b, 50, Float.parse(lit("0.000001")));
+  let _c3 := atomicStore(b, 51, Float.parse(lit("-0.000001")));
+  let _c4 := atomicStore(b, 52, Float.parse(lit("1.5")));
+  let _c5 := atomicStore(b, 53, Float.parse(lit("0.5")));
+  let _c6 := atomicStore(b, 54, Float.parse(lit("0.14")));
+  let _c7 := atomicStore(b, 55, Float.parse(lit("0.86")));
+  let _c8 := atomicStore(b, 56, Float.parse(lit("0.6")));
+  let _c9 := atomicStore(b, 57, Float.parse(lit("0.01")));
+  let _c10 := atomicStore(b, 58, Float.parse(lit("-1.6")));
+  let _c11 := atomicStore(b, 59, Float.parse(lit("2.0")));
+  let _c12 := atomicStore(b, 60, Float.parse(lit("0.35")));
+  let _c13 := atomicStore(b, 61, Float.parse(lit("1.2")));
+  let _c14 := atomicStore(b, 62, Float.parse(lit("4.0")));
+  let _c15 := atomicStore(b, 63, Float.parse(lit("6.0")));
+  let _c16 := atomicStore(b, 64, Float.parse(lit("-1.0")));
+  let _c17 := atomicStore(b, 65, Float.parse(lit("0.85")));
+  let _c18 := atomicStore(b, 66, Float.parse(lit("0.20")));
+  let _c19 := atomicStore(b, 67, Float.parse(lit("0.22")));
+  let _c20 := atomicStore(b, 68, Float.parse(lit("0.26")));
+  let _c21 := atomicStore(b, 69, Float.parse(lit("0.15")));
+  let _c22 := atomicStore(b, 70, Float.parse(lit("0.25")));
+  let _c23 := atomicStore(b, 71, Float.parse(lit("0.45")));
+  let _c24 := atomicStore(b, 72, Float.parse(lit("0.50")));
+  let _c25 := atomicStore(b, 73, Float.parse(lit("0.0625")));
+  atomicStore(b, 74, Float.fromU64(1))
+
+-- Scratch layout at base = 12_384 + chunk * 40 (len = 40):
+--   0..2: ro, 3..5: rd, 6..8: accum, 9: weight, 10: best_t, 11..13: n, 14..16: col,
+--   17: refl, 18: hit, 19..21: p, 22..24: ldir, 25: ldist, 26: active, 27..29: pr/pg/pb
+
+def dot3(ax: u64, ay: u64, az: u64, bx: u64, byy: u64, bz: u64) : u64 :=
+  Float.add(Float.add(Float.mul(ax, bx), Float.mul(ay, byy)), Float.mul(az, bz))
+
+def hitSphere(b: Atomics, s: u64, si: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && s <= 176_184 && si < 6
+:=
+  let so := si * 8;
+  let cx := atomicLoad(b, so);
+  let cy := atomicLoad(b, so + 1);
+  let cz := atomicLoad(b, so + 2);
+  let rad := atomicLoad(b, so + 3);
+  let rox := atomicLoad(b, s);
+  let roy := atomicLoad(b, s + 1);
+  let roz := atomicLoad(b, s + 2);
+  let rdx := atomicLoad(b, s + 3);
+  let rdy := atomicLoad(b, s + 4);
+  let rdz := atomicLoad(b, s + 5);
+  let ocx := Float.sub(rox, cx);
+  let ocy := Float.sub(roy, cy);
+  let ocz := Float.sub(roz, cz);
+  let bb := dot3(ocx, ocy, ocz, rdx, rdy, rdz);
+  let cc := Float.sub(dot3(ocx, ocy, ocz, ocx, ocy, ocz), Float.mul(rad, rad));
+  let disc := Float.sub(Float.mul(bb, bb), cc);
+  if Float.cmp(disc, 0) != 2 then 0 else
+  let sq := Float.sqrt(disc);
+  let eps := atomicLoad(b, 49);
+  let t0 := Float.sub(Float.neg(bb), sq);
+  let t := if Float.cmp(t0, eps) = 0 then Float.add(Float.neg(bb), sq) else t0;
+  if Float.cmp(t, eps) = 2 && Float.cmp(t, atomicLoad(b, s + 10)) = 0 then
+    let px := Float.add(rox, Float.mul(rdx, t));
+    let py := Float.add(roy, Float.mul(rdy, t));
+    let pz := Float.add(roz, Float.mul(rdz, t));
+    let invr := Float.div(atomicLoad(b, 74), rad);
+    let _0 := atomicStore(b, s + 10, t);
+    let _1 := atomicStore(b, s + 18, 1);
+    let _2 := atomicStore(b, s + 11, Float.mul(Float.sub(px, cx), invr));
+    let _3 := atomicStore(b, s + 12, Float.mul(Float.sub(py, cy), invr));
+    let _4 := atomicStore(b, s + 13, Float.mul(Float.sub(pz, cz), invr));
+    let _5 := atomicStore(b, s + 14, atomicLoad(b, so + 4));
+    let _6 := atomicStore(b, s + 15, atomicLoad(b, so + 5));
+    let _7 := atomicStore(b, s + 16, atomicLoad(b, so + 6));
+    atomicStore(b, s + 17, atomicLoad(b, so + 7))
+  else 0
+
+def shadSphere(b: Atomics, s: u64, si: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && s <= 176_184 && si < 6
+:=
+  let so := si * 8;
+  let eps := atomicLoad(b, 49);
+  let px := Float.add(atomicLoad(b, s + 19), Float.mul(atomicLoad(b, s + 11), eps));
+  let py := Float.add(atomicLoad(b, s + 20), Float.mul(atomicLoad(b, s + 12), eps));
+  let pz := Float.add(atomicLoad(b, s + 21), Float.mul(atomicLoad(b, s + 13), eps));
+  let ocx := Float.sub(px, atomicLoad(b, so));
+  let ocy := Float.sub(py, atomicLoad(b, so + 1));
+  let ocz := Float.sub(pz, atomicLoad(b, so + 2));
+  let rad := atomicLoad(b, so + 3);
+  let bb := dot3(ocx, ocy, ocz, atomicLoad(b, s + 22), atomicLoad(b, s + 23), atomicLoad(b, s + 24));
+  let cc := Float.sub(dot3(ocx, ocy, ocz, ocx, ocy, ocz), Float.mul(rad, rad));
+  let disc := Float.sub(Float.mul(bb, bb), cc);
+  if Float.cmp(disc, 0) != 2 then 0 else
+  let t := Float.sub(Float.neg(bb), Float.sqrt(disc));
+  if Float.cmp(t, eps) = 2 && Float.cmp(t, atomicLoad(b, s + 25)) = 0 then 1 else 0
+
+def bounceStep(b: Atomics, s: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && s <= 176_184
+:=
+  if atomicLoad(b, s + 26) = 0 then 0 else
+  let _r0 := atomicStore(b, s + 10, atomicLoad(b, 48));
+  let _r1 := atomicStore(b, s + 18, 0);
+  let _h0 := hitSphere(b, s, 0);
+  let _h1 := hitSphere(b, s, 1);
+  let _h2 := hitSphere(b, s, 2);
+  let _h3 := hitSphere(b, s, 3);
+  let _h4 := hitSphere(b, s, 4);
+  let _h5 := hitSphere(b, s, 5);
+  let rdy := atomicLoad(b, s + 4);
+  let _pl := if Float.cmp(rdy, atomicLoad(b, 51)) = 0 || Float.cmp(rdy, atomicLoad(b, 50)) = 2 then
+    let t := Float.div(Float.sub(atomicLoad(b, 64), atomicLoad(b, s + 1)), rdy);
+    if Float.cmp(t, atomicLoad(b, 49)) = 2 && Float.cmp(t, atomicLoad(b, s + 10)) = 0 then
+      let px := Float.add(atomicLoad(b, s), Float.mul(atomicLoad(b, s + 3), t));
+      let pz := Float.add(atomicLoad(b, s + 2), Float.mul(atomicLoad(b, s + 5), t));
+      let f15 := atomicLoad(b, 52);
+      let chk := Bit.and(Bit.add(Float.toI64(Float.floor(Float.mul(px, f15))), Float.toI64(Float.floor(Float.mul(pz, f15)))), 1);
+      let _0 := atomicStore(b, s + 10, t);
+      let _1 := atomicStore(b, s + 18, 1);
+      let _2 := atomicStore(b, s + 11, 0);
+      let _3 := atomicStore(b, s + 12, atomicLoad(b, 74));
+      let _4 := atomicStore(b, s + 13, 0);
+      let _5 := if chk != 0 then
+        let _a := atomicStore(b, s + 14, atomicLoad(b, 65));
+        let _b := atomicStore(b, s + 15, atomicLoad(b, 65));
+        atomicStore(b, s + 16, atomicLoad(b, 65))
+      else
+        let _a := atomicStore(b, s + 14, atomicLoad(b, 66));
+        let _b := atomicStore(b, s + 15, atomicLoad(b, 67));
+        atomicStore(b, s + 16, atomicLoad(b, 68));
+      atomicStore(b, s + 17, atomicLoad(b, 66))
+    else 0
+  else 0;
+  let w := atomicLoad(b, s + 9);
+  if atomicLoad(b, s + 18) = 0 then
+    let sky := Float.mul(atomicLoad(b, 53), Float.add(rdy, atomicLoad(b, 74)));
+    let br := Float.add(atomicLoad(b, 69), Float.mul(atomicLoad(b, 60), sky));
+    let bg := Float.add(atomicLoad(b, 70), Float.mul(atomicLoad(b, 71), sky));
+    let bb := Float.add(atomicLoad(b, 71), Float.mul(atomicLoad(b, 72), sky));
+    let _0 := atomicStore(b, s + 6, Float.add(atomicLoad(b, s + 6), Float.mul(br, w)));
+    let _1 := atomicStore(b, s + 7, Float.add(atomicLoad(b, s + 7), Float.mul(bg, w)));
+    let _2 := atomicStore(b, s + 8, Float.add(atomicLoad(b, s + 8), Float.mul(bb, w)));
+    atomicStore(b, s + 26, 0)
+  else
+    let t := atomicLoad(b, s + 10);
+    let px := Float.add(atomicLoad(b, s), Float.mul(atomicLoad(b, s + 3), t));
+    let py := Float.add(atomicLoad(b, s + 1), Float.mul(atomicLoad(b, s + 4), t));
+    let pz := Float.add(atomicLoad(b, s + 2), Float.mul(atomicLoad(b, s + 5), t));
+    let _p0 := atomicStore(b, s + 19, px);
+    let _p1 := atomicStore(b, s + 20, py);
+    let _p2 := atomicStore(b, s + 21, pz);
+    let tlx := Float.sub(atomicLoad(b, 62), px);
+    let tly := Float.sub(atomicLoad(b, 63), py);
+    let tlz := Float.sub(atomicLoad(b, 64), pz);
+    let ldist := Float.sqrt(dot3(tlx, tly, tlz, tlx, tly, tlz));
+    let invl := Float.div(atomicLoad(b, 74), ldist);
+    let ldx := Float.mul(tlx, invl);
+    let ldy := Float.mul(tly, invl);
+    let ldz := Float.mul(tlz, invl);
+    let _l0 := atomicStore(b, s + 22, ldx);
+    let _l1 := atomicStore(b, s + 23, ldy);
+    let _l2 := atomicStore(b, s + 24, ldz);
+    let _l3 := atomicStore(b, s + 25, ldist);
+    let sh := Bit.or(Bit.or(Bit.or(shadSphere(b, s, 0), shadSphere(b, s, 1)),
+                            Bit.or(shadSphere(b, s, 2), shadSphere(b, s, 3))),
+                     Bit.or(shadSphere(b, s, 4), shadSphere(b, s, 5)));
+    let nx := atomicLoad(b, s + 11);
+    let ny := atomicLoad(b, s + 12);
+    let nz := atomicLoad(b, s + 13);
+    let rdx := atomicLoad(b, s + 3);
+    let rdz := atomicLoad(b, s + 5);
+    let ndl := dot3(nx, ny, nz, ldx, ldy, ldz);
+    let diff := if sh = 0 && Float.cmp(ndl, 0) = 2 then ndl else 0;
+    let spec := if sh = 0 && Float.cmp(ndl, 0) = 2 then
+      let hx := Float.sub(ldx, rdx);
+      let hy := Float.sub(ldy, rdy);
+      let hz := Float.sub(ldz, rdz);
+      let hinv := Float.div(atomicLoad(b, 74), Float.sqrt(dot3(hx, hy, hz, hx, hy, hz)));
+      let ndh := dot3(nx, ny, nz, Float.mul(hx, hinv), Float.mul(hy, hinv), Float.mul(hz, hinv));
+      if Float.cmp(ndh, 0) = 2 then
+        let p2 := Float.mul(ndh, ndh);
+        let p4 := Float.mul(p2, p2);
+        let p8 := Float.mul(p4, p4);
+        let p16 := Float.mul(p8, p8);
+        Float.mul(Float.mul(p16, p16), atomicLoad(b, 56))
+      else 0
+    else 0;
+    let shade := Float.add(atomicLoad(b, 54), Float.mul(atomicLoad(b, 55), diff));
+    let refl := atomicLoad(b, s + 17);
+    let lw := Float.mul(w, Float.sub(atomicLoad(b, 74), refl));
+    let _a0 := atomicStore(b, s + 6, Float.add(atomicLoad(b, s + 6), Float.mul(Float.add(Float.mul(atomicLoad(b, s + 14), shade), spec), lw)));
+    let _a1 := atomicStore(b, s + 7, Float.add(atomicLoad(b, s + 7), Float.mul(Float.add(Float.mul(atomicLoad(b, s + 15), shade), spec), lw)));
+    let _a2 := atomicStore(b, s + 8, Float.add(atomicLoad(b, s + 8), Float.mul(Float.add(Float.mul(atomicLoad(b, s + 16), shade), spec), lw)));
+    let nw := Float.mul(w, refl);
+    if Float.cmp(nw, atomicLoad(b, 57)) = 0 then atomicStore(b, s + 26, 0) else
+    let rdn2 := Float.mul(atomicLoad(b, 59), dot3(rdx, rdy, rdz, nx, ny, nz));
+    let rx := Float.sub(rdx, Float.mul(nx, rdn2));
+    let ry := Float.sub(rdy, Float.mul(ny, rdn2));
+    let rz := Float.sub(rdz, Float.mul(nz, rdn2));
+    let rinv := Float.div(atomicLoad(b, 74), Float.sqrt(dot3(rx, ry, rz, rx, ry, rz)));
+    let eps := atomicLoad(b, 49);
+    let _n0 := atomicStore(b, s + 9, nw);
+    let _n1 := atomicStore(b, s + 3, Float.mul(rx, rinv));
+    let _n2 := atomicStore(b, s + 4, Float.mul(ry, rinv));
+    let _n3 := atomicStore(b, s + 5, Float.mul(rz, rinv));
+    let _n4 := atomicStore(b, s, Float.add(px, Float.mul(nx, eps)));
+    let _n5 := atomicStore(b, s + 1, Float.add(py, Float.mul(ny, eps)));
+    atomicStore(b, s + 2, Float.add(pz, Float.mul(nz, eps)))
+
+def clamp01(x: u64, f1: u64) : u64 :=
+  if Float.cmp(x, f1) = 2 then f1 else if Float.cmp(x, 0) = 0 then 0 else x
+
+def sampleOne(b: Atomics, s: u64, u: u64, v: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && s <= 176_184
+:=
+  let f1 := atomicLoad(b, 74);
+  let rz := atomicLoad(b, 58);
+  let inv := Float.div(f1, Float.sqrt(dot3(u, v, rz, u, v, rz)));
+  let _0 := atomicStore(b, s, 0);
+  let _1 := atomicStore(b, s + 1, atomicLoad(b, 60));
+  let _2 := atomicStore(b, s + 2, atomicLoad(b, 61));
+  let _3 := atomicStore(b, s + 3, Float.mul(u, inv));
+  let _4 := atomicStore(b, s + 4, Float.mul(v, inv));
+  let _5 := atomicStore(b, s + 5, Float.mul(rz, inv));
+  let _6 := atomicStore(b, s + 6, 0);
+  let _7 := atomicStore(b, s + 7, 0);
+  let _8 := atomicStore(b, s + 8, 0);
+  let _9 := atomicStore(b, s + 9, f1);
+  let _10 := atomicStore(b, s + 26, 1);
+  let _b0 := bounceStep(b, s);
+  let _b1 := bounceStep(b, s);
+  let _b2 := bounceStep(b, s);
+  let _b3 := bounceStep(b, s);
+  let _pr := atomicStore(b, s + 27, Float.add(atomicLoad(b, s + 27), clamp01(atomicLoad(b, s + 6), f1)));
+  let _pg := atomicStore(b, s + 28, Float.add(atomicLoad(b, s + 28), clamp01(atomicLoad(b, s + 7), f1)));
+  atomicStore(b, s + 29, Float.add(atomicLoad(b, s + 29), clamp01(atomicLoad(b, s + 8), f1)))
+
+def sampleRowAA(b: Atomics, s: u64, x: u64, v: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && s <= 176_184
+:=
+  let f2 := atomicLoad(b, 59);
+  let f1 := atomicLoad(b, 74);
+  let f1024 := Float.fromU64(1024);
+  let f4 := Float.fromU64(4);
+  let f05 := atomicLoad(b, 53);
+  let fx := Float.fromU64(x);
+  let u0 := Float.sub(Float.div(Float.mul(f2, Float.add(fx, Float.div(f05, f4))), f1024), f1);
+  let u1 := Float.sub(Float.div(Float.mul(f2, Float.add(fx, Float.div(Float.parse(lit("1.5")), f4))), f1024), f1);
+  let u2 := Float.sub(Float.div(Float.mul(f2, Float.add(fx, Float.div(Float.parse(lit("2.5")), f4))), f1024), f1);
+  let u3 := Float.sub(Float.div(Float.mul(f2, Float.add(fx, Float.div(Float.parse(lit("3.5")), f4))), f1024), f1);
+  let _0 := sampleOne(b, s, u0, v);
+  let _1 := sampleOne(b, s, u1, v);
+  let _2 := sampleOne(b, s, u2, v);
+  sampleOne(b, s, u3, v)
+
+def px1(b: Atomics, outOff: u64, s: u64, x: u64, y: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && outOff <= 12_381 && s <= 176_184
+:=
+  let _z0 := atomicStore(b, s + 27, 0);
+  let _z1 := atomicStore(b, s + 28, 0);
+  let _z2 := atomicStore(b, s + 29, 0);
+  let f2 := atomicLoad(b, 59);
+  let f1 := atomicLoad(b, 74);
+  let f1024 := Float.fromU64(1024);
+  let f4 := Float.fromU64(4);
+  let fy := Float.fromU64(y);
+  let v0 := Float.sub(f1, Float.div(Float.mul(f2, Float.add(fy, Float.div(atomicLoad(b, 53), f4))), f1024));
+  let v1 := Float.sub(f1, Float.div(Float.mul(f2, Float.add(fy, Float.div(Float.parse(lit("1.5")), f4))), f1024));
+  let v2 := Float.sub(f1, Float.div(Float.mul(f2, Float.add(fy, Float.div(Float.parse(lit("2.5")), f4))), f1024));
+  let v3 := Float.sub(f1, Float.div(Float.mul(f2, Float.add(fy, Float.div(Float.parse(lit("3.5")), f4))), f1024));
+  let _0 := sampleRowAA(b, s, x, v0);
+  let _1 := sampleRowAA(b, s, x, v1);
+  let _2 := sampleRowAA(b, s, x, v2);
+  let _3 := sampleRowAA(b, s, x, v3);
+  let inv := atomicLoad(b, 73);
+  let _r := atomicStore(b, outOff, Float.add(atomicLoad(b, outOff), Float.mul(atomicLoad(b, s + 27), inv)));
+  let _g := atomicStore(b, outOff + 1, Float.add(atomicLoad(b, outOff + 1), Float.mul(atomicLoad(b, s + 28), inv)));
+  atomicStore(b, outOff + 2, Float.add(atomicLoad(b, outOff + 2), Float.mul(atomicLoad(b, s + 29), inv)))
+
+def px4(b: Atomics, outOff: u64, s: u64, x: u64, y: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && outOff <= 12_381 && s <= 176_184
+:=
+  let _0 := px1(b, outOff, s, x, y);
+  let _1 := px1(b, outOff, s, Bit.add(x, 1), y);
+  let _2 := px1(b, outOff, s, Bit.add(x, 2), y);
+  px1(b, outOff, s, Bit.add(x, 3), y)
+
+def px16(b: Atomics, outOff: u64, s: u64, x: u64, y: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && outOff <= 12_381 && s <= 176_184
+:=
+  let _0 := px4(b, outOff, s, x, y);
+  let _1 := px4(b, outOff, s, Bit.add(x, 4), y);
+  let _2 := px4(b, outOff, s, Bit.add(x, 8), y);
+  px4(b, outOff, s, Bit.add(x, 12), y)
+
+def px64(b: Atomics, outOff: u64, s: u64, x: u64, y: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && outOff <= 12_381 && s <= 176_184
+:=
+  let _0 := px16(b, outOff, s, x, y);
+  let _1 := px16(b, outOff, s, Bit.add(x, 16), y);
+  let _2 := px16(b, outOff, s, Bit.add(x, 32), y);
+  px16(b, outOff, s, Bit.add(x, 48), y)
+
+def chunkWork(ci: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 176_224 && ci < 4096
+:=
+  let y := Bit.shr(ci, 2);
+  let x0 := Bit.shl(Bit.and(ci, 3), 8);
+  let outOff := Bit.add(96, ci * 3);
+  let s := Bit.add(12_384, ci * 40);
+  let _z0 := atomicStore(b, outOff, 0);
+  let _z1 := atomicStore(b, outOff + 1, 0);
+  let _z2 := atomicStore(b, outOff + 2, 0);
+  let _0 := px64(b, outOff, s, x0, y);
+  let _1 := px64(b, outOff, s, Bit.add(x0, 64), y);
+  let _2 := px64(b, outOff, s, Bit.add(x0, 128), y);
+  px64(b, outOff, s, Bit.add(x0, 192), y)
+
+def sy4(b: Atomics, y: u64) : u64 uses [Atomic]
+  requires len(b) = 176_224 && y <= 1020
+:=
+  let base0 := 96 + y * 12;
+  let rr0 := Float.add(Float.add(atomicLoad(b, base0), atomicLoad(b, base0 + 3)), Float.add(atomicLoad(b, base0 + 6), atomicLoad(b, base0 + 9)));
+  let rg0 := Float.add(Float.add(atomicLoad(b, base0 + 1), atomicLoad(b, base0 + 4)), Float.add(atomicLoad(b, base0 + 7), atomicLoad(b, base0 + 10)));
+  let rb0 := Float.add(Float.add(atomicLoad(b, base0 + 2), atomicLoad(b, base0 + 5)), Float.add(atomicLoad(b, base0 + 8), atomicLoad(b, base0 + 11)));
+  let base1 := base0 + 12;
+  let rr1 := Float.add(Float.add(atomicLoad(b, base1), atomicLoad(b, base1 + 3)), Float.add(atomicLoad(b, base1 + 6), atomicLoad(b, base1 + 9)));
+  let rg1 := Float.add(Float.add(atomicLoad(b, base1 + 1), atomicLoad(b, base1 + 4)), Float.add(atomicLoad(b, base1 + 7), atomicLoad(b, base1 + 10)));
+  let rb1 := Float.add(Float.add(atomicLoad(b, base1 + 2), atomicLoad(b, base1 + 5)), Float.add(atomicLoad(b, base1 + 8), atomicLoad(b, base1 + 11)));
+  let base2 := base0 + 24;
+  let rr2 := Float.add(Float.add(atomicLoad(b, base2), atomicLoad(b, base2 + 3)), Float.add(atomicLoad(b, base2 + 6), atomicLoad(b, base2 + 9)));
+  let rg2 := Float.add(Float.add(atomicLoad(b, base2 + 1), atomicLoad(b, base2 + 4)), Float.add(atomicLoad(b, base2 + 7), atomicLoad(b, base2 + 10)));
+  let rb2 := Float.add(Float.add(atomicLoad(b, base2 + 2), atomicLoad(b, base2 + 5)), Float.add(atomicLoad(b, base2 + 8), atomicLoad(b, base2 + 11)));
+  let base3 := base0 + 36;
+  let rr3 := Float.add(Float.add(atomicLoad(b, base3), atomicLoad(b, base3 + 3)), Float.add(atomicLoad(b, base3 + 6), atomicLoad(b, base3 + 9)));
+  let rg3 := Float.add(Float.add(atomicLoad(b, base3 + 1), atomicLoad(b, base3 + 4)), Float.add(atomicLoad(b, base3 + 7), atomicLoad(b, base3 + 10)));
+  let rb3 := Float.add(Float.add(atomicLoad(b, base3 + 2), atomicLoad(b, base3 + 5)), Float.add(atomicLoad(b, base3 + 8), atomicLoad(b, base3 + 11)));
+  let sr := Float.add(Float.add(Float.add(Float.add(atomicLoad(b, 0), rr0), rr1), rr2), rr3);
+  let sg := Float.add(Float.add(Float.add(Float.add(atomicLoad(b, 1), rg0), rg1), rg2), rg3);
+  let sb := Float.add(Float.add(Float.add(Float.add(atomicLoad(b, 2), rb0), rb1), rb2), rb3);
+  let _0 := atomicStore(b, 0, sr);
+  let _1 := atomicStore(b, 1, sg);
+  atomicStore(b, 2, sb)
+
+def sy16(b: Atomics, y: u64) : u64 uses [Atomic] requires len(b) = 176_224 && y <= 1008 :=
+  let _0 := sy4(b, y); let _1 := sy4(b, y + 4); let _2 := sy4(b, y + 8); sy4(b, y + 12)
+def sy64(b: Atomics, y: u64) : u64 uses [Atomic] requires len(b) = 176_224 && y <= 960 :=
+  let _0 := sy16(b, y); let _1 := sy16(b, y + 16); let _2 := sy16(b, y + 32); sy16(b, y + 48)
+def sy256(b: Atomics, y: u64) : u64 uses [Atomic] requires len(b) = 176_224 && y <= 768 :=
+  let _0 := sy64(b, y); let _1 := sy64(b, y + 64); let _2 := sy64(b, y + 128); sy64(b, y + 192)
+
+def redRows(i: u64, b: Atomics) : u64 uses [Atomic]
+  requires len(b) = 176_224 && i = 0
+:=
+  let _z0 := atomicStore(b, 0, 0);
+  let _z1 := atomicStore(b, 1, 0);
+  let _z2 := atomicStore(b, 2, 0);
+  let _0 := sy256(b, 0); let _1 := sy256(b, 256); let _2 := sy256(b, 512); sy256(b, 768)
+
+def runWork(acc: MutBytes) : u64 uses [Atomic]
+  requires byteLen(acc) = 32
+:=
+  let b := buffer(176_224);
+  let b0 := parFor(b, 1, initConsts);
+  let b1 := parFor(b0, 4096, chunkWork);
+  let b2 := parFor(b1, 1, redRows);
+  if len(b2) = 176_224 then
+    let _0 := byteSet64(acc, 0, get(b2, 0));
+    let _1 := byteSet64(acc, 8, get(b2, 1));
+    byteSet64(acc, 16, get(b2, 2))
+  else 0
+
+partial def main() : u64 uses [Io, Atomic] :=
+  let acc := byteBuf(32);
+  let _s := if byteBufLen(acc) = 32 then runWork(byteBufMutBytes(acc)) else 0;
+  let f100 := Float.fromU64(100);
+  let fhalf := Float.parse(lit("0.5"));
+  let qr := Float.toI64(Float.add(Float.mul(if byteBufLen(acc) = 32 then byteBufGet64(acc, 0) else 0, f100), fhalf));
+  let qg := Float.toI64(Float.add(Float.mul(if byteBufLen(acc) = 32 then byteBufGet64(acc, 1) else 0, f100), fhalf));
+  let qb := Float.toI64(Float.add(Float.mul(if byteBufLen(acc) = 32 then byteBufGet64(acc, 2) else 0, f100), fhalf));
+  let out0 := byteBufAppend(byteBuf(0), lit("RESULT="));
+  let r1 := Float.format(Float.fromI64(qr), lit("%.0f"), mutBuf(out0));
+  let out1 := if byteBufLen(out0) < 1024 then byteBufPush(out0, 58) else out0;
+  let r2 := Float.format(Float.fromI64(qg), lit("%.0f"), mutBuf(out1));
+  let out2 := if byteBufLen(out1) < 1024 then byteBufPush(out1, 58) else out1;
+  let r3 := Float.format(Float.fromI64(qb), lit("%.0f"), mutBuf(out2));
+  let out3 := if byteBufLen(out2) < 1024 then byteBufPush(out2, 10) else out2;
+  let w := writeAll(Io.stdout, byteBufBytes(out3), 0);
+  if r1 != 0 || r2 != 0 || r3 != 0 || w != 0 then 1 else 0
