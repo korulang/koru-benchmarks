@@ -35,6 +35,12 @@ KORU_ARMS = ("koru", "koru-fold", "koru-par", "koru-expert")
 BEND_ARMS = ("bend", "bend-par")
 
 
+# Historical boards may contain sieve and parallel results under primes.
+with open(os.path.join(ROOT, "suites/osprey-compute-kernels/comparator-labels.json")) as labels:
+    PRIMES_PORTS, = [set(r["langs"]) for r in json.load(labels)["rules"]
+                     if "primes" in r["kernels"] and r["class"] == "serial-trial-division"]
+
+
 def boards():
     paths = [os.path.join(ROOT, "results", "latest.json")]
     paths += sorted(glob.glob(os.path.join(ROOT, "results", "droplet", "*.json")))
@@ -73,7 +79,8 @@ def best_arm(board, arms, kernels):
     'best spelling the language can bring' composite the posts quote."""
     vals = []
     for k in kernels:
-        cells = [measured(board["kernels"].get(k, {}).get(a)) for a in arms]
+        cells = [measured(board["kernels"].get(k, {}).get(a)) for a in arms
+                 if k != "primes" or a in PRIMES_PORTS]
         cells = [c for c in cells if c]
         if cells:
             vals.append(min(cells))
@@ -115,7 +122,8 @@ def main():
             "dirty": (b.get("koru") or {}).get("dirty"),
             "source_run": b.get("source_run"),
             "kernels": kernels,
-            "langs": b.get("langs") or [],
+            # The curated alternative can use a different algorithm.
+            "langs": [lang for lang in b.get("langs") or [] if lang != "koru-ideal"],
             "board": b,
         })
 

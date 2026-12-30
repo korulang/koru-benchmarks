@@ -177,13 +177,40 @@ build_lang() {
   esac
 }
 
-LANGS=(koru koru-aos koru-soa koru-fold koru-par koru-arena koru-hoist koru-expert c cgcc3 cclang cmap carena cexpert rust haskell ocaml osprey c3 odin blood mojo bend bend-par bend-idiomatic)
+LANGS=(koru koru-ideal koru-aos koru-soa koru-fold koru-par koru-arena koru-hoist koru-expert c cgcc3 cclang cmap carena cexpert rust haskell ocaml osprey c3 odin blood mojo bend bend-par bend-idiomatic)
 # Compiled-contender field — only these are built and timed; blowout
 # languages are never invoked. Everything else in LANGS still gets a column
 # but reports NOT-RUN, distinguishable from ABSENT (an in-field toolchain
 # that is missing). KORU_BENCH_FIELD="a b c" overrides the field.
-FIELD=( ${KORU_BENCH_FIELD:-koru koru-aos koru-soa koru-fold koru-par koru-arena koru-hoist koru-expert c cmap carena cexpert cgcc3 cclang rust osprey odin blood bend bend-idiomatic} )
+FIELD=( ${KORU_BENCH_FIELD:-koru koru-ideal koru-aos koru-soa koru-fold koru-par koru-arena koru-hoist koru-expert c cmap carena cexpert cgcc3 cclang rust osprey odin blood bend bend-idiomatic} )
 in_field() { local f; for f in "${FIELD[@]}"; do [ "$f" = "$1" ] && return 0; done; return 1; }
+
+# The output 17984 alone cannot distinguish the three primes workloads.
+# Alternate tiers are exact, filtered runs, so they cannot replace latest.json.
+primes_class=serial-trial-division
+case "${KORU_BENCH_PRIMES:-serial}" in
+  serial) ;;
+  parallel) primes_class=parallel-trial-division ;;
+  sieve) primes_class=single-pass-sieve ;;
+  *) echo 'KORU_BENCH_PRIMES must be serial, parallel or sieve' >&2; exit 2 ;;
+esac
+if [[ "$primes_class" != serial-trial-division && "$FILTER" != primes ]]; then
+  echo 'Run alternate primes tiers with ./bench.sh primes' >&2
+  exit 2
+fi
+primes_policy="$(python3 - "$SUITE/comparator-labels.json" "$primes_class" <<'PY'
+import json, sys
+rules = json.load(open(sys.argv[1]))["rules"]
+tier, = [r for r in rules if "primes" in r["kernels"] and r["class"] == sys.argv[2]]
+if not tier["langs"]:
+    raise SystemExit("empty primes tier")
+ideal, = [r for r in rules if "primes" in r["kernels"] and "koru-ideal" in r["langs"]]
+print(ideal["source_port"])
+print(" ".join(tier["langs"]))
+PY
+)" || exit 2
+ideal_source=${primes_policy%%$'\n'*}
+primes_ports=${primes_policy#*$'\n'}
 
 # ── Build-mode provenance ──────────────────────────────────────────────────
 # Every timed binary carries the mode the harness itself passed at compile
@@ -250,7 +277,7 @@ zig_mode_verify() {
 }
 
 printf '%-12s' kernel
-for lang in "${LANGS[@]}"; do printf ' %10s' "$lang"; done
+for lang in "${LANGS[@]}"; do printf ' %10s' "${lang/koru-ideal/Koru Ideal}"; done
 printf '\n'
 printf '%-12s' '------'
 for lang in "${LANGS[@]}"; do printf ' %10s' '------'; done
@@ -269,18 +296,40 @@ for casedir in "$SUITE"/reference/cases/*/; do
     for f in $FILTER; do [[ "$name" == *"$f"* ]] && { keep=1; break; }; done
     [ "$keep" = 0 ] && continue
   fi
+  if [[ "$name" == primes ]]; then
+    echo "primes tier: $primes_class"
+    if [[ "$primes_class" == serial-trial-division ]] && in_field koru-ideal; then
+      echo "Koru Ideal: $ideal_source/primes/primes.k (std/field:mark-multiples sieve, outside the trial-division ranking)"
+    fi
+  elif [[ "$primes_class" != serial-trial-division ]]; then
+    continue
+  fi
   oracle="$(sed 's/[[:space:]]*$//' "$casedir/expected.txt")"
 
   declare -A ms=()
   for lang in "${LANGS[@]}"; do
+    # Ideal is a named implementation chosen before timing, never a minimum.
+    port=$lang
+    if [[ "$lang" == koru-ideal ]]; then
+      if [[ "$name" != primes || "$primes_class" != serial-trial-division ]]; then
+        ms[$lang]="N/A"
+        printf '%s\t%s\tnot-run\t\t\tn/a\tno-ideal-entry\n' "$name" "$lang" >> "$ROWS"
+        continue
+      fi
+      port=$ideal_source
+    elif [[ "$name" == primes && " $primes_ports " != *" $lang "* ]]; then
+      ms[$lang]="EXCLUDED"
+      printf '%s\t%s\tnot-run\t\t\tn/a\toutside-%s\n' "$name" "$lang" "$primes_class" >> "$ROWS"
+      continue
+    fi
     if ! in_field "$lang"; then
       ms[$lang]="NOT-RUN"
       printf '%s\t%s\tnot-run\t\t\tn/a\tnot-built\n' "$name" "$lang" >> "$ROWS"
       continue
     fi
     bin="$TMP/$name.$lang"
-    bm="${BM_MODE[$lang]:-UNVERIFIED}"; bev="compile-command"; bcmd="${BM_CMD[$lang]:-}"
-    if build_lang "$lang" "$name" "$bin"; then
+    bm="${BM_MODE[$port]:-UNVERIFIED}"; bev="compile-command"; bcmd="${BM_CMD[$port]:-}"
+    if build_lang "$port" "$name" "$bin"; then
       # Build-mode gate: zig binaries must PROVE their mode from the binary
       # itself. Failure is loud and the binary is never oracle-checked or
       # timed — an unproven mode is not a slower number, it is no number.
@@ -353,6 +402,7 @@ done
 
 echo
 echo "Values are mean wall-clock milliseconds (hyperfine -N, warmup $WARMUP, min-runs $MINRUNS) on this machine."
+echo "'EXCLUDED' = outside the selected primes tier. Use KORU_BENCH_PRIMES=parallel or sieve with ./bench.sh primes for separate runs."
 echo "'—' = toolchain/source absent or build failed · 'WORK-FAIL' = tree work check failed · 'WRONG' = built but failed the oracle (excluded) · 'UNVER' = build mode not proven by binary inspection (excluded, never timed) · 'NOT-RUN' = outside the compiled-contender field (KORU_BENCH_FIELD)."
 
 # Persist the board as a provenance-carrying artifact (results/latest.json).
@@ -400,6 +450,8 @@ if [ -z "$FILTER" ]; then
   python3 - <<'PYEOF'
 import hashlib, json, os
 
+rules = json.load(open(os.environ["LABELS_FILE"]))["rules"]
+labels = {(k, l): rule for rule in rules for k in rule["kernels"] for l in rule["langs"]}
 rows = {}
 langs_seen = []
 for line in open(os.environ["ROWS_FILE"]):
@@ -418,15 +470,15 @@ for line in open(os.environ["ROWS_FILE"]):
     # not a like-for-like language comparator. The table lives in the suite's
     # comparator-labels.json — bench.sh and scripts/apply-comparator-labels.py
     # both read it, so a label can never drift between emitter and backfill.
-    comparator_notes = {}
-    labels_file = os.environ.get("LABELS_FILE")
-    if labels_file:
-        for rule in json.load(open(labels_file))["rules"]:
-            for k_name in rule["kernels"]:
-                for l_name in rule["langs"]:
-                    comparator_notes[(k_name, l_name)] = (rule["class"], rule["note"])
-    if (kernel, lang) in comparator_notes:
-        cell["comparator_class"], cell["comparator_note"] = comparator_notes[(kernel, lang)]
+    rule = labels.get((kernel, lang))
+    if rule:
+        cell["comparator_class"] = rule["class"]
+        cell["comparator_note"] = rule["note"]
+        if "source_port" in rule:
+            cell["source_port"] = rule["source_port"]
+    if lang == "koru-ideal":
+        cell["display_name"] = "Koru Ideal"
+        cell["ranking_eligible"] = False
     rows.setdefault(kernel, {})[lang] = cell
     if lang not in langs_seen:
         langs_seen.append(lang)
@@ -460,6 +512,7 @@ out = {
     "koru": {"commit": os.environ["KORU_COMMIT"], "dirty": os.environ["KORU_DIRTY"] == "true"},
     "protocol": {
         "tool": "hyperfine -N",
+        "primes": "serial-trial-division",
         "warmup": int(os.environ["WARMUP"]),
         "min_runs": int(os.environ["MINRUNS"]),
         "build_mode_policy": "every timed binary carries build_mode (the mode the harness passed at compile time) + build_evidence. zig/koru binaries are proven by binary inspection — safety-check panic strings must be absent for ReleaseFast/Small, present for Debug/ReleaseSafe; a binary that cannot prove its mode is status=unverified, excluded from all numbers, and logged UNVERIFIED-MODE. other toolchains carry single-hop compile-command provenance (the harness invoked the compiler directly this run; no hidden default layer).",
@@ -467,6 +520,7 @@ out = {
             "koru": "koruc build (ReleaseFast)",
             "koru-arena": "koruc build (ReleaseFast) — reusable grid with child indices",
             "koru-hoist": "koruc build (ReleaseFast) — invariant prefix, one tree",
+            "koru-ideal": "koruc build (ReleaseFast) — separately reported idiomatic alternative",
             "koru-expert": "koruc build (ReleaseFast) — primes uses one odds-only std/field:mark-multiples sieve below 200000",
             "koru-aos": "koruc build (ReleaseFast) — array-of-structs layout variant",
             "koru-soa": "koruc build (ReleaseFast) — struct-of-arrays layout variant",

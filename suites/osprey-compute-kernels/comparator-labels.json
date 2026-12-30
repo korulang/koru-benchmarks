@@ -2,6 +2,31 @@
   "comment": "Comparator-fidelity labels for the osprey-compute-kernels board. Single source of truth: bench.sh emits these onto result cells as comparator_class/comparator_note, and scripts/apply-comparator-labels.py backfills artifacts measured before the labels existed. A labeled cell is still measured and published \u2014 the label says what the cell does NOT prove.",
   "rules": [
     {
+      "kernels": ["primes"],
+      "langs": ["koru-ideal"],
+      "class": "idiomatic-alternative",
+      "source_port": "koru-expert",
+      "note": "One odds-only sieve below 200000 using std/field:mark-multiples. Same answer, different algorithm. Excluded from the trial-division ranking."
+    },
+    {
+      "kernels": ["primes"],
+      "langs": ["koru", "c", "cgcc3", "cclang", "rust", "haskell", "ocaml", "osprey", "c3", "odin", "blood", "mojo", "bend", "bend-idiomatic"],
+      "class": "serial-trial-division",
+      "note": "Count below 200000 by serial trial division. Only these ports enter the primary primes comparison."
+    },
+    {
+      "kernels": ["primes"],
+      "langs": ["koru-par", "bend-par"],
+      "class": "parallel-trial-division",
+      "note": "Parallel trial division below 200000. Report separately from the serial workload."
+    },
+    {
+      "kernels": ["primes"],
+      "langs": ["koru-expert", "cexpert"],
+      "class": "single-pass-sieve",
+      "note": "One sieve below 200000. Separate from trial division and from primes-sieve (600 passes below 1000000)."
+    },
+    {
       "kernels": ["binarytrees"],
       "langs": ["koru-hoist"],
       "class": "workload-elision-artifact",
